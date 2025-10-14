@@ -1,0 +1,440 @@
+<div class="panel-body" >
+	<div class="page-header"><h3> &nbsp  Personnel Requisition Form</h3></div>
+
+    <div class="col-md-12" >
+        <div class="col-xs-12 col-sm-12 col-md-2">
+            
+        </div>
+    	<div class="col-xs-12 col-sm-12 col-md-4">
+    		<h5> Requisitioning Division </h5><input class="form-control input-sm" ng-model="pr.division" readonly/>
+    	</div>
+    	<div class="col-xs-12 col-sm-12 col-md-4">
+    		<h5> Requisitioning Department </h5><input class="form-control input-sm" ng-model="pr.department" readonly/>
+    	</div>
+    	<div class="col-xs-12 col-sm-12 col-md-12">
+    		
+    	</div>
+        <div class="col-xs-12 col-sm-12 col-md-2">
+            
+        </div>
+    	<div class="col-xs-12 col-sm-12 col-md-4">
+            <h5>Position Title 
+                <button class="btn btn-primary btn-sm" ng-click="viewPositions()">Specific Search</button> <!-- <a style="cursor: pointer;"  title="View Positions"><i class="fa fa-ellipsis-v"></i></a> --></h5> 
+            <select class="form-control input-sm" ng-model ="pr.posID" ng-change="positionSpecs(pr.posID, getSelectedPosition(pr.posID))">
+                <option ng-repeat = "p in pr.position" value="{{ p.posID }}">{{ p.posDes }}</option>
+            </select>
+        </div>
+
+        
+        <div class="col-xs-12 col-sm-12 col-md-4">
+         
+        </div>
+     
+        
+        <div class="col-xs-12 col-sm-12 col-md-12" style="margin-top: 10px;gap: 10px; ">
+            
+            <div class="col-xs-12 col-sm-12 col-md-2">
+         
+            </div>
+       
+            <div class="col-xs-12 col-sm-12 col-md-2" style="margin-left:-10px;margin-right: 10px;">
+        
+                <h5>Department</h5>
+                <input type="text" class="form-control input-sm" ng-model="pr.posDeptName" ng-disabled="pr.status != 'R'" readonly>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-2">
+        
+                <h5>Division</h5>
+                <input type="text" class="form-control input-sm" ng-model="pr.posDivName" ng-disabled="pr.status != 'R'" readonly>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-2"  >
+                <h5>Section</h5>
+                <input type="text" class="form-control input-sm" ng-model="pr.posSectName" ng-disabled="pr.status != 'R'" readonly>
+          
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-2">
+                <h5>Location</h5>
+                <select class="form-control input-sm" ng-model="pr.empBranch" >
+                    <option ng-repeat="branch in branch_list" value="{{branch.branch_code}}">
+                        {{branch.branch_code}} - {{branch.branch_name}}
+                    </option>
+                </select>
+            </div>
+        </div>
+       
+        
+        <div class="col-xs-12 col-sm-12 col-md-2">
+          &nbsp; 
+        </div>
+       
+        <div class="col-xs-12 col-sm-12 col-md-4">
+            &nbsp; 
+            <h5>Employment Type</h5>
+            	<select class="form-control input-sm" ng-model="pr.status">
+                    <!-- <option value="PB">Probationary</option> -->
+                    <option value="R">Regular/Contractual</option>
+            		<option value="A">Agency</option>
+            		<!-- <option value="PR">Project</option> -->
+            		<!-- <option value="PT">Part-Time</option> -->
+                    <option value="O">OJT</option>
+                    <option value="C">Casual</option>
+                   
+                    <!-- <option value="OTH">Others</option> -->
+            	</select>
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-2">
+            <!-- <h5>If Others</h5>
+            <input type="text" class="form-control input-sm" ng-model="pr.statusOthers"> -->
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-12">
+            
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-2">
+            
+        </div>
+        
+        <div class="col-xs-12 col-sm-12 col-md-2">
+            <h5>Type</h5>
+            <select class="form-control input-sm" ng-model="pr.eType" ng-disabled="pr.status != 'R'">
+                <option ng-if="pr.status != 'R'" value=""></option>
+                <option ng-if="pr.status == 'R'" value="REGULAR">Regular</option>
+                <option ng-if="pr.status == 'R'" value="CONTRACTUAL">Contractual</option>
+            </select> 
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-2">
+            <h5>Under Probation</h5>
+            <select class="form-control input-sm" ng-model = "pr.underProbi" ng-disabled="pr.status != 'R'">
+                <option value="YES">Yes</option>
+                <option value="NO">No</option>
+            </select>
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-2">
+            <h5>Assigned To Project</h5>
+            <select class="form-control input-sm" ng-model = "pr.assignedToProj" ng-disabled="pr.status != 'R'"  >
+                <option value="YES">Yes</option>
+                <option value="NO">No</option>
+            </select>
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-2">
+            <h5>Project Name</h5>
+            <input type="text" class="form-control input-sm" ng-model="pr.projName" ng-disabled="pr.status != 'R'">
+        </div>
+       
+       
+        <div class="col-xs-12 col-sm-12 col-md-12">
+            
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-2">
+            
+        </div>  
+        
+        <div class="col-xs-12 col-sm-12 col-md-2">
+            <h5>Date Needed</h5>
+            <input type="date" class="form-control input-sm" ng-model="pr.dateNeeded">
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-2">
+            <h5>Number Required</h5>
+            <input type="number" class="form-control input-sm" ng-model="pr.noRequired">
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-2">
+            <h5>Age Range</h5>
+            <input type="text" class="form-control input-sm" placeholder="20-35" ng-model="pr.ageRange">
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-2">
+            <h5>Sex</h5>
+            <select class="form-control input-sm" ng-model = "pr.sex">
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Either">Either</option>
+            </select>
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-2">
+            
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-12">
+            
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-2">
+            
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-8">
+            <h5>Reason for Request</h5>
+            <select class="form-control input-sm" ng-model="pr.reason">
+                <option value="For New Position">For New Position</option>
+                <option value="For Rehiring">For Rehiring</option>
+                <option value="Replacement for Resigned Employee">Replacement for Resigned Employee</option>
+                <option value="For Project Hiring">For Project Hiring</option>
+                <option value="Reliever of Employee on leave">Reliever of Employee on leave</option>
+                <option value="Replacement for Transferred Employee">Replacement for Transferred Employee</option>
+				<option value="Replacement for End of Contract Employee">Replacement for End of Contract Employee</option>
+                <option value="Additional Requirement">Additional Requirement</option>
+            </select><br/>
+            <input type="text" class="form-control input-sm" placeholder="Remarks" ng-model="pr.reasonRemarks"/>
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-12">
+            
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-2">
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-8">
+            <div class="page-header"><h4> &nbsp  Job Specification</h4></div>    
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-12">
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-2">
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-8">
+            <div class="col-xs-12 col-sm-12 col-md-2">
+                <h5>EDUCATION</h5>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-10">
+                <input type="text" class="form-control input-sm " ng-model="pr.educ1"/><br/>
+                <input type="text" class="form-control input-sm " ng-model="pr.educ2"/><br/>
+                <input type="text" class="form-control input-sm " ng-model="pr.educ3"/><hr>
+            </div>
+        </div>
+
+        <div class="col-xs-12 col-sm-12 col-md-12">
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-2">
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-8">
+            <div class="col-xs-12 col-sm-12 col-md-2">
+                <h5>WORK EXPERIENCE</h5>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-10">
+                <input type="text" class="form-control input-sm " ng-model="pr.exp1"/><br/>
+                <input type="text" class="form-control input-sm " ng-model="pr.exp2"/><br/>
+                <input type="text" class="form-control input-sm " ng-model="pr.exp3"/><hr>
+            </div>
+        </div>
+
+        <div class="col-xs-12 col-sm-12 col-md-12">
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-2">
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-8">
+            <div class="col-xs-12 col-sm-12 col-md-2">
+                <h5>LICENSING REQUIREMENTS</h5>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-10">
+                <input type="text" class="form-control input-sm " ng-model="pr.license1"/><br/>
+                <input type="text" class="form-control input-sm " ng-model="pr.license2"/><br/>
+                <input type="text" class="form-control input-sm " ng-model="pr.license3"/><hr>
+            </div>
+        </div>
+
+        <div class="col-xs-12 col-sm-12 col-md-12">
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-2">
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-8">
+            <div class="col-xs-12 col-sm-12 col-md-2">
+                <h5>SKILLS/ABILITIES</h5>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-10">
+                <input type="text" class="form-control input-sm " ng-model="pr.skill1"/><br/>
+                <input type="text" class="form-control input-sm " ng-model="pr.skill2"/><br/>
+                <input type="text" class="form-control input-sm " ng-model="pr.skill3"/><hr>
+            </div>
+        </div>
+
+        <div class="col-xs-12 col-sm-12 col-md-12">
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-2">
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-8">
+            <div class="col-xs-12 col-sm-12 col-md-2">
+                <h5>PERSONAL CHARACTERISTICS</h5>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-10">
+                <input type="text" class="form-control input-sm " ng-model="pr.char1"/><br/>
+                <input type="text" class="form-control input-sm " ng-model="pr.char2"/><br/>
+                <input type="text" class="form-control input-sm " ng-model="pr.char3"/><hr>
+            </div>
+            <div >
+                <div  style="margin-left:70%;" >
+                    <div> 
+                        <label for="">{{ approverLabel }} </label><br>
+                        <label for="" style="color:goldenrod;">{{approverName}}</label><br>
+                        <label ng-show="bothApprover == '0' && approverNameAlt !=''" for="" >AND</label><br ng-show="bothApprover == '0'&& approverNameAlt!=''">
+                        <label ng-show="bothApprover == '1' && approverNameAlt !=''" for="" >OR</label><br ng-show="bothApprover == '1' && approverNameAlt !=''">
+                        <label for=""  >{{ approverLabelAlt }} </label><br  ng-show="bothApprover == '1' && approverNameAlt !=''">
+                        <label for="" style="color:goldenrod;" >{{approverNameAlt}}</label>
+                    </div>
+                </div>
+            </div>
+   
+            <!--div class="col-xs-4 col-sm-4 col-md-4">
+                <select class="form-control input-sm" ng-model="approver" ng-options="c.rid as c.rName for c in approvers"></select>
+            </div-->
+        </div>
+       
+        
+        
+       
+        <div class="col-xs-12 col-sm-12 col-md-10" align="right">
+            <br/><br/>
+            <!--button class="btn btn-primary" ng-click="submitPR(pr, 'A', approver)">Save</button-->
+            <button class="btn btn-primary" ng-click="submitPR(pr, prStatus, approver)">Submit</button>
+        </div>
+        
+
+   	</div>
+           <!-- <div class="col-xs-12 col-sm-12 col-md-1">
+                <h5>Position Title </h5>
+                <select class="form-control input-sm"></select>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-1">
+                <h5>Position Title </h5>
+                <select class="form-control input-sm"></select>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-1">
+                <h5>Position Title </h5>
+                <select class="form-control input-sm"></select>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-1">
+                <h5>Position Title </h5>
+                <select class="form-control input-sm"></select>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-1">
+                <h5>Position Title </h5>
+                <select class="form-control input-sm"></select>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-1">
+                <h5>Position Title </h5>
+                <select class="form-control input-sm"></select>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-1">
+                <h5>Position Title </h5>
+                <select class="form-control input-sm"></select>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-1">
+                <h5>Position Title </h5>
+                <select class="form-control input-sm"></select>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-1">
+                <h5>Position Title </h5>
+                <select class="form-control input-sm"></select>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-1">
+                <h5>Position Title </h5>
+                <select class="form-control input-sm"></select>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-1">
+                <h5>Position Title </h5>
+                <select class="form-control input-sm"></select>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-1">
+                <h5>Position Title </h5>
+                <select class="form-control input-sm"></select>
+            </div> -->
+
+
+
+            <!-- --------------------------------------------------------------------------------- -->
+
+           <!--  <div class="col-xs-8 col-sm-10 col-md-3">
+                <h5>Position Title </h5>
+                <select class="form-control input-sm"></select>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-2">
+                <h5>Status</h5>
+                <select class="form-control input-sm"></select>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-7">
+
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-2">
+                <h5>Date Needed</h5>
+                <input type="date" class="form-control input-sm">
+            </div>
+            
+            
+            <div class="col-xs-12 col-sm-12 col-md-2">
+                <h5>No. Required</h5>
+                <input type="number" min="1" class="form-control input-sm">
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-2">
+                <h5>Age Range</h5>
+                <select class="form-control input-sm"></select>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-1">
+                <h5>Sex</h5>
+                <select class="form-control input-sm">
+                	<option>Male</option>
+                	<option>Female</option>
+                	<option>Either</option>
+                </select>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-12">
+                
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-6">
+                <h5>Reason for Request</h5>
+                <select class="form-control input-sm"></select>
+            </div>
+            
+            <div class="col-xs-12 col-sm-12 col-md-12" align="left"><h4>JOB SPECIFICATION</h4></div>
+            <div class="col-xs-12 col-sm-12 col-md-12">
+                <h5>Education</h5>
+                <div class="col-xs-12 col-sm-12 col-md-6">
+                	<select class="form-control input-sm"></select>
+            	</div>
+            	<div class="col-xs-12 col-sm-12 col-md-6">
+                	<select class="form-control input-sm"></select>
+            	</div>
+            	<div class="col-xs-12 col-sm-12 col-md-12">
+            		<h6>Remarks</h6>
+                	<textarea class="form-control input-sm">
+                	</textarea>
+            	</div>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-12">
+                <h5>Work Experience</h5>
+                <div class="col-xs-12 col-sm-12 col-md-6">
+                	<select class="form-control input-sm"></select>
+            	</div>
+            	<div class="col-xs-12 col-sm-12 col-md-6">
+                	<select class="form-control input-sm"></select>
+            	</div>
+            	<div class="col-xs-12 col-sm-12 col-md-12">
+            		<h6>Remarks</h6>
+                	<textarea class="form-control input-sm">
+                	</textarea>
+            	</div>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-12">
+                <h5>Licensing Requirements</h5>
+                <div class="col-xs-12 col-sm-12 col-md-6">
+                	<select class="form-control input-sm"></select>
+            	</div>
+            	<div class="col-xs-12 col-sm-12 col-md-6">
+                	<select class="form-control input-sm"></select>
+            	</div>
+            	<div class="col-xs-12 col-sm-12 col-md-12">
+            		<h6>Remarks</h6>
+                	<textarea class="form-control input-sm">
+                	</textarea>
+            	</div>
+            </div>
+             -->
+             <!-- <table width="100%" border="1">
+             	<tr>
+             		<td width="50%">Requisitioning Group: </td>
+             		<td width="50%">Requisitioning Department: </td>
+             	</tr>
+             	<tr>
+             		<td width="50%">Position Title: </td>
+             		<td width="50%" rowspan="3">Status: </td>
+             	</tr>
+             	<tr>
+             		<td width="50%">Position Title: </td>
+             	</tr>
+             	<tr>
+             		<td width="50%">Position Title: </td>
+             	</tr>
+             </table> -->
+          
+        </div>
+</div>

@@ -1,0 +1,39 @@
+<div class="tab-pane fade active in">
+    <form class="form-inline" align ="right">
+		<div class="form-group">
+			<div class="inner-addon right-addon">
+			<i class="glyphicon glyphicon-search"></i>
+			<input type="text" ng-model="search" class="form-control input-sm" placeholder="Search">
+			</div>
+		</div>
+	</form>
+	<table class="table table-striped table-hover">
+			<tr>
+				<td align="center" ng-click="sort('id')">Date
+					<span class="glyphicon sort-icon" ng-show="sortKey=='id'" ng-class="{'glyphicon-sort-by-attributes-alt':reverse,'glyphicon-sort-by-attributes':!reverse}"></span>
+				</td>
+				<td align="center" colspan="4" ng-click="sort('first_name')">Actual DTR Record
+					<span class="glyphicon sort-icon" ng-show="sortKey=='first_name'" ng-class="{'glyphicon-sort-by-attributes-alt':reverse,'glyphicon-sort-by-attributes':!reverse}"></span>
+				</td>
+				<td align="center" ng-click="sort('last_name')">Late
+					<span class="glyphicon sort-icon" ng-show="sortKey=='last_name'" ng-class="{'glyphicon-sort-by-attributes-alt':reverse,'glyphicon-sort-by-attributes':!reverse}"></span>
+				</td>
+				<td align="center" ng-click="sort('last_name')">OT
+					<span class="glyphicon sort-icon" ng-show="sortKey=='last_name'" ng-class="{'glyphicon-sort-by-attributes-alt':reverse,'glyphicon-sort-by-attributes':!reverse}"></span>
+				</td>
+				<td align="center" ng-click="sort('last_name')">UT
+					<span class="glyphicon sort-icon" ng-show="sortKey=='last_name'" ng-class="{'glyphicon-sort-by-attributes-alt':reverse,'glyphicon-sort-by-attributes':!reverse}"></span>
+				</td>
+			</tr>
+			<tr dir-paginate="user in users|orderBy:sortKey:reverse|filter:search|itemsPerPage:10">
+				<td></td>
+				<td>IN</td>
+				<td></td>
+				<td>OUT</td>
+				<td></td>
+				<td></td>
+				<td></td>
+				<td></td>
+			</tr>
+	</table>
+ </div>

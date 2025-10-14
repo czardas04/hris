@@ -1,0 +1,51 @@
+							<div align="right">
+							<form class="form-inline">
+								<div class="form-group">
+									<div class="inner-addon right-addon">
+										<i class="glyphicon glyphicon-search"></i>
+										<input type="text" ng-model="search" class="form-control input-sm" placeholder="Search">
+									</div>
+								</div>
+							</form>
+							</div>
+							<table class="table table-striped table-hover">
+								<thead>
+									<tr>
+										<th ng-click="sort('awards_id')">Date Applied
+											<span class="glyphicon sort-icon" ng-show="sortKey=='awards_id'" ng-class="{'glyphicon-sort-by-attributes-alt':reverse,'glyphicon-sort-by-attributes':!reverse}"></span>
+										</th>
+										<th ng-click="sort('awards_type')">Reference No.
+											<span class="glyphicon sort-icon" ng-show="sortKey=='awards_type'" ng-class="{'glyphicon-sort-by-attributes-alt':reverse,'glyphicon-sort-by-attributes':!reverse}"></span>
+										</th>
+										<th ng-click="sort('awards_description')">Starting Time
+											<span class="glyphicon sort-icon" ng-show="sortKey=='awards_description'" ng-class="{'glyphicon-sort-by-attributes-alt':reverse,'glyphicon-sort-by-attributes':!reverse}"></span>
+										</th>
+										<th ng-click="sort('awards_received')">Ending Time
+											<span class="glyphicon sort-icon" ng-show="sortKey=='awards_received'" ng-class="{'glyphicon-sort-by-attributes-alt':reverse,'glyphicon-sort-by-attributes':!reverse}"></span>
+										</th>
+										<th ng-click="sort('emp_code')">Approved Hours
+											<span class="glyphicon sort-icon" ng-show="sortKey=='emp_code'" ng-class="{'glyphicon-sort-by-attributes-alt':reverse,'glyphicon-sort-by-attributes':!reverse}"></span>
+										</th>
+										<th ng-click="sort('app_code')">Status
+											<span class="glyphicon sort-icon" ng-show="sortKey=='app_code'" ng-class="{'glyphicon-sort-by-attributes-alt':reverse,'glyphicon-sort-by-attributes':!reverse}"></span>
+										</th>
+										<th>Actions
+										</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr dir-paginate="app in applications|orderBy:sortKey:reverse|filter:search|itemsPerPage:10">
+										<td>{{app.awards_id}}</td>
+										<td>{{app.awards_type}}</td>
+										<td>{{app.awards_description}}</td>
+										<td>{{app.awards_received}}</td>
+										<td>{{app.emp_code}}</td>
+										<td>{{app.app_code}}</td>
+										<td><button class="btn btn-primary btn-xs">&nbsp View &nbsp </button></td>
+									</tr>
+								</tbody>
+							</table>
+							<div align="right"> 
+							<dir-pagination-controls max-size="10" direction-links="true" boundary-links="true" >
+							</dir-pagination-controls>
+							</div>

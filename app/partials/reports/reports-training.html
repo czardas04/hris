@@ -1,0 +1,114 @@
+<div class="row">
+    <div class="col-lg-12">
+            <div class="panel-body">
+                    <div class="col-xs-12 col-sm-12">
+                        <div class="row page-header">
+                            <div class="col-lg-3">
+                                <h3> &nbsp  Training Summary</h3>
+                            </div>
+                        </div>
+                        <div class="bs-component">
+                            
+                            <div align="right">
+                                <form class="form-inline" ng-submit="getTrainingList(empCode, company, department, division, section)">
+                                    <div style="display: inline-block; margin-right: 10px; text-align: left;">
+                                        <label for="company">Company:</label><br>
+                                        <select ng-disabled="isHead" id="company" class="form-control" ng-model="company" ng-change="filt(company)" ng-options="c.id as c.comp_name for c in companies" style="width:135px;"></select>
+                                    </div>
+                            
+                                    <div style="display: inline-block; margin-right: 10px; text-align: left;">
+                                        <label for="department">Department:</label><br>
+                                        <select  ng-disabled="isHead" id="department" class="form-control" ng-model="department" ng-change="filt2(department)" ng-options="c.id as c.d_name for c in departments" style="width:135px;"></select>
+                                    </div>
+                            
+                                    <div style="display: inline-block; margin-right: 10px; text-align: left;">
+                                        <label for="division">Division:</label><br>
+                                        <select  ng-disabled="isHead" id="division" class="form-control" ng-model="division" ng-change="filt3(division)" ng-options="c.id as c.d_name for c in divisions" style="width:135px;"></select>
+                                    </div>
+                            
+                                    <div style="display: inline-block; margin-right: 10px; text-align: left;">
+                                        <label for="section">Section:</label><br>
+                                        <select id="section" class="form-control" ng-model="section" ng-change="filt4(empCode)" ng-options="c.id as c.d_name for c in sections" style="width:135px;"></select>
+                                    </div>
+                            
+                                    <div style="display: inline-block; margin-right: 10px; text-align: left;">
+                                        <label for="empCode">Employee:</label><br>
+                                        <select id="empCode" class="form-control" ng-model="empCode" style="width:135px;">
+                                            <option value="0">All</option>
+                                            <option ng-repeat="list in empList" value="{{list.emp_code}}">{{list.emp_name}}</option>
+                                        </select>
+                                    </div>
+                            
+                                    <!-- <div style="display: inline-block; margin-right: 10px; text-align: left;">
+                                        <label for="trainCourseCode">Course Title:</label><br>
+                                        <select id="trainCourseCode" class="form-control" ng-model="trainCourseCode" style="width:135px;">
+                                            <option value="0">All</option>
+                                            <option ng-repeat="list in trainingCourseList" value="{{list.course_code}}" ng-selected="list.course_code == trainCourseCode">
+                                                {{list.course_title}}
+                                            </option>
+                                        </select>
+                                    </div> -->
+                            
+                                    <div style="display: inline-block; margin-right: 10px; text-align: left;">
+                                        <label for="searchQuery">Search:</label><br>
+                                        <input id="searchQuery" type="text" class="form-control" ng-model="searchQuery" placeholder="Search by Name, Employee ID, Course Title, or Description" style="font-size: 13px; width: 350px;">
+                                    </div>
+                            
+                                    <div style="display: inline-block; margin-top: 25px;">
+                                        <input class="btn btn-primary btn-sm" type="submit" value="Search" style="margin-right: 5px;" />
+                                        <button class="btn btn-primary btn-sm" ng-click="exportToExcel('training', 'Employee Training Report')">Export to Excel</button>
+                                    </div>
+                                </form>
+                            </div>
+                            
+                            <div >
+                                <table class="table table-striped table-hover" style="font-size: 13px;" id="training">
+                                    <thead>
+                                        <tr>
+                                            <th width="10%" ng-click="sortBy('train_date')">
+                                                Date
+                                                <span ng-show="sortColumn === 'train_date'" class="pull-right">
+                                                    <i class="fa" ng-class="{'fa-chevron-up': !sortReverse, 'fa-chevron-down': sortReverse}"></i>
+                                                </span>
+                                            </th>
+                                            <th width="10%" ng-click="sortBy('id_no')">
+                                                Employee ID
+                                                <span ng-show="sortColumn === 'id_no'" class="pull-right">
+                                                    <i class="fa" ng-class="{'fa-chevron-up': !sortReverse, 'fa-chevron-down': sortReverse}"></i>
+                                                </span>
+                                            </th>
+                                            <th width="20%" ng-click="sortBy('emp_name')">
+                                                Name
+                                                <span ng-show="sortColumn === 'emp_name'" class="pull-right">
+                                                    <i class="fa" ng-class="{'fa-chevron-up': !sortReverse, 'fa-chevron-down': sortReverse}"></i>
+                                                </span>
+                                            </th>
+                                        
+                                            <th width="40%" ng-click="sortBy('training')">
+                                                Training
+                                                <span ng-show="sortColumn === 'training'" class="pull-right">
+                                                    <i class="fa" ng-class="{'fa-chevron-up': !sortReverse, 'fa-chevron-down': sortReverse}"></i>
+                                                </span>
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr ng-repeat="list in trainingsList | filter:searchFilter | orderBy:sortColumn:sortReverse">
+                                            <td>{{ list.train_date }}</td>
+                                            <td>{{ list.id_no }}</td>
+                                            <td>{{ list.emp_name }}</td>
+                                            <td>{{ list.training }}</td>
+                                        </tr>
+                                        <tr ng-if="(trainingsList | filter:searchFilter).length === 0">
+                                            <td colspan="8">No result (0 found)</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                
+                                
+                            </div>
+                        </div>
+                    </div>
+            </div>
+        </div>
+</div>

@@ -1,0 +1,1533 @@
+<div class="col-xs-4"> 
+    <h3><i class="fa fa-user fa-2x"></i> User Management</h3>
+</div>
+<div class="col-xs-6" align="left">
+    <!-- <button class="btn btn-primary" ng-click="newRecord()"><i class="fa fa-file"></i>&nbsp; Add New Employee</button> -->
+</div>
+
+<div class="col-xs-2">
+    <!-- <button class="btn btn-primary" ng-click="mimic(employee_record.emp_code)" ng-hide="(employee_record.emp_code == null || employee_record.emp_code == '')" ng-show="authentication.isAdmin"><i class="fa fa-user-secret"></i>&nbsp; Mimic Account</button> -->
+    <button class="btn btn-primary" ng-click="mimic(employee_record.emp_code, employee_record.u_type)" ng-show="authentication.isAdmin"><i class="fa fa-user-secret"></i>&nbsp; Mimic Account</button>
+    <!-- <button type="submit" data-ng-click="validateLeaves()">validation</button> -->
+    <label class="fileContainer" style="float: right;">
+        <img class="round_img" ng-src="contents/images/employees/{{employee_record.emp_photo}}.jpg?v=1&cache={{time}}" on-error-src="contents/images/face.jpg" width="75px" height="75px" title="Upload Profile Picture" style="cursor: pointer;" ng-click="selectPhoto(employee_record.emp_code)"/>
+    </label>
+</div>
+<div class="col-md-4">
+    <div align="right">
+        <form class="form-inline">
+            <div class="form-group">
+                <div class="inner-addon right-addon">
+                    <i class="glyphicon glyphicon-search"></i>
+                    <input type="text" ng-model="search.$" class="form-control input-sm" placeholder="Search">
+                </div>
+            </div>
+        </form>
+    </div>
+    <div style="height:700px; width:auto; overflow-x:auto ; overflow-y: scroll; padding-bottom:10px;">
+        <table class="table table-hover" style="font-size: 12px;">
+            <tr>
+                <td><strong>ID</strong></td>
+                <td><strong>Name</strong></td>
+                <td><strong>Username</strong></td>
+                <td><strong>Status</strong></td>
+            </tr>
+            <tr ng-repeat="user in users | filter: search.$"  ng-click="empDetails(user.emp_code);viewContent(1);" style="cursor: pointer;">
+                <td>{{ user.emp_code }}</td>
+                <td>{{ user.sur_name + " " + user.given_name + " " + user.mi_name }}</td>
+                <td>{{ user.u_code }}</td>
+                <td>
+                    <label class="switch">
+                      <input type="checkbox" ng-model="user.emp_status" ng-change="empStatusChange(user.emp_code, user.emp_status)">
+                      <span class="slider"></span>
+                    </label>
+                </td>
+            </tr>
+        </table>
+    </div>
+</div>
+<div class="col-md-8">
+    <!-- <div class="col-xs-12 col-sm-12"> -->
+        <ul class="nav nav-tabs">
+            <li ng-class="{ active: currentView == 1}" style="cursor: pointer;"><a style="padding:5px 4px;" ng-click="viewContent(1)">Employment Information</a></li>
+            <li ng-class="{ active: currentView == 2}" style="cursor: pointer;"><a style="padding:5px 4px;" ng-click="viewContent(2)">Personal</a></li>
+            <li ng-class="{ active: currentView == 3}" style="cursor: pointer;"><a style="padding:5px 4px;" ng-click="viewContent(3)">Work Schedule</a></li>
+            <li ng-class="{ active: currentView == 4}" style="cursor: pointer;"><a style="padding:5px 4px;" ng-click="viewContent(4)">Employment History</a></li>
+            <li ng-class="{ active: currentView == 5}" style="cursor: pointer;"><a style="padding:5px 4px;" ng-click="viewContent(5)">Awards & Commendation</a></li>
+           
+            <li ng-class="{ active: currentView == 6}" style="cursor: pointer;"><a style="padding:5px 4px;" ng-click="viewContent(6)">PMA</a></li>
+            <li ng-class="{ active: currentView == 7}" style="cursor: pointer;"><a style="padding:5px 4px;" ng-click="viewContent(7)">PMES</a></li>
+            <li ng-class="{ active: currentView == 8}" style="cursor: pointer;"><a style="padding:5px 4px;" ng-click="viewContent(8)">Trainings</a></li>
+           
+            <li ng-class="{ active: currentView == 9}" style="cursor: pointer;"><a style="padding:5px 4px;" ng-click="viewContent(9)">Disciplinary Actions</a></li>
+            <li ng-class="{ active: currentView == 11}" style="cursor: pointer;"><a style="padding:5px 4px;" ng-click="viewContent(11)">Pre Employment</a></li>
+         
+            <!-- <li ng-class="{ active: currentView == 10}" ng-hide="" style="cursor: pointer;"><a style="padding:5px 4px;" ng-click="viewContent(10)">Salary History</a></li> -->
+            <!-- <li ng-class="{ active: currentView == 10}" ng-show="user_code===showRnf" style="cursor: pointer;"><a style="padding:5px 4px;" ng-click="viewContent(10)">Salary History</a></li> -->
+        </ul>
+        <div ng-show="currentView == 1" style="height:700px; width:auto; overflow-x:auto ; overflow-y: scroll; padding-bottom:10px;">
+            <div class="col-xs-6 nopadding">
+                <h4><strong>Employment Information</strong></h4>
+            </div>
+            <div class="col-xs-6" align="right">
+                <button onclick="EnableDisableTextBox1(this)" ng-click="updateEmpInfo(employee_record);saveRecord();" ng-hide="(employee_record.emp_code == null || employee_record.emp_code == '')" ng-show="authentication.isAdmin" value="No"  id="save" ng-model="save" class="btn btn-primary mr-1 mb-1" disabled="disabled">SAVE</button>
+                <button onclick="EnableDisableTextBox1(this)" ng-hide="(employee_record.emp_code == null || employee_record.emp_code == '')" ng-show="authentication.isAdmin" value="Yes" ng-model="update" class="btn btn-primary mr-1 mb-1">EDIT</button>
+            </div>
+            <div class="col-xs-12 nopadding"></div>
+            <form ng-submit="saveRecord()">
+                <div class="col-xs-3">
+                    Employee ID
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.emp_code" ng-disabled="disableID" oninput="this.value = this.value.toUpperCase()" ng-change="copyCodeToUserCode(employee_record.emp_code)">
+                </div>
+                <div class="col-xs-3">
+                    Employment Type
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.comp201.emp_type" oninput="this.value = this.value.toUpperCase()" id="emp_status" disabled="disabled"/>
+                </div>
+                <div class="col-xs-3">
+                    Employment Status
+                    <!-- <input type="text" class="form-control input-sm" ng-model="employee_record.comp201.emp_status" oninput="this.value = this.value.toUpperCase()" id="emp_status2" disabled="disabled"/> -->
+                    <select class="form-control input-sm" id="emp_status2" ng-model="employee_record.comp201.emp_status" disabled="disabled">
+                        <option value="ACTIVE" selected>ACTIVE</option> 
+                        <option value="RESIGNED" selected>RESIGNED</option> 
+                    </select>
+                </div>
+                <div class="col-xs-12 nopadding"></div>
+                <div class="col-xs-3">
+                    First Name
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.comp201.emp_fname" oninput="this.value = this.value.toUpperCase()" id="emp_fname" disabled="disabled">
+                </div>
+                <div class="col-xs-3">
+                    Middle Name
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.comp201.emp_mid" oninput="this.value = this.value.toUpperCase()" id="emp_mid" disabled="disabled">
+                </div>
+                <div class="col-xs-3">
+                    Last Name
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.comp201.emp_lname" oninput="this.value = this.value.toUpperCase()" id="emp_lname" disabled="disabled">
+                </div>
+                <div class="col-xs-3">
+                    Suffix
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.comp201.emp_suffix" oninput="this.value = this.value.toUpperCase()" id="emp_suffix" disabled="disabled">
+                </div>
+                <div class="col-xs-12 nopadding"></div><div class="col-xs-3">
+                    Company
+                    <select class="form-control input-sm" ng-model="employee_record.company_code" title="{{employee_record.c_head}}" id="company_code" disabled="disabled">
+                        <option ng-repeat="comp in company_list" value="comp.id" ng-selected="comp.id == employee_record.company_code">{{ comp.comp_name }}</option>
+                    </select>
+                </div>
+                <div class="col-xs-3">
+                    Corporate Email Address
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.personal_record.emp_comp_mail"  id="emp_email" disabled="disabled">
+                </div>
+                <div class="col-xs-3">
+                    Corporate Mobile No.
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.personal_record.emp_comp_num" oninput="this.value = this.value.toUpperCase()" id="emp_enum" disabled="disabled">
+                </div>
+                <div class="col-xs-12 nopadding"></div>
+                <div class="col-xs-3">
+                    Position Title
+                    <!-- <select class="form-control input-sm" ng-model="employee_record.comp201.emp_position" ng-change="changePositionTitle(employee_record.position)"  id="position" disabled="disabled">
+                        <optgroup ng-repeat="comp in position_list" label="{{comp.comp_prefix}}">
+                            <option ng-repeat="pos in comp.positions" value="{{pos.id}}" ng-selected="pos.id == employee_record.comp201.emp_position">{{ pos.Post_title}}</option>
+                        </optgroup>
+                    </select> -->
+                    <!-- <input type="text" class="form-control input-sm" ng-model="employee_record.comp201.emp_position" oninput="this.value = this.value.toUpperCase()" id="position" disabled="position"> -->
+                    <select class="form-control input-sm" ng-model="employee_record.position" ng-change="changePositionTitle(employee_record.position)" id="position"  disabled="disabled" required>
+                        <optgroup ng-repeat="comp in position_list" label="{{comp.comp_prefix}}">
+                            <option ng-repeat="pos in comp.positions" value="{{pos.id}}" ng-selected="pos.id == employee_record.position">{{ pos.Post_title}}</option>
+                        </optgroup>
+                    </select>
+                </div>
+                <div class="col-xs-3">
+                    Position Level
+                    <select class="form-control input-sm" ng-model="employee_record.comp201.level_code" id="position_lvl" ng-blur="changePos(employee_record)" disabled="disabled">
+                        <option ng-repeat="comp in position_level" value="{{comp.level_code}}" ng-model="employee_record.comp201.level_code" ng-selected="comp.level_code == employee_record.comp201.level_code">
+                            {{comp.level_code}} {{comp.level_des}}
+                        </option>
+                    </select>
+                </div>
+                <div class="col-xs-3">
+                    Position Level Desc.
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.comp201.post_desc" id="post_desc" disabled>
+                </div>
+                <div class="col-xs-12 nopadding"></div>
+                <div class="col-xs-3">
+                    Assigned to Project
+                    <select class="form-control input-sm" id="proj_assigned" ng-model="employee_record.comp201.proj_assigned" disabled="disabled">
+                        <option value="YES" selected>Yes</option> 
+                        <option value="NO" selected>No</option> 
+                    </select>
+                </div>
+                <div class="col-xs-3">
+                    Project Name
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.comp201.proj_name" oninput="this.value = this.value.toUpperCase()" style="text-transform: uppercase;" id="proj_name" disabled="disabled"/>
+                </div>
+                <div class="col-xs-3">
+                    Under Probation
+                    <select class="form-control input-sm" id="emp_probi_status" ng-model="employee_record.comp201.emp_probi" disabled="disabled">
+                        <option value="YES" selected>Yes</option> 
+                        <option value="NO" selected>No</option> 
+                    </select>
+                </div>
+                <div class="col-xs-12 nopadding"></div>
+                <div class="col-xs-3">
+                    Department
+                    <select class="form-control input-sm" ng-model="employee_record.dept_code" title="{{employee_record.dp_head}}" id="dept_code" disabled="disabled">
+                        <optgroup ng-repeat="comp3 in department_list" label="{{comp3.comp_prefix}}">
+                            <option ng-repeat="department in comp3.departments" value="{{department.id}}" ng-selected="department.id == employee_record.dept_code">{{ department.d_name}}</option>
+                        </optgroup>
+                    </select>
+                </div>
+                <div class="col-xs-3">
+                    Division
+                    <select class="form-control input-sm" ng-model="employee_record.div_code" title="{{employee_record.dv_head}}" id="dv_head" disabled="disabled">
+                        <optgroup ng-repeat="comp4 in division_list" label="{{comp4.comp_prefix}}">
+                            <option ng-repeat="division in comp4.divisions" value="{{division.id}}" ng-selected="division.id == employee_record.div_code">{{ division.di_name}}</option>
+                        </optgroup>
+                    </select>
+                </div>
+                <div class="col-xs-3">
+                    Section
+                    <select class="form-control input-sm" ng-model="employee_record.sect_code" title="{{employee_record.se_head}}" id="se_head" disabled="disabled">
+                        <optgroup ng-repeat="comp5 in section_list" label="{{comp5.comp_prefix}}">
+                            <option ng-repeat="section in comp5.sections" value="{{section.id}}" ng-selected="section.id == employee_record.sect_code">{{ section.sect_name}}</option>
+                        </optgroup>
+                    </select>
+                </div>
+                <div class="col-xs-3">
+                    Location
+                    <select class="form-control input-sm" ng-model="employee_record.comp201.emp_branch" id="emp_branch_name" disabled="disabled">
+                        <option ng-repeat="branch in branch_list" value="{{branch.branch_code}}" ng-model="employee_record.comp201.emp_branch" ng-selected="branch.branch_code == employee_record.comp201.emp_branch">
+                            {{branch.branch_code}} {{branch.branch_name}}
+                        </option>
+                    </select>
+                    <!--
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.comp201.emp_branch_name" oninput="this.value = this.value.toUpperCase()" style="text-transform: uppercase;" id="emp_branch_name" disabled="disabled"/>
+                    -->
+                </div>
+                <div class="col-xs-12 nopadding"></div>
+                <div class="col-xs-3">
+                    Hire Date
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.comp201.emp_hdate" oninput="this.value = this.value.toUpperCase()" style="text-transform: uppercase;" id="emp_hdate" disabled="disabled"/>
+                </div>
+                <div class="col-xs-3">
+                    Regularization Date
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.comp201.emp_regularization" oninput="this.value = this.value.toUpperCase()" style="text-transform: uppercase;" id="emp_regularization" disabled="disabled"/>
+                </div>
+                <div class="col-xs-3">
+                    Anniversary Date
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.comp201.emp_anniv" style="text-transform: uppercase;" id="emp_anniv" disabled="disabled"/>
+                </div>
+                <div class="col-xs-3">
+                    Resign Date
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.comp201.emp_rdate" style="text-transform: uppercase;" id="emp_rdate" disabled="disabled"/>
+                </div>
+                <div class="col-xs-12 nopadding"></div>
+                <div class="col-xs-3">
+                    Bank Account No.
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.comp201.emp_acctno" style="text-transform: uppercase;" id="emp_acctno" disabled="disabled"/>
+                </div>
+                <div class="col-xs-3">
+                    Bank Account Status
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.comp201.emp_acc_status" style="text-transform: uppercase;" id="emp_acctstatus" disabled="disabled"/>
+                </div>
+                <div class="col-xs-3">
+                    Tax Classification
+                    <!-- <input type="text" class="form-control input-sm" ng-model="employee_record.comp201.emp_taxcode" style="text-transform: uppercase;" id="emp_taxcode" disabled="disabled"/> -->
+
+                    <select class="form-control input-sm"  ng-model="employee_record.comp201.emp_taxcode" style="text-transform: uppercase;" id="emp_taxcode" disabled="disabled">
+                        <option value="PER" selected>PER</option> 
+                        <option value="AMT" selected>AMT</option> 
+                        <option value="Z" selected>Z</option> 
+                        <option value="S" selected>S</option> 
+                        <option value="HF" selected>HF</option> 
+                        <option value="ME" selected>ME</option> 
+                        <option value="HF1" selected>HF1</option> 
+                        <option value="HF2" selected>HF2</option> 
+                        <option value="HF3" selected>HF3</option> 
+                        <option value="HF4" selected>HF4</option>  
+                        <option value="ME1" selected>ME1</option> 
+                        <option value="ME2" selected>ME2</option> 
+                        <option value="ME3" selected>ME3</option> 
+                        <option value="ME4" selected>ME4</option> 
+                    </select>
+                </div>
+                <div class="col-xs-3">
+                    Compensation Rate Type
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.comp201.emp_rtype" style="text-transform: uppercase;" id="emp_rtype" disabled="disabled"/>
+                </div>
+                <div class="col-xs-12 nopadding"></div>
+                <div class="col-xs-3">
+                    SSS No.
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.comp201.emp_sssno" style="text-transform: uppercase;" id="emp_sssno" disabled="disabled"/>
+                </div>
+                <div class="col-xs-3">
+                    Deduct SSS <br/>
+                    <th>
+                        <input type="radio" id="sss_ded_yes" ng-model="employee_record.comp201.sss_ded" value="YES" style="width: 10%;" disabled="disabled">
+                        <label for="YES">Yes</label>
+                    
+                        <input type="radio" id="sss_ded_no" ng-model="employee_record.comp201.sss_ded" value="NO" style="width: 10%;" disabled="disabled">
+                        <label for="NO">No</label>
+                    </th>
+                </div>
+                <div class="col-xs-3">
+                    Pag-ibig No.
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.comp201.emp_pagno" style="text-transform: uppercase;" id="emp_pagno" disabled="disabled"/>
+                </div>
+                <div class="col-xs-3">
+                    Deduct Pag-IBIG <br/>
+                    <th style="padding: 10px;">
+                        <input type="radio" id="pag_ded_yes" ng-model="employee_record.comp201.pag_ded" value="YES" style="width: 10%;" disabled="disabled">
+                        <label for="YES">Yes</label>
+                    </th>
+                    <th style="padding: 10px;">
+                        <input type="radio" id="pag_ded_no" ng-model="employee_record.comp201.pag_ded" value="NO" style="width: 10%;" disabled="disabled">
+                        <label for="NO">No</label>
+                    </th>
+                </div>
+                <div class="col-xs-12 nopadding"></div>
+                <div class="col-xs-3">
+                    PhilHealth No.
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.personal_record.emp_philno" style="text-transform: uppercase;" id="emp_phil" disabled="disabled"/>
+                </div>
+                <div class="col-xs-3">
+                    Deduct PhilHealth <br/>
+                    <th style="padding: 10px;">
+                        <input type="radio" id="phil_ded_yes" ng-model="employee_record.personal_record.phil_ded" value="YES" style="width: 10%;" disabled="disabled">
+                        <label for="YES">Yes</label>
+                    </th>
+                    <th style="padding: 10px;">
+                        <input type="radio" id="phil_ded_no" ng-model="employee_record.personal_record.phil_ded" value="NO" style="width: 10%;" disabled="disabled">
+                        <label for="NO">No</label>
+                    </th>
+                </div>
+                <div class="col-xs-3">
+                    TIN No.
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.comp201.emp_tinno" style="text-transform: uppercase;" id="emp_tinno" disabled="disabled">
+                </div>
+                <div class="col-xs-3">
+                    Deduct Tax <br/>
+                    <th style="padding: 10px;">
+                        <input type="radio" id="tax_ded_yes" ng-model="employee_record.comp201.tax_ded" value="YES" style="width: 10%;" disabled="disabled">
+                        <label for="YES">Yes</label>
+                    </th>
+                    <th style="padding: 10px;">
+                        <input type="radio" id="tax_ded_no" ng-model="employee_record.comp201.tax_ded" value="NO" style="width: 10%;" disabled="disabled">
+                        <label for="NO">No</label>
+                    </th>
+                </div>
+                <div class="col-xs-12 nopadding"></div>
+                <!-- <div class="col-xs-3">
+                    Special Employee
+                    <select class="form-control input-sm" id="if_specialEmp" ng-model="employee_record.comp201.if_specialEmp" disabled="disabled" required>
+                        <option value="YES" selected>Yes</option> 
+                        <option value="NO" selected>No</option> 
+                    </select>
+                </div> -->
+                <div class="col-xs-3">
+                    No. of Tenure Years
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.comp201.tenure_year" style="text-transform: uppercase;" id="tenure_year" disabled="disabled"/>
+                </div>
+                <div class="col-xs-3">
+                    Remarks:
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.comp201.if_specialEmp" style="text-transform: uppercase;" id="if_specialEmp" disabled="disabled"/>
+                </div>
+                <div class="col-xs-3">
+                    Group Code:
+                    <!-- <input type="text" class="form-control input-sm"  style="text-transform: uppercase;" ng-model="employee_record.comp201.schedule_code" id="schedule_code" disabled="disabled" required/> -->
+
+                    <select class="form-control input-sm" ng-model="employee_record.comp201.schedule_code" id="schedule_code"  disabled="disabled">
+                        <option ng-repeat="user in sched_hdr" value="{{user.group_code}}" ng-model="employee_record.comp201.schedule_code" ng-selected="user.group_code == employee_record.comp201.schedule_code">
+                            {{user.group_code}} {{user.group_description}}
+                        </option>
+                    </select>
+
+                </div>
+                
+                <div class="col-xs-12 nopadding"></div>
+                <div class="col-xs-3">
+                    Vacation Leave Credit
+                    <input type="text" class="form-control input-sm" ng-model="payrollLeavesList.totalVL" ng-init="leaveAlloc(prev_vl)" style="text-transform: uppercase;" id="emp_vlcred" disabled="disabled" readonly />
+                </div>
+                <div class="col-xs-3">
+                    Vacation Leave Balance
+                    <input type="text" class="form-control input-sm" ng-model="payrollLeavesList.prev_vl" style="text-transform: uppercase;" id="emp_vlbal" disabled="disabled" readonly />
+                </div>
+                <div class="col-xs-3">
+                    Sick Leave Credit
+                    <input type="text" class="form-control input-sm" ng-model="payrollLeavesList.totalSL" style="text-transform: uppercase;" id="emp_slcred" disabled="disabled" readonly />
+                </div>
+                <div class="col-xs-3">
+                    Sick Leave Balance
+                    <input type="text" class="form-control input-sm" ng-model="payrollLeavesList.prev_sl" style="text-transform: uppercase;" id="emp_slbal" disabled="disabled" readonly />
+                </div>
+
+
+                <div class="col-xs-12 nopadding">
+                    <h4><strong><br/>Access Details</strong></h4>
+                </div>
+
+                <div class="col-xs-3">
+                    User Name
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.u_code" disabled />
+                </div>
+                <div class="col-xs-3" ng-show="employee_record.emp_code != null">
+                    Password <br/>
+                    <button class="btn btn-primary btn-sm" type="button" ng-click="resetPassword(employee_record.emp_code)"><i class="fa fa-retweet"></i> Reset Password</button>
+                </div>
+                <div class="col-xs-12"></div>
+                <div class="col-xs-3">
+                    Access Type
+                    <select class="form-control input-sm" ng-model="employee_record.u_type" id="u_type" disabled="disabled">
+                        <option value="user" ng-selected="employee_record.employee_access.u_type == 'user'">USER</option>
+                        <option value="payroll" ng-selected="employee_record.employee_access.u_type == 'payroll'">PAYROLL</option>
+                        <option value="hr-staff" ng-selected="employee_record.employee_access.u_type == 'hr-staff'">HR-STAFF</option>
+                        <option value="hr-admin" ng-selected="employee_record.employee_access.u_type == 'hr-admin'">HR-ADMIN</option>
+                        <option value="reception" ng-selected="employee_record.employee_access.u_type == 'reception'">RECEPTION</option>
+                        <option value="admin" ng-selected="employee_record.employee_access.u_type == 'admin'">ADMINISTRATOR</option>
+
+
+                    </select>
+                </div>
+                <div class="col-xs-3" ng-show="employee_record.emp_code != null">
+                    Web DTR Access
+                    <select class="form-control input-sm" ng-model="employee_record.web_dtr_access" id="web_dtr_access" disabled="disabled">
+                        <option value="1">YES</option>
+                        <option value="0">NO</option>
+                    </select>
+                </div>
+                <div class="col-xs-12" align="right">
+                    <!-- <button class="btn btn-primary" ng-click="saveRecord()" ng-hide="(employee_record.emp_code == null || employee_record.emp_code == '')"><i class="fa fa-save"></i>&nbsp; Save Record</button> -->
+                    <!-- <input type="submit" class="btn btn-primary" ng-hide="(employee_record.emp_code == null || employee_record.emp_code == '')" value="Save Record"> -->
+                </div>
+                <div class="col-xs-6 nopadding">
+                    <h4><strong><br/>Default Approver</strong></h4>
+                                                      
+                    <div class="col-xs-4">
+                        <a ng-click="getApprovers(1)" style="cursor: pointer;" ng-disabled="true">OT Authorizer</a>
+                        <input type="text" class="form-control input-sm" ng-model="employee_record.re_id_2">
+                    </div>
+                    <div class="col-xs-8">
+                        Name
+                        <input type="text" class="form-control input-sm" ng-model="employee_record.re_direct_2" oninput="this.value = this.value.toUpperCase()"/>
+                    </div>
+                    <div class="col-xs-12"></div>
+                    <div class="col-xs-4">
+                        <a ng-click="getApprovers(2)" style="cursor: pointer;">Actual-OT Approver</a>
+                        <input type="text" class="form-control input-sm" ng-model="employee_record.approver_actual_ot_id">
+                    </div>
+                    <div class="col-xs-8">
+                        Name
+                        <input type="text" class="form-control input-sm" ng-model="employee_record.approver_actual_ot_name" oninput="this.value = this.value.toUpperCase()"/>
+                    </div>
+                    <div class="col-xs-12"></div>
+                    <div class="col-xs-4">
+                        <a ng-click="getApprovers(3)" style="cursor: pointer;">CWS Approver</a>
+                        <input type="text" class="form-control input-sm" ng-model="employee_record.re_id_1">
+                    </div>
+                    <div class="col-xs-8">
+                        Name
+                        <input type="text" class="form-control input-sm" ng-model="employee_record.re_direct_1" oninput="this.value = this.value.toUpperCase()"/>
+                    </div>
+                    <div class="col-xs-12"></div>
+                    <div class="col-xs-4">
+                        <a ng-click="getApprovers(4)" style="cursor: pointer;">LOA Approver</a>
+                        <input type="text" class="form-control input-sm" ng-model="employee_record.re_id">
+                        
+                    </div>
+                    <div class="col-xs-8">
+                        Name
+                        <input type="text" class="form-control input-sm" ng-model="employee_record.re_direct" oninput="this.value = this.value.toUpperCase()"/>
+                    </div>
+                    <div class="col-xs-12"></div>
+                    <div class="col-xs-4">
+                        <a ng-click="getApprovers(5)" style="cursor: pointer;">OB Approver</a>
+                        <input type="text" class="form-control input-sm" ng-model="employee_record.re_id_3">
+                        
+                    </div>
+                    <div class="col-xs-8">
+                        Name
+                        <input type="text" class="form-control input-sm" ng-model="employee_record.re_direct_3" oninput="this.value = this.value.toUpperCase()"/>
+                    </div>
+                    <!-- <div class="col-xs-12"></div>
+                    <div class="col-xs-4">
+                        <a ng-click="getApprovers(13)" style="cursor: pointer;">Undertime Approver</a>
+                        <input type="text" class="form-control input-sm" ng-model="employee_record.approver_ut_id">
+                        
+                    </div> -->
+                    <!-- <div class="col-xs-8">
+                        Name
+                        <input type="text" class="form-control input-sm" ng-model="employee_record.approver_ut_name" oninput="this.value = this.value.toUpperCase()"/>
+                    </div> -->
+                    <div class="col-xs-12"></div>
+                    <div class="col-xs-4">
+                        <a ng-click="getApprovers(11)" style="cursor: pointer;">PMES Approver</a>
+                        <input type="text" class="form-control input-sm" ng-model="employee_record.pmes_approver_id">
+                        
+                    </div>
+                    <div class="col-xs-8">
+                        Name
+                        <input type="text" class="form-control input-sm" ng-model="employee_record.pmes_approver_name" oninput="this.value = this.value.toUpperCase()"/>
+                    </div>
+                    
+                </div>
+
+                <div class="col-xs-6 nopadding" ng-init="employee_record.isRedirect == false">
+                    <!-- <style type="text/css">
+                        .disableDiv {
+                            pointer-events: none; 
+                            opacity: 0.4;
+                        }
+                    </style> -->
+                    <h4><strong><br/><input type="checkbox" ng-model="employee_record.isRedirect" ng-change="redirectApprovals()"/>&nbsp; Redirect Approval To</strong></h4>
+                        <!-- <div ng-class="{ 'disableDiv':  employee_record.isRedirect == false }"> -->
+                        <div class="col-xs-4">
+                            <input type="checkbox" ng-model="employee_record.ot_redirect"/>
+                            <a ng-click="getApprovers(6)" style="cursor: pointer;">OT Authorizer</a>
+                            <input type="text" class="form-control input-sm" ng-model="employee_record.ot_redirect_id" placeholder="Press Enter"/>
+                        </div>
+                        <div class="col-xs-8">
+                            Name
+                            <input type="text" class="form-control input-sm" ng-model="employee_record.ot_redirect_name" oninput="this.value = this.value.toUpperCase()"/>
+                        </div>
+                        <div class="col-xs-12"></div>
+                        <div class="col-xs-4">
+                            <input type="checkbox" ng-model="employee_record.actual_ot_redirect"/>
+                            <a ng-click="getApprovers(7)" style="cursor: pointer;">Actual-OT Approver</a>
+                            <input type="text" class="form-control input-sm" ng-model="employee_record.actual_ot_redirect_id" placeholder="Press Enter"/>
+                        </div>
+                        <div class="col-xs-8">
+                            Name
+                            <input type="text" class="form-control input-sm" ng-model="employee_record.actual_ot_redirect_name" oninput="this.value = this.value.toUpperCase()"/>
+                        </div>
+                        <div class="col-xs-12"></div>
+                        <div class="col-xs-4">
+                            <input type="checkbox" ng-model="employee_record.cws_redirect"/>
+                            <a ng-click="getApprovers(8)" style="cursor: pointer;">CWS Approver</a>
+                            <input type="text" class="form-control input-sm" ng-model="employee_record.cws_redirect_id" placeholder="Press Enter"/>
+                        </div>
+                        <div class="col-xs-8">
+                            Name
+                            <input type="text" class="form-control input-sm" ng-model="employee_record.cws_redirect_name" oninput="this.value = this.value.toUpperCase()"/>
+                        </div>
+                        <div class="col-xs-12"></div>
+                        <div class="col-xs-4">
+                            <input type="checkbox" ng-model="employee_record.loa_redirect"/>
+                            <a ng-click="getApprovers(9)" style="cursor: pointer;">LOA Approver</a>
+                            <input type="text" class="form-control input-sm" ng-model="employee_record.loa_redirect_id" placeholder="Press Enter"/>
+                        </div>
+                        <div class="col-xs-8">
+                            Name
+                            <input type="text" class="form-control input-sm" ng-model="employee_record.loa_redirect_name" oninput="this.value = this.value.toUpperCase()"/>
+                        </div>
+                        <div class="col-xs-12"></div>
+                        <div class="col-xs-4">
+                            <input type="checkbox" ng-model="employee_record.ob_redirect"/>
+                            <a ng-click="getApprovers(10)" style="cursor: pointer;">OB Approver</a>
+                            <input type="text" class="form-control input-sm" ng-model="employee_record.ob_redirect_id" placeholder="Press Enter" />
+                            
+                        </div>
+                        <div class="col-xs-8">
+                            Name
+                            <input type="text" class="form-control input-sm" ng-model="employee_record.ob_redirect_name" oninput="this.value = this.value.toUpperCase()" />
+                        </div>
+                       <!--  <div class="col-xs-12"></div>
+                        <div class="col-xs-4">
+                            <input type="checkbox" ng-model="employee_record.ob_redirect"/>
+                            <a ng-click="getApprovers(14)" style="cursor: pointer;">Undertime Approver</a>
+                            <input type="text" class="form-control input-sm" ng-model="employee_record.ob_redirect_id" placeholder="Press Enter" />
+                            
+                        </div> -->
+                       <!--  <div class="col-xs-8">
+                            Name
+                            <input type="text" class="form-control input-sm" ng-model="employee_record.ob_redirect_name" oninput="this.value = this.value.toUpperCase()" />
+                        </div> -->
+                        <div class="col-xs-12"></div>
+                        <div class="col-xs-4">
+                            <input type="checkbox" ng-model="employee_record.pmes_redirect"/>
+                            <a ng-click="getApprovers(12)" style="cursor: pointer;">PMES Approver</a>
+                            <input type="text" class="form-control input-sm" ng-model="employee_record.pmes_redirect_id" placeholder="Press Enter" />
+                            
+                        </div>
+                        <div class="col-xs-8">
+                            Name
+                            <input type="text" class="form-control input-sm" ng-model="employee_record.pmes_redirect_name" oninput="this.value = this.value.toUpperCase()" />
+                        </div>
+                    <!-- </div> -->
+                </div>
+               </form>
+        </div>
+
+        <div ng-show="currentView == 2" style="height:700px; width:auto; overflow-x:auto ; overflow-y: scroll; padding-bottom:10px;">
+            <div class="col-xs-6 nopadding">
+                <h4><strong>Personal Information</strong></h4>
+            </div>
+            <div class="col-xs-6" align="right">
+                <button onclick="EnableDisableTextBox2(this)" ng-click="updatePersonalInfo(employee_record)" ng-hide="(employee_record.emp_code == null || employee_record.emp_code == '')" ng-show="authentication.isAdmin" value="No2" id="save2" ng-model="save" class="btn btn-primary mr-1 mb-1" disabled="disabled">SAVE</button>
+                <button onclick="EnableDisableTextBox2(this)" ng-hide="(employee_record.emp_code == null || employee_record.emp_code == '')" ng-show="authentication.isAdmin" value="Yes2" ng-model="update" class="btn btn-primary mr-1 mb-1">EDIT</button>
+            </div>
+            <div class="col-xs-12 nopadding"></div>
+            <!-- <h4><strong>Personal Information</strong></h4> -->
+            <div class="col-xs-3">
+                Employee ID
+                <input type="text" class="form-control input-sm" style="text-transform: uppercase;" ng-model="employee_record.emp_code" disabled="disabled">
+            </div>
+            <div class="col-xs-3">
+                Nickname
+                <input type="text" class="form-control input-sm" style="text-transform: uppercase;" ng-model="employee_record.personal_record.emp_nname" id="emp_nname" disabled="disabled">
+            </div>
+            <div class="col-xs-3">
+                Personal E-mail
+                <input type="text" class="form-control input-sm" ng-model="employee_record.personal_record.emp_email" id="emp_email_personal" disabled="disabled">
+            </div>
+            
+            <div class="col-xs-12 nopadding"></div>
+            <div class="col-xs-3">
+                First Name
+                <input type="text" class="form-control input-sm" style="text-transform: uppercase;" ng-model="employee_record.comp201.emp_fname" id="emp_fname2" disabled="disabled">
+            </div>
+            <div class="col-xs-3">
+                Middle Name
+                <input type="text" class="form-control input-sm" style="text-transform: uppercase;" ng-model="employee_record.comp201.emp_mid" id="emp_mid2" disabled="disabled">
+            </div>
+            <div class="col-xs-3">
+                Last Name
+                <input type="text" class="form-control input-sm" style="text-transform: uppercase;" ng-model="employee_record.comp201.emp_lname" id="emp_lname2" disabled="disabled">
+            </div>
+            <div class="col-xs-3">
+                Suffix
+                <input type="text" class="form-control input-sm" style="text-transform: uppercase;" ng-model="employee_record.comp201.emp_suffix" id="emp_suffix2" disabled="disabled">
+            </div>
+            <div class="col-xs-12 nopadding"></div>
+            <div class="col-xs-3">
+                Age
+                <input type="number" class="form-control input-sm" style="text-transform: uppercase;" ng-model="employee_record.personal_record.emp_age" ng-change="computeAge(employee_record.personal_record.emp_age)" id="emp_age" disabled="disabled">
+            </div>
+            <div class="col-xs-3">
+                Blood Type
+                <input type="text" class="form-control input-sm"style="text-transform: uppercase;"  ng-model="employee_record.personal_record.emp_bloodtype" id="emp_bloodtype" disabled="disabled">
+            </div>
+            <div class="col-xs-3">
+                Birthday
+                <input type="date" class="form-control input-sm" style="text-transform: uppercase;" ng-model="employee_record.personal_record.emp_bday" id="emp_bday" disabled="disabled">
+            </div>
+            <div class="col-xs-3">
+                Birth Place
+                <input type="text" class="form-control input-sm" style="text-transform: uppercase;" ng-model="employee_record.personal_record.emp_dplace" oninput="this.value = this.value.toUpperCase()" id="emp_dplace" disabled="disabled">
+            </div>
+            <div class="col-xs-12 nopadding"></div>
+            <div class="col-xs-3">
+                Civil Status
+                <input type="text" class="form-control input-sm" style="text-transform: uppercase;" ng-model="employee_record.personal_record.emp_marital_status" oninput="this.value = this.value.toUpperCase()" id="emp_marital_status" disabled="disabled">
+            </div>
+            <div class="col-xs-3">
+                Gender
+                <input type="text" class="form-control input-sm" style="text-transform: uppercase;" ng-model="employee_record.personal_record.emp_gender" oninput="this.value = this.value.toUpperCase()" id="emp_gender" disabled="disabled">
+            </div>
+            <div class="col-xs-3">
+                Religion
+                <input type="text" class="form-control input-sm" style="text-transform: uppercase;" ng-model="employee_record.personal_record.emp_religion" oninput="this.value = this.value.toUpperCase()" id="emp_religion" disabled="disabled">
+            </div>
+            <div class="col-xs-3">
+                Nationality
+                <input type="text" class="form-control input-sm" style="text-transform: uppercase;" ng-model="employee_record.personal_record.emp_nationality" oninput="this.value = this.value.toUpperCase()" id="emp_nationality" disabled="disabled">
+            </div>
+            <div class="col-xs-12 nopadding"></div>
+            <div class="col-xs-3">
+                Height (cm)
+                <input type="text" class="form-control input-sm" style="text-transform: uppercase;" ng-model="employee_record.personal_record.emp_height" oninput="this.value = this.value.toUpperCase()" id="emp_height" disabled="disabled">
+            </div>
+            <div class="col-xs-3">
+                Weight (lbs)
+                <input type="text" class="form-control input-sm" style="text-transform: uppercase;" ng-model="employee_record.personal_record.emp_weight" oninput="this.value = this.value.toUpperCase()" id="emp_weight" disabled="disabled">
+            </div>
+            <div class="col-xs-3">
+                Cellphone No.
+                <input type="text" class="form-control input-sm" style="text-transform: uppercase;" ng-model="employee_record.personal_record.emp_cell" oninput="this.value = this.value.toUpperCase()" id="emp_cell" disabled="disabled">
+            </div>
+            <div class="col-xs-3">
+                Telephone No.
+                <input type="text" class="form-control input-sm" style="text-transform: uppercase;" ng-model="employee_record.personal_record.emp_telno" oninput="this.value = this.value.toUpperCase()" id="emp_tell" disabled="disabled">
+            </div>
+            <div class="col-xs-12 nopadding"></div>
+            <!-- <div class="col-xs-12">
+                Permanent Address
+                <input type="text" class="form-control input-sm" ng-model="employee_record.personal_record.emp_add" oninput="this.value = this.value.toUpperCase()" id="emp_add" disabled="disabled">
+            </div>
+            <div class="col-xs-12">
+                City Address
+                <input type="text" class="form-control input-sm" ng-model="employee_record.personal_record.emp_city_add" oninput="this.value = this.value.toUpperCase()" id="emp_city_add" disabled="disabled">
+            </div> -->
+
+
+            <div class="col-xs-12 col-sm-12 col-md-12">
+                <br/>
+                <h5><strong><br/>City Address</strong></h5>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                House No/Block & Lot No
+                <input class="form-control input-sm" style="text-transform: uppercase;" ng-model="employee_record.personal_record.emp_city_house_no" id="chouseno" oninput="this.value = this.value.toUpperCase()" disabled="disabled"/>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                Building Name
+                <input class="form-control input-sm" style="text-transform: uppercase;" ng-model="employee_record.personal_record.emp_city_bldng_name" id="cbldngname" oninput="this.value = this.value.toUpperCase()" disabled="disabled"/>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                Street
+                <input class="form-control input-sm" style="text-transform: uppercase;" ng-model="employee_record.personal_record.emp_city_street" id="cstreet" oninput="this.value = this.value.toUpperCase()" disabled="disabled"/>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                Subdivision/ Village
+                <input class="form-control input-sm" style="text-transform: uppercase;" ng-model="employee_record.personal_record.emp_city_subd" id="csubd" oninput="this.value = this.value.toUpperCase()" disabled="disabled"/>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                Barangay
+                <input class="form-control input-sm" style="text-transform: uppercase;" ng-model="employee_record.personal_record.emp_city_brngy" id="cbrngy" oninput="this.value = this.value.toUpperCase()" disabled="disabled"/>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                City
+                <input class="form-control input-sm"style="text-transform: uppercase;"  ng-model="employee_record.personal_record.emp_city_city" id="ccity" oninput="this.value = this.value.toUpperCase()" disabled="disabled"/>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                Province
+                <input class="form-control input-sm" style="text-transform: uppercase;" ng-model="employee_record.personal_record.emp_city_prov" id="cprov" oninput="this.value = this.value.toUpperCase()" disabled="disabled"/>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                Zipcode
+                <input class="form-control input-sm" style="text-transform: uppercase;" ng-model="employee_record.personal_record.emp_city_zip" id="czipcode" oninput="this.value = this.value.toUpperCase()" disabled="disabled"/>
+            </div>
+
+            <div class="col-xs-12 nopadding"></div>
+            <div class="col-xs-12 col-sm-12 col-md-12">
+                <br/>
+                <h5><strong>Permanent Address</strong></h5>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                House No/Block & Lot No
+                <input class="form-control input-sm"  style="text-transform: uppercase;"ng-model="employee_record.personal_record.emp_perm_house_no" id="phouseno" oninput="this.value = this.value.toUpperCase()" disabled="disabled"/>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                Building Name
+                <input class="form-control input-sm" style="text-transform: uppercase;" ng-model="employee_record.personal_record.emp_perm_bldng_name" id="pbldngname" oninput="this.value = this.value.toUpperCase()" disabled="disabled"/>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                Street
+                <input class="form-control input-sm" style="text-transform: uppercase;" ng-model="employee_record.personal_record.emp_perm_street" id="pstreet" oninput="this.value = this.value.toUpperCase()" disabled="disabled"/>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                Subdivision/ Village
+                <input class="form-control input-sm" style="text-transform: uppercase;" ng-model="employee_record.personal_record.emp_perm_subd" id="psubd" oninput="this.value = this.value.toUpperCase()" disabled="disabled"/>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                Barangay
+                <input class="form-control input-sm"  style="text-transform: uppercase;"ng-model="employee_record.personal_record.emp_perm_brngy" id="pbrngy" oninput="this.value = this.value.toUpperCase()" disabled="disabled"/>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                City
+                <input class="form-control input-sm" style="text-transform: uppercase;" ng-model="employee_record.personal_record.emp_perm_city" id="pcity" oninput="this.value = this.value.toUpperCase()" disabled="disabled"/>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                Province
+                <input class="form-control input-sm"  style="text-transform: uppercase;"ng-model="employee_record.personal_record.emp_perm_prov" id="pprov" oninput="this.value = this.value.toUpperCase()" disabled="disabled"/>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                Zipcode
+                <input class="form-control input-sm" style="text-transform: uppercase;" ng-model="employee_record.personal_record.emp_perm_zip" id="pzipcode" oninput="this.value = this.value.toUpperCase()" disabled="disabled"/>
+            </div>
+
+
+
+            <div class="col-xs-12 nopadding">
+                <h5><strong><br/>Contact information in case of emergency</strong></h5>
+                <div class="col-xs-6">
+                    Name
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.personal_record.e_con_name" oninput="this.value = this.value.toUpperCase()" id="e_con_name" disabled="disabled">
+                </div>
+                <div class="col-xs-3">
+                    Contact No.
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.personal_record.e_con_num" oninput="this.value = this.value.toUpperCase()" id="e_con_num" disabled="disabled">
+                </div>
+                <div class="col-xs-3">
+                    Relationship
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.personal_record.emp_notes" oninput="this.value = this.value.toUpperCase()" id="emp_notes" disabled="disabled">
+                </div>
+                <!-- record 2 -->
+                <div class="col-xs-6">
+                    Name
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.personal_record.e_con_name2" oninput="this.value = this.value.toUpperCase()" id="e_con_name2" disabled="disabled">
+                </div>
+                <div class="col-xs-3">
+                    Contact No.
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.personal_record.e_con_num2" oninput="this.value = this.value.toUpperCase()" id="e_con_num2" disabled="disabled">
+                </div>
+                <div class="col-xs-3">
+                    Relationship
+                    <input type="text" class="form-control input-sm" ng-model="employee_record.personal_record.emp_notes2" oninput="this.value = this.value.toUpperCase()" id="emp_notes2" disabled="disabled">
+                </div>
+                
+
+
+            </div>
+            
+            <div class="col-xs-12 nopadding">
+                <h5><strong><br/>Immediate Family Members</strong></h5>
+                <form>
+                    <table class="table table-hover" style="font-size: 12px;">
+                        <tr>
+                            <td>Name</td>
+                            <td>Relationship</td>
+                            <td>Occupation</td>
+                            <td>Birthday</td>
+                            <td>Address</td>
+                            <td>Contact No.</td>
+                            <td>Dependent</td>
+                            <td></td>
+                        </tr>
+                        <tr ng-repeat="fam in employee_record.dependents">
+                            <input type="hidden" ng-model="fam.id" > <input type="hidden" ng-model="fam.emp_code" >
+                            <td><input style="background-color:#FFF;" class="form-control input-sm" type="text" ng-model="fam.name_dep" oninput="this.value = this.value.toUpperCase()" / required></td>
+                            <td><input style="background-color:#FFF;" class="form-control input-sm" type="text" ng-model="fam.rel_dep" oninput="this.value = this.value.toUpperCase()"  /required></td>
+                            <td><input style="background-color:#FFF;" class="form-control input-sm" type="text" ng-model="fam.occ_dep" oninput="this.value = this.value.toUpperCase()"required/></td>
+                            <td><input style="background-color:#FFF;" class="form-control input-sm" type="date" ng-model="fam.bdate_dep"required /></td>
+                            <td><input style="background-color:#FFF;" class="form-control input-sm" type="text" ng-model="fam.add_dep" oninput="this.value = this.value.toUpperCase()"required/></td>
+                            <td><input style="background-color:#FFF;" class="form-control input-sm" type="text" ng-model="fam.num_dep" required/></td>
+                            <td align="center">
+                                <label class="switch">
+                                  <input type="checkbox" ng-if="fam.is_dep == 'YES'" ng-show="fam.is_dep == 'YES'" checked ng-click="relStatusChange(fam.id, fam.is_dep)" title="Active">
+                                  <input type="checkbox" ng-if="fam.is_dep == 'NO'" ng-show="fam.is_dep == 'NO'" ng-click="relStatusChange(fam.id, fam.is_dep)" title="Inactive">
+                                  <span class="slider"></span>
+                                </label>
+                            </td>
+                            <td><button ng-click="removeRow('family', $index)" class="btn btn-primary" title="Remove"><i class="fa fa-minus"></i></button></td>
+                        </tr>
+                        <tr ng-if="employee_record.dependents.length == 0">
+                            <td colspan="8">No Record Found</td>
+                        </tr>
+                        
+                    </table>
+                    <button class="btn btn-primary btn-sm" ng-click="addRow('family')"><i class="fa fa-plus"></i> Add New</button>
+                    <button class="btn btn-primary btn-sm" ng-click="updDepts(employee_record, $index)" ><i class="fa fa-save"></i> SAVE</button>
+                </form>
+            </div>
+            <div class="col-xs-12 nopadding">
+                <h5><br/><strong>Educational Attainment</strong></h5>
+                <form>
+                    <table class="table table-hover" style="font-size: 12px;">
+                        <tr>
+                            <td>Attainment</td>
+                            <td>Universities/College/School</td>
+                            <td>Course</td>
+                            <td>Inclusive Year: Start</td>
+                            <td>Inclusive Year: End</td>
+                            <td>Year Graduated</td>
+                            <td></td>
+                        </tr>
+                        <tr ng-repeat="educ in employee_record.educational_background">
+                            <input type="hidden" ng-model="educ.id" >
+                            <td><input class="form-control input-sm" type="text" ng-model="educ.level" oninput="this.value = this.value.toUpperCase()" required /></td>
+                            <td><input class="form-control input-sm" type="text" ng-model="educ.school" oninput="this.value = this.value.toUpperCase()" required /></td>
+                            <td><input class="form-control input-sm" type="text" ng-model="educ.year" oninput="this.value = this.value.toUpperCase()" required /></td>
+                            <td><input class="form-control input-sm" type="number" ng-model="educ.yrfrom" oninput="this.value = this.value.toUpperCase()" required /></td>
+                            <td><input class="form-control input-sm" type="number" ng-model="educ.yrto" oninput="this.value = this.value.toUpperCase()" required /></td>
+                            <td><input class="form-control input-sm" type="text" ng-model="educ.dgree_course" oninput="this.value = this.value.toUpperCase()" required /></td>
+                            <td><button ng-click="removeRow('education', $index)" class="btn btn-primary" title="Remove"><i class="fa fa-minus"></i></button></td>
+                        </tr>
+                        <tr ng-if="employee_record.educational_background.length == 0">
+                            <td colspan="7">No Record Found</td>
+                        </tr>
+                    </table>
+                </form>
+                    
+                <button class="btn btn-primary btn-sm" ng-click="addRow('education')"><i class="fa fa-plus"></i> Add New</button>
+                <button class="btn btn-primary btn-sm" ng-click="updEduc(employee_record, $index)" ><i class="fa fa-save"></i> SAVE</button>
+            </div>
+            <div class="col-xs-12 nopadding">
+                <h5><br/><strong>Licenses/Certificate</strong></h5>
+                <table class="table table-hover" style="font-size: 12px;">
+                    <tr>
+                        <td>Licenses Type</td>
+                        <td>Licenses Reference No.</td>
+                        <td>Licenses Expiration Date.</td>
+                        <td></td>
+                    </tr>
+                    <tr ng-repeat="cert in employee_record.licenses">
+                        <td><input class="form-control input-sm" type="text" ng-model="cert.license_name" oninput="this.value = this.value.toUpperCase()"/></td>
+                        <td><input class="form-control input-sm" type="text" ng-model="cert.license_no" oninput="this.value = this.value.toUpperCase()"/></td>
+                        <td><input class="form-control input-sm" type="date" ng-model="cert.expiration_date" required/></td>
+                        <td><button ng-click="removeRow('certificate', $index)" class="btn btn-primary" title="Remove"><i class="fa fa-minus"></i></button></td>
+                    </tr>
+                    <tr ng-if="employee_record.licenses.length == 0">
+                        <td colspan="4">No Record Found</td>
+                    </tr>
+                </table>
+                <button class="btn btn-primary btn-sm" ng-click="addRow('certificate')"><i class="fa fa-plus"></i> Add New</button>
+                <button class="btn btn-primary btn-sm" ng-click="updLicense(employee_record, $index)" ><i class="fa fa-save"></i> SAVE</button>
+            </div>
+        </div>
+
+        <div ng-show="currentView == 3" style="height:700px; width:auto; overflow-x:auto ; overflow-y: scroll; padding-bottom:10px;">
+            <div class="col-xs-2 nopadding">
+                <h4><strong>Work Schedule</strong></h4>
+            </div>
+            <div class="col-xs-2">
+                <div ng-hide="(employee_record.emp_code == null || employee_record.emp_code == '')" ng-show="authentication.isAdmin" style="margin-top:8px;">
+                    Schedule Type:
+                </div>
+            </div>
+            <div class="col-xs-4">
+                <div>
+                    <select style="width: 100%;" ng-model="user.group_code" class="form-control input-sm" ng-blur="changeEmpSched(user)">
+                        <option ng-repeat="user in sched_hdr" ng-model="user.group_code" value="{{user.group_code}}" ng-selected="user.group_code == employee_record.comp201.schedule_code" >
+                            {{user.group_code}} - {{user.group_description}}
+                        </option>
+                    </select>
+                </div>
+            </div>
+            <div class="col-xs-12 nopadding"></div>
+
+            <div class="col-xs-12">
+                <table class="table table-hover" style="font-size: 12px;">
+                    <tr>
+                        <td><strong>Day</strong></td>
+                        <td><strong>Type</strong></td>
+                        <td><strong>Work Start IN</strong></td>
+                        <td><strong>Work Start OUT</strong></td>
+                        <td><strong>Break Start Time</strong></td>
+                        <td><strong>Break End Time</strong></td>
+                        <td><strong>Crossover</strong></td>
+                        <td><strong>Work Hours per Day</strong></td>
+                        <td style="background-color:#EEEEEE;" ><strong>Total Work Hours per Week</strong></td>
+                    </tr>
+                    <tr ng-repeat="sched in employee_record.employee_schedule">
+                        <td><input type="text" style="background-color:#FFF; width:100px;"ng-model="sched.day_code" class="form-control input-sm" readonly/></td>
+                        <td>
+                            <select style="background-color:#FFF; width:125px;" ng-model="sched.day_type" class="form-control input-sm" disabled>
+                                <option value="RE" ng-selected="sched.day_type == 'RE'">REGULAR</option>
+                                <option value="OS" ng-selected="sched.day_type == 'OS'">OFFSETTING</option>
+                                <option value="RD" ng-selected="sched.day_type == 'RD'">RESTDAY</option>
+                            </select>
+                        </td>
+                         <input type="hidden" ng-model="sched.id" >
+                        <td><input type="time" style="background-color:#FFF;" ng-model="sched.dayIn" class="form-control input-sm" readonly/></td>
+                        <td><input type="time" style="background-color:#FFF;" ng-model="sched.dayOut" class="form-control input-sm" readonly/></td>
+                        <td><input type="time" style="background-color:#FFF;" ng-model="sched.breakIn" class="form-control input-sm" readonly/></td>
+                        <td><input type="time" style="background-color:#FFF;" ng-model="sched.breakOut" class="form-control input-sm" readonly/></td>
+                        <td align="center">
+                            <label class="switch">
+                              <input type="checkbox" ng-if="sched.crossover == 'YES'" ng-show="sched.crossover == 'YES'" checked ng-click="crossoverStatus(sched.id, sched.crossover)" title="Active" disabled>
+                              <input type="checkbox" ng-if="sched.crossover == 'NO'" ng-show="sched.crossover == 'NO'" ng-click="crossoverStatus(sched.id, sched.crossover)" title="Inactive" disabled>
+                              <span class="slider"></span>
+                            </label>
+                        </td>
+                        <td><input type="text" style="background-color:#FFF;" ng-model="sched.dayHrs" class="form-control input-sm" readonly/></td>
+                        <td><input type="text" ng-model="sched.work_hrweek" class="form-control input-sm" readonly/></td>
+                    </tr>
+                </table>
+                <!--button class="btn btn-primary btn-sm" ng-click="updWorkSched(user.group_code, employee_record.emp_code)" ><i class="fa fa-save"></i> SAVE</button-->
+                <button class="btn btn-primary btn-sm" ng-click="updWorkSched(user.group_code, employee_record.emp_code, employee_record.employee_schedule)" ><i class="fa fa-save"></i> SAVE</button>
+            </div>
+        </div>
+
+        <div ng-show="currentView == 4" style="height:700px; width:auto; overflow-x:auto ; overflow-y: scroll; padding-bottom:10px;">
+            <div class="col-xs-12 nopadding">
+                <h4><strong>Employment History</strong></h4>
+                <table class="table table-hover" style="font-size: 12px;">
+                    <tr>
+                        <td>Company Name</td>
+                        <td>Position</td>
+                        <td>Date Start</td>
+                        <td>Date End</td>
+                        <td>Contact Person</td>
+                        <td>Contact Number</td>
+                    </tr>
+                    <tr ng-repeat="empHist in employee_record.work_experience">
+                        <td><input class="form-control input-sm" type="text" ng-model="empHist.company_name" oninput="this.value = this.value.toUpperCase()"required/></td>
+                        <td><input class="form-control input-sm" type="text" ng-model="empHist.position" oninput="this.value = this.value.toUpperCase()"required/></td>
+                        <td><input class="form-control input-sm" type="text" ng-model="empHist.started" oninput="this.value = this.value.toUpperCase()"required/></td>
+                        <td><input class="form-control input-sm" type="text" ng-model="empHist.ended" oninput="this.value = this.value.toUpperCase()"required/></td>
+                        <td><input class="form-control input-sm" type="text" ng-model="empHist.contact_person" oninput="this.value = this.value.toUpperCase()"required/></td>
+                        <td><input class="form-control input-sm" type="text" ng-model="empHist.contact_number" oninput="this.value = this.value.toUpperCase()"required/></td>
+                        <td><button ng-click="removeRow('employment_history', $index)" class="btn btn-primary" title="Remove"><i class="fa fa-minus"></i></button></td>
+                    </tr>
+                    <tr ng-if="employee_record.work_experience.length == 0">
+                        <td colspan="4">No Record Found</td>
+                    </tr>
+                </table>
+                <button class="btn btn-primary btn-sm" ng-click="addRow('employment_history')"><i class="fa fa-plus"></i> Add New</button>
+                <button class="btn btn-primary btn-sm" ng-click="updEmpHistory(employee_record, $index)" ><i class="fa fa-save"></i> SAVE</button>
+            </div>
+        </div>
+
+        <div ng-show="currentView == 5" style="height:700px; width:auto; overflow-x:auto ; overflow-y: scroll; padding-bottom:10px;">
+            <div class="col-xs-12 nopadding">
+                <h4><strong>Awards & Commendation</strong></h4>
+                <table class="table table-hover" style="font-size: 12px;">
+                    <tr>
+                        <td>Date Reward</td>
+                        <td>Reward Achieved</td>
+                        <td>Reward</td>
+                    </tr>
+                    <tr ng-repeat="awrd in employee_record.award">
+                        <td><input class="form-control input-sm" type="date" ng-model="awrd.date_reward" oninput="this.value = this.value.toUpperCase()"required/></td>
+                        <td><input class="form-control input-sm" type="text" ng-model="awrd.rew_achieve" oninput="this.value = this.value.toUpperCase()"required/></td>
+                        <td><input class="form-control input-sm" type="text" ng-model="awrd.reward" oninput="this.value = this.value.toUpperCase()"required/></td>
+                        <td><button ng-click="removeRow('res_reward', $index)" class="btn btn-primary" title="Remove"><i class="fa fa-minus"></i></button></td>
+                    </tr>
+                    <tr ng-if="employee_record.award.length == 0">
+                        <td colspan="4">No Record Found</td>
+                    </tr>
+                </table>
+                <button class="btn btn-primary btn-sm" ng-click="addRow('res_reward')"><i class="fa fa-plus"></i> Add New</button>
+                <button class="btn btn-primary btn-sm" ng-click="updRwrdComm(employee_record, $index)" ><i class="fa fa-save"></i> SAVE</button>
+            </div>
+        </div>
+        
+        <div ng-show="currentView == 6" style="height:700px; width:auto; overflow-x:auto ; overflow-y: scroll; padding-bottom:10px;">
+            <div class="col-xs-12 nopadding">
+                <h4><strong>Personnel Movement Advice</strong></h4>
+                <table class="table table-hover" style="font-size: 12px;">
+                    <tr>
+                        <td>Date</td>
+                        <td>PMA Type</td>
+                        <td>Remarks</td>
+                    </tr>
+                    <tr ng-repeat="pma in employee_record.pma">
+                        <td width="20%">
+                            <input class="form-control input-sm" type="date" ng-model="pma.move_date" oninput="this.value = this.value.toUpperCase()"/>
+                        </td>
+                        <td width="20%">
+                            <input class="form-control input-sm" type="text" ng-model="pma.pma_type" oninput="this.value = this.value.toUpperCase()"/>
+                        </td>
+                        <td width="60%">
+                            <textarea class="form-control input-sm" rows="2" type="text" ng-model="pma.remarks" oninput="this.value = this.value.toUpperCase()"></textarea>
+                        </td>
+                        <td><button ng-click="removeRow('pma', $index)" class="btn btn-primary" title="Remove"><i class="fa fa-minus"></i></button></td>
+                    </tr>
+                    <tr ng-if="employee_record.pma.length == 0">
+                        <td colspan="3">No Record Found</td>
+                    </tr>
+                </table>
+                <button class="btn btn-primary btn-sm" ng-click="addRow('pma')"><i class="fa fa-plus"></i> Add New</button>
+                <button class="btn btn-primary btn-sm" ng-click="updPMA(employee_record, $index)" ><i class="fa fa-save"></i> SAVE</button>
+
+            </div>
+        </div>
+
+        <div ng-show="currentView == 7" style="height:700px; width:auto; overflow-x:auto ; overflow-y: scroll; padding-bottom:10px;">
+            <div class="col-xs-12 nopadding">
+                <h4><strong>Performance Evaluation</strong></h4>
+                <table class="table table-hover" style="font-size: 12px;">
+                    <tr>
+                        <td>Date</td>
+                        <td>Remarks</td>
+                    </tr>
+                    <tr ng-repeat="pmes in employee_record.pmes">
+                        <td width="20%"><input class="form-control input-sm" type="date" ng-model="pmes.move_date" oninput="this.value = this.value.toUpperCase()" /></td>
+                        <td width="80%"><input class="form-control input-sm" type="text" ng-model="pmes.remarks" oninput="this.value = this.value.toUpperCase()" /></td>
+                        <td><button ng-click="removeRow('pmes', $index)" class="btn btn-primary" title="Remove"><i class="fa fa-minus"></i></button></td>
+                    </tr>
+                    <tr ng-if="employee_record.pmes.length == 0">
+                        <td colspan="3">No Record Found</td>
+                    </tr>
+                </table>
+                <button class="btn btn-primary btn-sm" ng-click="addRow('pmes')"><i class="fa fa-plus"></i> Add New</button>
+                <button class="btn btn-primary btn-sm" ng-click="updPMES(employee_record, $index)" ><i class="fa fa-save"></i> SAVE</button>
+            </div>
+        </div>
+
+        <!-- <div ng-show="currentView == 8" style="height:700px; width:auto; overflow-x:auto ; overflow-y: scroll; padding-bottom:10px;">
+            <div class="col-xs-12 nopadding">
+                <h4><strong>Trainings</strong></h4>
+                <table class="table table-hover" style="font-size: 12px;">
+                    <tr>
+                        <td>Date</td>
+                        <td>Training</td>
+                    </tr>
+                    <tr ng-repeat="train in employee_record.training">
+                        <input type="hidden" ng-model="train.id" >
+                        <td width="20%"><input class="form-control input-sm" type="date" ng-model="train.train_date" oninput="this.value = this.value.toUpperCase()"/></td>
+                        <td width="80%"><input class="form-control input-sm" type="text" ng-model="train.training" oninput="this.value = this.value.toUpperCase()"/></td>
+                        <td><button ng-click="removeRow('training', $index)" class="btn btn-primary" title="Remove"><i class="fa fa-minus"></i></button></td>
+                    </tr>
+                    
+                    <tr ng-if="employee_record.training.length == 0">
+                        <td colspan="3">No Record Found</td>
+                    </tr>
+                </table>
+                <button class="btn btn-primary btn-sm" ng-click="addRow('training')"><i class="fa fa-plus"></i> Add New</button>
+                <button class="btn btn-primary btn-sm" ng-click="updTraining(employee_record, $index)" ><i class="fa fa-save"></i> SAVE</button>
+            </div>
+        </div> 250115 -->
+
+    
+        <!-- new code 250115 -->
+        <div ng-show="currentView == 8" style="height:700px; width:auto; overflow-x:auto ; overflow-y: scroll; padding-bottom:10px;">
+            <div class="col-xs-12 nopadding">
+                <h4><strong>Trainings</strong></h4>
+                <table class="table table-hover" style="font-size: 12px;">
+                    <tr>
+                        <td>Date</td>
+                        <td>Training</td>
+                    </tr>
+                    <tr ng-repeat="train in employee_record.training">
+                        <input type="hidden" ng-model="train.id" >
+                        <td width="10%"><input class="form-control input-sm" type="date" ng-model="train.train_date" oninput="this.value = this.value.toUpperCase()"/></td>
+                        <td width="80%"><input class="form-control input-sm" type="text" ng-model="train.training" oninput="this.value = this.value.toUpperCase()"/></td>
+                        <td><button ng-click="removeRow('training', $index)" class="btn btn-primary" title="Remove"><i class="fa fa-minus"></i></button></td>
+                    </tr>
+                    
+                    <tr ng-if="employee_record.training.length == 0">
+                        <td colspan="3">No Record Found</td>
+                    </tr>
+                </table>
+                <button class="btn btn-primary btn-sm" ng-click="addRow('training')"><i class="fa fa-plus"></i> Add New</button>
+                <button class="btn btn-primary btn-sm" ng-click="updTraining(employee_record, $index)" ><i class="fa fa-save"></i> SAVE</button>
+            </div>
+        </div>
+        <!-- end -->
+
+        <div ng-show="currentView == 9" style="height:700px; width:auto; overflow-x:auto ; overflow-y: scroll; padding-bottom:10px;" >
+            <div class="col-xs-12 nopadding">
+                <h4><strong>Disciplinary Actions</strong></h4>
+                <table class="table table-hover" style="font-size: 12px;">
+                    <tr>
+                        <td>Date</td>
+                        <td>Nature of Offense</td>
+                        <td>Penalty</td>
+                    </tr>
+                    <tr ng-repeat="da in employee_record.da">
+                        <input type="hidden" ng-model="da.id" >
+                        <td width="20%">
+                            <input class="form-control input-sm" type="date" ng-model="da.date_offense" oninput="this.value = this.value.toUpperCase()"/>
+                        </td>
+                        <td width="40%">
+                            <!-- <input class="form-control input-sm" type="text" ng-model="da.nat_offense" oninput="this.value = this.value.toUpperCase()" readonly/> -->
+                            <textarea class="form-control input-sm" rows="2" ng-model="da.nat_offense" oninput="this.value = this.value.toUpperCase()"></textarea>
+                        </td>
+                        <td width="40%">
+                            <!-- <input class="form-control input-sm" type="text" ng-model="da.penalty" oninput="this.value = this.value.toUpperCase()" readonly/> -->
+                            <textarea class="form-control input-sm" rows="2" ng-model="da.penalty" oninput="this.value = this.value.toUpperCase()"></textarea>
+                        </td>
+                        <td><button ng-click="removeRow('da', $index)" class="btn btn-primary" title="Remove"><i class="fa fa-minus"></i></button></td>
+                    </tr>
+                    <tr ng-if="employee_record.da.length == 0">
+                        <td colspan="3">No Record Found</td>
+                    </tr>
+                </table>
+                <button class="btn btn-primary btn-sm" ng-click="addRow('discip_action')"><i class="fa fa-plus"></i> Add New</button>
+                <button class="btn btn-primary btn-sm" ng-click="updDiscipAct(employee_record, $index)" ><i class="fa fa-save"></i> SAVE</button>
+            </div>
+        </div>
+        <div ng-show="currentView == 10"  ng-show="user_code===showRnf"  style="height:700px; width:auto; overflow-x:auto ; overflow-y: scroll; padding-bottom:10px;" >
+            <div class="col-xs-12 nopadding">
+                <h4><strong>Employee Salary History</strong></h4>
+                <table class="table table-hover" style="font-size: 12px;">
+                    <tr>
+                        <td>Date Effective</td>
+                        <td>Basic Pay</td>
+                        <td>Remarks</td>
+                        <td>Rate per Hour</td>
+                        <td>Rate per Day</td>
+                        <td>Updated by</td>
+                        <td>Date Time Updated</td>
+                    </tr>
+                    <tr ng-repeat="sa in employee_record.salary">
+                        <td>
+                            <input class="form-control input-sm" type="date" ng-model="sa.date_effect" oninput="this.value = this.value.toUpperCase()"/>
+                        </td>
+                        <td>
+                            <input class="form-control input-sm" type="text" ng-model="sa.basic_pay" oninput="this.value = this.value.toUpperCase()"/>
+                        </td>
+                        <td>
+                            <input class="form-control input-sm" type="text" ng-model="sa.remarks" oninput="this.value = this.value.toUpperCase()"/>
+                        </td>
+                        <td>
+                            <input class="form-control input-sm" type="text" ng-model="sa.rph|number:2" oninput="this.value = this.value.toUpperCase()" disabled />
+                        </td>
+                        <td>
+                            <input class="form-control input-sm" type="text" ng-model="sa.rpd|number:2" oninput="this.value = this.value.toUpperCase()" disabled />
+                        </td>
+                        <td>
+                            <input class="form-control input-sm" type="text" ng-model="sa.updated_by" oninput="this.value = this.value.toUpperCase()" disabled/>
+                        </td>
+                        <td>
+                            <input class="form-control input-sm" type="text" ng-model="sa.updated_dt" oninput="this.value = this.value.toUpperCase()" disabled />
+                        </td>
+                        <td><button ng-click="removeRow('salary', $index)" class="btn btn-primary" title="Remove"><i class="fa fa-minus"></i></button></td>
+                    </tr>
+                    <tr ng-if="employee_record.salary.length == 0">
+                        <td colspan="3">No Record Found</td>
+                    </tr>
+                </table>
+                <button class="btn btn-primary btn-sm" ng-click="addRow('salary')"><i class="fa fa-plus"></i> Add New</button>
+                <button class="btn btn-primary btn-sm" ng-click="updSalaryHis(employee_record, $index)" ><i class="fa fa-save"></i> SAVE</button>
+            </div>
+        </div>
+
+      <!-- Pre Employment Section -->
+<!-- Pre Employment Section -->
+<div ng-show="currentView == 11" style="height:700px; width:auto; overflow-x:auto; overflow-y:scroll; padding-bottom:10px;" ng-init="subTab = 'training'">
+    
+    <!-- Sub-Tab Navigation -->
+    <ul class="nav nav-tabs">
+        <li ng-class="{active: subTab === 'training'}">
+            <a href="" ng-click="subTab = 'training'">Trainings</a>
+        </li>
+        <li ng-class="{active: subTab === 'awards'}">
+            <a href="" ng-click="subTab = 'awards'">Awards & Commendations</a>
+        </li>
+    </ul>
+
+    <!-- Trainings Section (Default Active) -->
+    <div class="tab-pane" ng-show="subTab === 'training'">
+        <h4>Trainings</h4>
+        <table class="table table-hover" style="font-size: 12px;">
+            <tr>
+                <td>Title</td>
+                <td>Conducted by</td>
+                <td>Date</td>
+                <td>Place</td>
+            </tr>
+            <tr ng-repeat="training in employee_record.preTraining">
+                <td><span>{{ training.app_title | uppercase }}</span></td>
+                <td><span>{{ training.app_conducted_by | uppercase }}</span></td>
+                <td><span>{{ training.app_date | date:'MMMM d, yyyy' }}</span></td>
+                <td><span>{{ training.app_where | uppercase }}</span></td>
+            </tr>
+            <!-- <tr ng-if="employee_record.preTraining.length == 0">
+                <td colspan="4">No Records Found</td>
+            </tr> -->
+        </table>
+      
+    </div>
+
+    <!-- Awards & Commendations Section -->
+    <div class="tab-pane" ng-show="subTab === 'awards'">
+        <h4>Awards & Commendations</h4>
+        <table class="table table-hover" style="font-size: 12px;">
+            <tr>
+                <td>Name of Scholarship / Awards</td>
+                <td>Year Received</td>
+                <td></td>
+            </tr>
+            <tr ng-repeat="scholar in employee_record.preAward">
+                <td><span>{{ scholar.app_awards_des | uppercase }}</span></td>
+                <td><span>{{ scholar.app_year | uppercase }}</span></td>
+               
+            </tr>
+            <!-- <tr ng-if="applicant.scholarship.length == 0">
+                <td colspan="3">No Records Found</td>
+            </tr> -->
+        </table>
+       
+    </div>
+
+</div>
+
+
+    <!-- </div> -->
+</div>
+
+<script type="text/javascript">
+
+    function EnableDisableTextBox1(btnSave) {
+        var company_code = document.getElementById("company_code");
+        var emp_email = document.getElementById("emp_email");
+        var emp_enum = document.getElementById("emp_enum");
+        var emp_fname = document.getElementById("emp_fname");
+        var emp_mid = document.getElementById("emp_mid");
+        var emp_lname = document.getElementById("emp_lname");
+        var emp_suffix = document.getElementById("emp_suffix");
+        var position = document.getElementById("position");
+        // var post_desc = document.getElementById("post_desc");
+        var emp_status = document.getElementById("emp_status");
+        var emp_status2 = document.getElementById("emp_status2");
+        var emp_probi_status = document.getElementById("emp_probi_status");
+        var emp_branch_name = document.getElementById("emp_branch_name");
+        var dept_code = document.getElementById("dept_code");
+        var dv_head = document.getElementById("dv_head");
+        var se_head = document.getElementById("se_head");
+        var emp_hdate = document.getElementById("emp_hdate");
+        var emp_regularization = document.getElementById("emp_regularization");
+        var emp_anniv = document.getElementById("emp_anniv");
+        var emp_rdate = document.getElementById("emp_rdate");
+        var emp_tinno = document.getElementById("emp_tinno");
+        var emp_taxcode = document.getElementById("emp_taxcode");
+        var tax_ded_yes = document.getElementById("tax_ded_yes");
+        var tax_ded_no = document.getElementById("tax_ded_no");
+        var emp_rtype = document.getElementById("emp_rtype");
+        var emp_sssno = document.getElementById("emp_sssno");
+        var sss_ded_yes = document.getElementById("sss_ded_yes");
+        var sss_ded_no = document.getElementById("sss_ded_no");
+        var emp_pagno = document.getElementById("emp_pagno");
+        var pag_ded_yes = document.getElementById("pag_ded_yes");
+        var pag_ded_no = document.getElementById("pag_ded_no");
+        var emp_phil = document.getElementById("emp_phil");
+        var phil_ded_yes = document.getElementById("phil_ded_yes");
+        var phil_ded_no = document.getElementById("phil_ded_no");
+        var emp_acctno = document.getElementById("emp_acctno");
+        var emp_acctstatus = document.getElementById("emp_acctstatus");
+        var emp_vlbal = document.getElementById("emp_vlbal");
+        var emp_slbal = document.getElementById("emp_slbal");
+        var emp_vlcred = document.getElementById("emp_vlcred");
+        var emp_slcred = document.getElementById("emp_slcred");
+        var u_type = document.getElementById("u_type");
+        var web_dtr_access = document.getElementById("web_dtr_access");
+        var position_lvl = document.getElementById("position_lvl");
+        var proj_assigned = document.getElementById("proj_assigned");
+        var proj_name = document.getElementById("proj_name");
+        var if_specialEmp = document.getElementById("if_specialEmp");
+        var tenure_year = document.getElementById("tenure_year");
+        var schedule_code = document.getElementById("schedule_code");
+        
+        var save = document.getElementById("save");
+        
+        if (btnSave.value == "Yes") {
+            company_code.removeAttribute("disabled");
+            emp_email.removeAttribute("disabled");
+            emp_enum.removeAttribute("disabled");
+            emp_fname.removeAttribute("disabled");
+            emp_mid.removeAttribute("disabled");
+            emp_lname.removeAttribute("disabled");
+            emp_suffix.removeAttribute("disabled");
+            position.removeAttribute("disabled");
+            // post_desc.removeAttribute("disabled");
+            emp_status.removeAttribute("disabled");
+            emp_status2.removeAttribute("disabled");
+            emp_probi_status.removeAttribute("disabled");
+            emp_branch_name.removeAttribute("disabled");
+            dept_code.removeAttribute("disabled");
+            dv_head.removeAttribute("disabled");
+            se_head.removeAttribute("disabled");
+            emp_hdate.removeAttribute("disabled");
+            emp_regularization.removeAttribute("disabled");
+            emp_anniv.removeAttribute("disabled");
+            emp_rdate.removeAttribute("disabled");
+            emp_tinno.removeAttribute("disabled");
+            emp_taxcode.removeAttribute("disabled");
+            tax_ded_yes.removeAttribute("disabled");
+            tax_ded_no.removeAttribute("disabled");
+            emp_rtype.removeAttribute("disabled");
+            emp_sssno.removeAttribute("disabled");
+            sss_ded_yes.removeAttribute("disabled");
+            sss_ded_no.removeAttribute("disabled");
+            emp_pagno.removeAttribute("disabled");
+            pag_ded_yes.removeAttribute("disabled");
+            pag_ded_no.removeAttribute("disabled");
+            emp_phil.removeAttribute("disabled");
+            phil_ded_yes.removeAttribute("disabled");
+            phil_ded_no.removeAttribute("disabled");
+            emp_acctno.removeAttribute("disabled");
+            emp_acctstatus.removeAttribute("disabled");
+            emp_vlbal.removeAttribute("disabled");
+            emp_slbal.removeAttribute("disabled");
+            emp_vlcred.removeAttribute("disabled");
+            emp_slcred.removeAttribute("disabled");
+            u_type.removeAttribute("disabled");
+            web_dtr_access.removeAttribute("disabled");
+            position_lvl.removeAttribute("disabled");
+            proj_assigned.removeAttribute("disabled");
+            proj_name.removeAttribute("disabled");
+            if_specialEmp.removeAttribute("disabled");
+            tenure_year.removeAttribute("disabled");
+            schedule_code.removeAttribute("disabled");
+            
+            save.removeAttribute("disabled");
+            
+        } 
+        else {
+            company_code.setAttribute("disabled", "disabled");
+            emp_email.setAttribute("disabled", "disabled");
+            emp_enum.setAttribute("disabled", "disabled");
+            emp_fname.setAttribute("disabled", "disabled");
+            emp_mid.setAttribute("disabled", "disabled");
+            emp_lname.setAttribute("disabled", "disabled");
+            emp_suffix.setAttribute("disabled", "disabled");
+            position.setAttribute("disabled", "disabled");
+            // post_desc.setAttribute("disabled", "disabled");
+            emp_status.setAttribute("disabled", "disabled");
+            emp_status2.setAttribute("disabled", "disabled");
+            emp_probi_status.setAttribute("disabled", "disabled");
+            emp_branch_name.setAttribute("disabled", "disabled");
+            dept_code.setAttribute("disabled", "disabled");
+            dv_head.setAttribute("disabled", "disabled");
+            se_head.setAttribute("disabled", "disabled");
+            emp_hdate.setAttribute("disabled", "disabled");
+            emp_regularization.setAttribute("disabled", "disabled");
+            emp_anniv.setAttribute("disabled", "disabled");
+            emp_rdate.setAttribute("disabled", "disabled");
+            emp_tinno.setAttribute("disabled", "disabled");
+            emp_taxcode.setAttribute("disabled", "disabled");
+            tax_ded_yes.setAttribute("disabled", "disabled");
+            tax_ded_no.setAttribute("disabled", "disabled");
+            emp_rtype.setAttribute("disabled", "disabled");
+            emp_sssno.setAttribute("disabled", "disabled");
+            sss_ded_yes.setAttribute("disabled", "disabled");
+            sss_ded_no.setAttribute("disabled", "disabled");
+            emp_pagno.setAttribute("disabled", "disabled");
+            pag_ded_yes.setAttribute("disabled", "disabled");
+            pag_ded_no.setAttribute("disabled", "disabled");
+            emp_phil.setAttribute("disabled", "disabled");
+            phil_ded_yes.setAttribute("disabled", "disabled");
+            phil_ded_no.setAttribute("disabled", "disabled");
+            emp_acctno.setAttribute("disabled", "disabled");
+            emp_acctstatus.setAttribute("disabled", "disabled");
+            emp_vlbal.setAttribute("disabled", "disabled");
+            emp_slbal.setAttribute("disabled", "disabled");
+            emp_vlcred.setAttribute("disabled", "disabled");
+            emp_slcred.setAttribute("disabled", "disabled");
+            u_type.setAttribute("disabled", "disabled");
+            web_dtr_access.setAttribute("disabled", "disabled");
+            position_lvl.setAttribute("disabled", "disabled");
+            proj_assigned.setAttribute("disabled", "disabled");
+            proj_name.setAttribute("disabled", "disabled");
+            if_specialEmp.setAttribute("disabled", "disabled");
+            tenure_year.setAttribute("disabled", "disabled");
+            schedule_code.setAttribute("disabled", "disabled");
+            
+            save.setAttribute("disabled", "disabled");
+            
+        }
+    }
+
+    function EnableDisableTextBox2(btnSave2) {
+        var emp_nname = document.getElementById("emp_nname");
+        var emp_fname2 = document.getElementById("emp_fname2");
+        var emp_mid2 = document.getElementById("emp_mid2");
+        var emp_lname2 = document.getElementById("emp_lname2");
+        var emp_suffix2 = document.getElementById("emp_suffix2");
+        var emp_age = document.getElementById("emp_age");
+        var emp_bloodtype = document.getElementById("emp_bloodtype");
+        var emp_bday = document.getElementById("emp_bday");
+        var emp_dplace = document.getElementById("emp_dplace");
+        var emp_marital_status = document.getElementById("emp_marital_status");
+        var emp_gender = document.getElementById("emp_gender");
+        var emp_religion = document.getElementById("emp_religion");
+        var emp_nationality = document.getElementById("emp_nationality");
+        var emp_height = document.getElementById("emp_height");
+        var emp_weight = document.getElementById("emp_weight");
+        var emp_cell = document.getElementById("emp_cell");
+        var emp_tell = document.getElementById("emp_tell");
+        var e_con_name = document.getElementById("e_con_name");
+        var e_con_num = document.getElementById("e_con_num");
+        var emp_notes = document.getElementById("emp_notes");
+        var e_con_name2 = document.getElementById("e_con_name2");
+        var e_con_num2 = document.getElementById("e_con_num2");
+        var emp_notes2 = document.getElementById("emp_notes2");
+
+        var emp_email_personal = document.getElementById("emp_email_personal");
+        
+        var chouseno = document.getElementById("chouseno");
+        var cbldngname = document.getElementById("cbldngname");
+        var cstreet = document.getElementById("cstreet");
+        var csubd = document.getElementById("csubd");
+        var cbrngy = document.getElementById("cbrngy");
+        var ccity = document.getElementById("ccity");
+        var cprov = document.getElementById("cprov");
+        var czipcode = document.getElementById("czipcode");
+        var phouseno = document.getElementById("phouseno");
+        var pbldngname = document.getElementById("pbldngname");
+        var pstreet = document.getElementById("pstreet");
+        var psubd = document.getElementById("psubd");
+        var pbrngy = document.getElementById("pbrngy");
+        var pcity = document.getElementById("pcity");
+        var pprov = document.getElementById("pprov");
+        var pzipcode = document.getElementById("pzipcode");
+
+
+        var save2 = document.getElementById("save2");
+        
+        if (btnSave2.value == "Yes2") {
+            emp_nname.removeAttribute("disabled");
+            emp_fname2.removeAttribute("disabled");
+            emp_mid2.removeAttribute("disabled");
+            emp_lname2.removeAttribute("disabled");
+            emp_suffix2.removeAttribute("disabled");
+            emp_age.removeAttribute("disabled");
+            emp_bloodtype.removeAttribute("disabled");
+            emp_bday.removeAttribute("disabled");
+            emp_dplace.removeAttribute("disabled");
+            emp_marital_status.removeAttribute("disabled");
+            emp_gender.removeAttribute("disabled");
+            emp_religion.removeAttribute("disabled");
+            emp_nationality.removeAttribute("disabled");
+            emp_height.removeAttribute("disabled");
+            emp_weight.removeAttribute("disabled");
+            emp_cell.removeAttribute("disabled");
+            emp_tell.removeAttribute("disabled");
+            e_con_name.removeAttribute("disabled");
+            e_con_num.removeAttribute("disabled");
+            emp_notes.removeAttribute("disabled");
+            e_con_name2.removeAttribute("disabled");
+            e_con_num2.removeAttribute("disabled");
+            emp_notes2.removeAttribute("disabled");
+
+
+            emp_email_personal.removeAttribute("disabled");
+            chouseno.removeAttribute("disabled");
+            cbldngname.removeAttribute("disabled");
+            cstreet.removeAttribute("disabled");
+            csubd.removeAttribute("disabled");
+            cbrngy.removeAttribute("disabled");
+            ccity.removeAttribute("disabled");
+            cprov.removeAttribute("disabled");
+            czipcode.removeAttribute("disabled");
+            phouseno.removeAttribute("disabled");
+            pbldngname.removeAttribute("disabled");
+            pstreet.removeAttribute("disabled");
+            psubd.removeAttribute("disabled");
+            pbrngy.removeAttribute("disabled");
+            pcity.removeAttribute("disabled");
+            pprov.removeAttribute("disabled");
+            pzipcode.removeAttribute("disabled");
+
+            save2.removeAttribute("disabled");
+        }
+        else{
+            emp_nname.setAttribute("disabled", "disabled");
+            emp_fname2.setAttribute("disabled", "disabled");
+            emp_mid2.setAttribute("disabled", "disabled");
+            emp_lname2.setAttribute("disabled", "disabled");
+            emp_suffix2.setAttribute("disabled", "disabled");
+            emp_age.setAttribute("disabled", "disabled");
+            emp_bloodtype.setAttribute("disabled", "disabled");
+            emp_bday.setAttribute("disabled", "disabled");
+            emp_dplace.setAttribute("disabled", "disabled");
+            emp_marital_status.setAttribute("disabled", "disabled");
+            emp_gender.setAttribute("disabled", "disabled");
+            emp_religion.setAttribute("disabled", "disabled");
+            emp_nationality.setAttribute("disabled", "disabled");
+            emp_height.setAttribute("disabled", "disabled");
+            emp_weight.setAttribute("disabled", "disabled");
+            emp_cell.setAttribute("disabled", "disabled");
+            emp_tell.setAttribute("disabled", "disabled");
+            e_con_name.setAttribute("disabled", "disabled");
+            e_con_num.setAttribute("disabled", "disabled");
+            emp_notes.setAttribute("disabled", "disabled");
+            e_con_name2.setAttribute("disabled", "disabled");
+            e_con_num2.setAttribute("disabled", "disabled");
+            emp_notes2.setAttribute("disabled", "disabled");
+
+            emp_email_personal.setAttribute("disabled", "disabled");
+            chouseno.setAttribute("disabled", "disabled");
+            cbldngname.setAttribute("disabled", "disabled");
+            cstreet.setAttribute("disabled", "disabled");
+            csubd.setAttribute("disabled", "disabled");
+            cbrngy.setAttribute("disabled", "disabled");
+            ccity.setAttribute("disabled", "disabled");
+            cprov.setAttribute("disabled", "disabled");
+            czipcode.setAttribute("disabled", "disabled");
+            phouseno.setAttribute("disabled", "disabled");
+            pbldngname.setAttribute("disabled", "disabled");
+            pstreet.setAttribute("disabled", "disabled");
+            psubd.setAttribute("disabled", "disabled");
+            pbrngy.setAttribute("disabled", "disabled");
+            pcity.setAttribute("disabled", "disabled");
+            pprov.setAttribute("disabled", "disabled");
+            pzipcode.setAttribute("disabled", "disabled");
+
+            save2.setAttribute("disabled", "disabled");
+        }
+    }
+
+</script>

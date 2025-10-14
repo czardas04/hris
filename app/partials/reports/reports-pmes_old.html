@@ -1,0 +1,300 @@
+<script type="text/ng-template" id="customTemplate.html">
+	<a>
+	    <img ng-src="contents/images/employees/{{match.model.emp_code}}.jpg" on-error-src="contents/images/face.jpg" width="50">
+	    <span bind-html-unsafe="match.label | typeaheadHighlight:query" style="color: black;"></span>
+	</a>
+</script>
+
+<div class="row">
+    <div class="col-lg-12">
+            <div class="panel-body">
+                    <div class="col-xs-12 col-sm-12">
+                    	<div class="page-header"><h3> &nbsp  PMES Summary Reports</h3></div>
+                    	<div style="max-width: 5000px; overflow-x: auto;">
+                    		<!-- <button class="btn btn-primary" ng-click="showFilter()">Show Filter</button> -->
+                    		<div align="right">
+								<form class="form-inline">
+									<div class="form-group">
+										Report Type: 
+										<!-- <select class="form-control input-sm" ng-model="search.reportType" ng-change="changeReportType(search.reportType)">
+											<option value="0" ng-if="authentication.position == 'ch' || authentication.userType == 'hr-admin' || authentication.userType == 'payroll' || authentication.userType == 'admin'">ePMES Summary Report</option>
+											<option value="1">PMES Competency Summary Report</option>
+										</select> -->
+										<select class="form-control input-sm" ng-model="search.reportType" ng-change="changeReportType(search.reportType)" ng-options="c.id as c.value for c in reportTypes"></select>
+									</div>
+									<!-- <input type="text" ng-model="search.emp_code" class="form-control input-sm" placeholder="ID Number">
+									<select class="form-control input-sm" ng-model="search.reportType"></select>
+									<select class="form-control input-sm" ng-model="company" ng-init="company = 'ASPAC'"><option>ASPAC</option><option>SUPERHAWK</option><option>AWLI</option></select>
+									<select class="form-control input-sm" ng-model="search.division"></select>
+									<select class="form-control input-sm" ng-model="search.department"></select>
+									<select class="form-control input-sm" ng-model="search.review_type"></select> -->
+
+									<div class="form-group">
+										Review Period From <input type="date" date-format class="form-control input-sm" ng-model="search.period_from"/> To <input type="date" date-format class="form-control input-sm" ng-model="search.period_to"/>
+									</div>
+									<div class="form-group">
+										Filter by: <select class="form-control input-sm" ng-model="search.filter" ng-options="c.id as c.value for c in filters"></select>
+
+										<input ng-show="search.filter == 0" type="text" class="form-control" ng-model="search.employee" typeahead="emp as emp.emp_name2 for emp in employees | filter:{emp_name2:$viewValue}" typeahead-template-url="customTemplate.html" typeahead-editable="false"/>
+										 <!-- ng-options="c.position_id as c.position_name for c in position_titles" -->
+										<select ng-show="search.filter == 1" class="form-control input-sm" ng-change="filt(search.company)" ng-model="search.position">
+											<optgroup label="ASPAC">
+												<option ng-repeat="aspac in aspacPos" value="{{ aspac.id }}">{{ aspac.position_name }}</option>
+											</optgroup>
+											<optgroup label="SUPERHAWK">
+												<option ng-repeat="sli in sliPos" value="{{ sli.id }}">{{ sli.position_name }}</option>
+											</optgroup>
+											<optgroup label="ALKHEMY">
+												<option ng-repeat="alk in alkPos" value="{{ alk.id }}">{{ alk.position_name }}</option>
+											</optgroup>
+											<optgroup label="AWLI">
+												<option ng-repeat="awli in awliPos" value="{{ awli.id }}">{{ awli.position_name }}</option>
+											</optgroup>
+										</select>
+
+										<select ng-show="search.filter == 2" class="form-control input-sm" ng-change="filt(search.company)" ng-model="search.company" ng-options="c.id as c.comp_name for c in companies"></select>
+
+										<select ng-show="search.filter == 3" class="form-control input-sm" ng-model="search.department" ng-model="search.department">
+											<optgroup label="ASPAC">
+												<option ng-repeat="aspac in aspacDept" value="{{ aspac.id }}">{{ aspac.dept_name }}</option>
+											</optgroup>
+											<optgroup label="SUPERHAWK">
+												<option ng-repeat="sli in sliDept" value="{{ sli.id }}">{{ sli.dept_name }}</option>
+											</optgroup>
+											<optgroup label="ALKHEMY">
+												<option ng-repeat="alk in alkDept" value="{{ alk.id }}">{{ alk.dept_name }}</option>
+											</optgroup>
+											<optgroup label="AWLI">
+												<option ng-repeat="awli in awliDept" value="{{ awli.id }}">{{ awli.dept_name }}</option>
+											</optgroup>
+										</select>
+										
+										<select ng-show="search.filter == 4" class="form-control input-sm" ng-model="search.division">
+											<optgroup label="ASPAC">
+												<option ng-repeat="aspac in aspacDiv" value="{{ aspac.id }}">{{ aspac.dept_name }}</option>
+											</optgroup>
+											<optgroup label="SUPERHAWK">
+												<option ng-repeat="sli in sliDiv" value="{{ sli.id }}">{{ sli.dept_name }}</option>
+											</optgroup>
+											<optgroup label="ALKHEMY">
+												<option ng-repeat="alk in alkDiv" value="{{ alk.id }}">{{ alk.dept_name }}</option>
+											</optgroup>
+											<optgroup label="AWLI">
+												<option ng-repeat="awli in awliDiv" value="{{ awli.id }}">{{ awli.dept_name }}</option>
+											</optgroup>
+										</select>
+										<select ng-show="search.filter == 5" class="form-control input-sm" ng-model="search.review_type">
+										            <option value="A">Annual</option>
+										            <option value="SA">Semi-Annual</option>
+										            <option value="O">Others</option>
+										          </select>
+										<select ng-show="search.filter == 6" class="form-control input-sm" ng-model="search.adjectival">
+										            <option value="OUTSTANDING">OUTSTANDING</option>
+										            <option value="VERY SATISFACTORY">VERY-SATISFACTORY</option>
+										            <option value="SATISFACTORY">SATISFACTORY</option>
+										            <option value="UNSATISFACTORY">UNSATISFACTORY</option>
+										            <option value="POOR">POOR</option>
+										          </select>
+										<select ng-show="search.filter == 9" class="form-control input-sm" ng-model="search.remarks">
+								            <option value="PASSED">PASSED</option>
+								            <option value="FAILED">FAILED</option>
+								        </select>
+										<input ng-show="search.filter == 7" type="text" class="form-control" ng-model="search.evaluated_by" typeahead="emp as emp.emp_name2 for emp in evaluators | filter:{emp_name2:$viewValue}" typeahead-template-url="customTemplate.html" typeahead-editable="false"/>
+										<input ng-show="search.filter == 8" type="text" class="form-control" ng-model="search.approved_by" typeahead="emp as emp.emp_name2 for emp in pmesApprovers | filter:{emp_name2:$viewValue}" typeahead-template-url="customTemplate.html" typeahead-editable="false"/>
+										<select ng-show="search.filter == 10" class="form-control input-sm" ng-model="search.status">
+								            <option value="A">DRAFT</option>
+								            <option value="FA">SUBMITTED</option>
+								            <option value="X">APPROVED</option>
+								            <option value="F">FINALIZED</option>
+								        </select>
+									</div>
+									
+									<button class="btn btn-primary btn-sm" ng-click="generateReport(search)">Retrieve</button>
+								</form>
+							</div>
+							<button class="btn btn-primary" ng-click= "printEpmes(ePmesList)" ng-show="search.reportType == 0">Print</button>
+							<button class="btn btn-primary" ng-click= "ePMESExcel('#ePMES')" ng-show="search.reportType == 0">Export to Excel</button>
+							<button class="btn btn-primary" ng-click= "printComps(PmesList)" ng-show="search.reportType == 1">Print</button>
+							<button class="btn btn-primary" ng-click= "PMESExcel('#pmes')" ng-show="search.reportType == 1">Export to Excel</button>
+							<div style="width: 100%; height: 35%; overflow-y: scroll;" ng-show="search.reportType == 0">
+								<table class="table" style="font-size: 12px;" id="ePMES">
+									<thead>
+										<th nowrap>ID Number</th>
+										<th nowrap>Last Name</th>
+										<th nowrap>First Name</th>
+										<th nowrap>Middle Name</th>
+										<th nowrap>Position Title</th>
+										<th nowrap>Company</th>
+										<th nowrap>Division</th>
+										<th nowrap>Department</th>
+										<th nowrap>Type of Review</th>
+										<th nowrap>Rating Period</th>
+										<th nowrap ng-click="sortBy('weighted_score')" style="cursor: pointer;">
+											Rating
+											<span class="sortorder" ng-show="propertyName === 'weighted_score'" ng-class="{reverse: reverse}"></span>
+										</th>
+										<th nowrap>Adjectival Rating</th>
+										<th nowrap>Evaluated by:</th>
+										<th nowrap>Approved by:</th>
+										<th nowrap>Remarks</th>
+										<th nowrap>Status</th>
+										<th nowrap>Action</th>
+									</thead>
+									<tr ng-repeat="res in ePmesList| orderBy:propertyName:reverse" style="cursor: pointer;">
+										<td>{{ res.appraisee_id }}</td>
+										<td>{{ res.emp_lname }}</td>
+										<td>{{ res.emp_fname }}</td>
+										<td>{{ res.emp_mi }}</td>
+										<td>{{ res.position_name }}</td>
+										<td>{{ res.comp_prefix }}</td>
+										<td>{{ res.div_name }}</td>
+										<td>{{ res.dept_name }}</td>
+										<td>
+											<p ng-if="res.review_type == 'SA'">SEMI-ANNUAL</p>
+											<p ng-if="res.review_type == 'A'">ANNUAL</p>
+											<p ng-if="res.review_type == 'O'">OTHERS</p>
+										</td>
+										<td>{{ res.period_from + ' to ' + res.period_to }}</td>
+										<td>{{ res.weighted_score }}</td>
+										<td>{{ res.adjectival }}</td>
+										<td>{{ res.appraiser_name }}</td>
+										<td>{{ res.approved_by }}</td>
+										<td>{{ res.remarks }}</td>
+										<td>FINALIZED</td>
+										<td><button class="btn btn-primary btn-sm" ui-sref="pmes-performance-evaluation({id: res.id})" >View</button></td>
+									</tr>
+									<tr ng-if="ePmesList.length == 0">
+										<td colspan = "17">No result found</td>
+									</tr>
+								</table>
+								<!-- <div align="right"> 
+									<dir-pagination-controls max-size="10" direction-links="true" boundary-links="true" >
+									</dir-pagination-controls>
+								</div> -->
+								<!-- style="transform: rotate(-90deg);" -->
+							</div>
+							<div ng-show="search.reportType == 1">
+								<table class="table" style="font-size: 12px;" id="pmes">
+									<thead>
+										<th>Name</th>
+										<th>Position Title</th>
+										<th>Division</th>
+										<th ng-click="sortBy('c1')" style="cursor: pointer;">
+											Customer Focus
+											<span class="sortorder" ng-show="propertyName === 'c1'" ng-class="{reverse: reverse}"></span>
+										</th>
+										<th ng-click="sortBy('c2')" style="cursor: pointer;">
+											Accountability
+											<span class="sortorder" ng-show="propertyName === 'c2'" ng-class="{reverse: reverse}"></span>
+										</th>
+										<th ng-click="sortBy('c3')" style="cursor: pointer;">
+											Professional Knowledge
+											<span class="sortorder" ng-show="propertyName === 'c3'" ng-class="{reverse: reverse}"></span>
+										</th>
+										<th ng-click="sortBy('c4')" style="cursor: pointer;">
+											Adaptability
+											<span class="sortorder" ng-show="propertyName === 'c4'" ng-class="{reverse: reverse}"></span>
+										</th>
+										<th ng-click="sortBy('c5')" style="cursor: pointer;">
+											Stress Management
+											<span class="sortorder" ng-show="propertyName === 'c5'" ng-class="{reverse: reverse}"></span>
+										</th>
+										<th ng-click="sortBy('c6')" style="cursor: pointer;">
+											Effective Communication
+											<span class="sortorder" ng-show="propertyName === 'c6'" ng-class="{reverse: reverse}"></span>
+										</th>
+										<th ng-click="sortBy('c7')" style="cursor: pointer;">
+											Teamwork
+											<span class="sortorder" ng-show="propertyName === 'c7'" ng-class="{reverse: reverse}"></span>
+										</th>
+										<th ng-click="sortBy('c8')" style="cursor: pointer;">
+											Analytic/Critical Thinking/Sound Judgement
+											<span class="sortorder" ng-show="propertyName === 'c8'" ng-class="{reverse: reverse}"></span>
+										</th>
+										<th ng-click="sortBy('c9')" style="cursor: pointer;">
+											Innovation/Creativity
+											<span class="sortorder" ng-show="propertyName === 'c9'" ng-class="{reverse: reverse}"></span>
+										</th>
+										<th ng-click="sortBy('c10')" style="cursor: pointer;">
+											Values and Ethics
+											<span class="sortorder" ng-show="propertyName === 'c10'" ng-class="{reverse: reverse}"></span>
+										</th>
+										<th ng-click="sortBy('c11')" style="cursor: pointer;">
+											Self-Management/Self- Development
+											<span class="sortorder" ng-show="propertyName === 'c11'" ng-class="{reverse: reverse}"></span>
+										</th>
+										<th ng-click="sortBy('c12')" style="cursor: pointer;">
+											Compliance
+											<span class="sortorder" ng-show="propertyName === 'c12'" ng-class="{reverse: reverse}"></span>
+										</th>
+										<th ng-click="sortBy('c13')" style="cursor: pointer;">
+											Planning and Organizing
+											<span class="sortorder" ng-show="propertyName === 'c13'" ng-class="{reverse: reverse}"></span>
+										</th>
+										<th ng-click="sortBy('c14')" style="cursor: pointer;">
+											Leadership/ Management Skills
+											<span class="sortorder" ng-show="propertyName === 'c14'" ng-class="{reverse: reverse}"></span>
+										</th>
+										<th ng-click="sortBy('c15')" style="cursor: pointer;">
+											Strategic Thinking
+											<span class="sortorder" ng-show="propertyName === 'c15'" ng-class="{reverse: reverse}"></span>
+										</th>
+										<th ng-click="sortBy('c16')" style="cursor: pointer;">
+											Entrepreneurial Thinking
+											<span class="sortorder" ng-show="propertyName === 'c16'" ng-class="{reverse: reverse}"></span>
+										</th>
+										<th ng-click="sortBy('weighted_score')" style="cursor: pointer;">
+											Overall Rating
+											<span class="sortorder" ng-show="propertyName === 'weighted_score'" ng-class="{reverse: reverse}"></span>
+										</th>
+										<th>Status</th>
+										<th>Action</th>
+									</thead>
+									<tr ng-repeat="res in PmesList| orderBy:propertyName:reverse" style="cursor: pointer;">
+										<td>{{ res.appraisee_name }}</td>
+										<td>{{ res.position_name }}</td>
+										<td>{{ res.div_name }}</td>
+										<td>{{ res.c1 }}</td>
+										<td>{{ res.c2 }}</td>
+										<td>{{ res.c3 }}</td>
+										<td>{{ res.c4 }}</td>
+										<td>{{ res.c5 }}</td>
+										<td>{{ res.c6 }}</td>
+										<td>{{ res.c7 }}</td>
+										<td>{{ res.c8 }}</td>
+										<td>{{ res.c9 }}</td>
+										<td>{{ res.c10 }}</td>
+										<td>{{ res.c11 }}</td>
+										<td>{{ res.c12 }}</td>
+										<td>{{ res.c13 }}</td>
+										<td>{{ res.c14 }}</td>
+										<td>{{ res.c15 }}</td>
+										<td>{{ res.c16 }}</td>
+										<td>{{ res.weighted_score }}</td>
+										<td>{{ res.status }}</td>
+										<td><button class="btn btn-primary btn-sm" ui-sref="pmes-performance-evaluation({id: res.id})" >View</button></td>
+									</tr>
+									<tr ng-if="PmesList.length == 0">
+										<td colspan = "20">No result found</td>
+									</tr>
+								</table>
+							</div>
+							<hr/>
+							
+						</div>
+					</div>
+					<div class="col-xs-6 col-sm-6" ng-hide="search.reportType != 0">
+						<br/>
+						<div id="container">
+                            <canvas id="barChart"></canvas>
+                        </div>
+					</div>
+					<div class="col-xs-6 col-sm-6" ng-hide="search.reportType != 0">
+						<br/>
+						<div id="container">
+                            <canvas id="pieChart"></canvas>
+                        </div>
+					</div>
+            </div>
+        </div>
+</div>

@@ -1,0 +1,296 @@
+<div class="row"> 
+    <div class="col-lg-12">
+        <div class="panel-body">
+            <div class="row show-grid">
+                <div class="col-xs-12 col-sm-2" align="center">
+                    <br/>
+                    <img class="round_img" src="contents/images/employees/{{ userID }}.jpg" on-error-src="contents/images/face.jpg" width="150px" height="150px" />
+                    <h4><strong>{{ emp.emp_fname + " " + emp.emp_lname }} <br/> {{ emp.emp_code }}</strong></h4>
+                    <div><br/><br/><br/></div>
+                    <calendar selected="day"></calendar>
+                    <input type="button" value="Reserve Schedule" class="btn btn-primary btn-sm" ui-sref="e-planner"/><br/>
+                </div>
+                <div class="col-xs-12 col-sm-10">
+                    <div class="col-xs-12 col-sm-12">
+                        <div class="col-xs-12 col-sm-12 col-md-4 col-lg-4" ng-if="(authentication.isAuth && authentication.position != 'rnkNfile') == true">
+                            <a class="btn btn-primary" ng-click="pendingApprovals()">
+                                <img src="contents/images/approval.png" height="50px" width="40px">
+                                <div class="glyphicon">
+                                    <h4> Pending Approvals <span class="badge">{{ numApprovals.totalApproval }}</span></h4>
+                                </div>
+                            </a>
+                        </div>
+                        
+                        <div class="col-xs-12 col-sm-12 col-md-4 col-lg-4">
+                            <a class="btn btn-primary" ng-click="pendingApplications()">
+                                <img src="contents/images/form.png" height="50px" width="40px">
+                                <div class="glyphicon">
+                                    <h4>Pending Applications <span class="badge">{{ numApprovals.totalApplication }}</span></h4>
+                                </div>
+                            </a>
+                        </div>
+                        <div class="col-xs-12 col-sm-12 col-md-4 col-lg-4" ng-if="emp.emp_code == '97-099' || emp.emp_code == '86-010' || emp.emp_code == '95-015'">
+                            <a class="btn btn-primary" ng-click="openCaLiq()">
+                                <img src="contents/images/caliq.png" height="50px" width="40px">
+                                <div class="glyphicon">
+                                    <h4>CA/Liquidation Approval <span class="badge">{{ caLiqApprovals }}</span></h4>
+                                </div>
+                            </a>
+                        </div>
+                        <div class="col-xs-12 col-sm-12"></div>
+                        <div class="row">
+                            <div class="col-xs-12 col-sm-12 col-md-6 col-lg-6"><br/>
+                                <div class="col-xs-10 col-sm-10">
+                                    <h3><i class="glyphicon glyphicon-time"></i> My Attendance Logs </h3>
+                                </div>
+                                <div class="col-xs-2 col-sm-2" align="right">
+                                    <br/>
+                                    <a title="Reload Attendance Logs" ng-click="reloadLogs()" style="cursor: pointer;"><i class="glyphicon glyphicon-refresh"></i></a>
+                                </div>
+                                <div style="width: 100%; height: 40%; overflow-y: scroll;">
+                                    <table class="table" style="font-size: 12px;">
+                                        <tr>
+                                            <td><strong>DATE</strong></td>
+                                            <td><strong>TIME</strong></td>
+                                            <td><strong>STATUS</strong></td>
+                                        </tr>
+                                        <tr ng-repeat="att in attendanceLogs">
+                                            <td>{{ att.dtr_date }}</td>
+                                            <td>{{ att.dtr_time  | limitTo : 8 }}</td>
+                                            <td>{{ att.dtr_mode }}</td>
+                                        </tr>
+                                        <tr ng-if="attendanceLogs.length == 0">
+                                            <td colspan="3">
+                                                <h4 class="text-primary">No record found</h4>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="col-xs-12 col-sm-12 col-md-6 col-xl-6" ng-show="authentication.position == 'sh' || authentication.position == 'dh' || authentication.position == 'dvh'"><br/>
+                                <div><h3><i class="fa fa-users"></i> My Team</h3></div>
+                                <div style="width: 100%; height: 40%; overflow-y: scroll;">
+                                    <table class="table">
+                                        <tr ng-repeat="emp in myTeam">
+                                            <td align="center" width="20%" style="padding-top: 10px;">
+                                                <img class="round_img" src="contents/images/employees/{{emp.emp_code}}.jpg" height="50px">
+                                            </td>
+                                            <td width="80%" style="padding-top: 5px; padding-bottom: 0px;">
+                                                <h6 ng-if="emp.app_type != 'APPOINTMENT'" style="margin-bottom: 0px;">{{ emp.emp_name }} &nbsp;
+                                                <span ng-if="emp.status == 'X'" class="badge" style="background-color: green;">Approved</span>
+                                                <span ng-if="emp.status == 'FA'" class="badge" style="background-color: #2875C7;">For Approval</span>
+                                                <br/>
+                                                UPCOMING {{ emp.app_type }} <br/>
+                                                {{ emp.fdate }} to {{ emp.tdate }} <br/>
+                                                <p style="font-size: 15px;">Remarks: {{ emp.reason }}</p>
+                                                </h6>
+                                                <h6 ng-if="emp.app_type == 'APPOINTMENT'">
+                                                {{ emp.reason }}
+                                                </h6>
+                                                <br/>
+                                            </td>
+                                        </tr>
+                                        <tr ng-if="myTeam.length == 0">
+                                            <td colspan="2">
+                                                <h4 class="text-primary">No schedule</h4>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-xs-12 col-sm-12 col-md-6 col-lg-6"><br/>
+                            <div><h3><i class="glyphicon glyphicon-calendar"></i> My Calendar of Activities</h3></div>
+                            <div style="width: 100%; height: 40%; overflow-y: scroll;">
+                                <table class="table" style="font-size: 12px;">
+                                    <tr ng-repeat="sched in schedules">
+                                        <td>
+                                            <h4 class="text-primary"></span> {{ sched.title }}</h4>
+                                            <h6> &nbsp &nbsp <span class="glyphicon glyphicon-map-marker"> </span> {{ sched.details }}</h6>
+                                        </td>
+                                    </tr>
+                                    <tr ng-if="sheduleLength == 0">
+                                        <td>
+                                            <h4 class="text-primary"> No schedule</h4>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="col-xs-12 col-sm-12 col-md-6 col-xl-6"><br/>
+                            <div><h3><i class="fa fa-bullhorn"></i> Announcements</h3></div>
+                            <div style="width: 100%; height: 40%; overflow-y: scroll;">
+                                <table class="table">
+                                    <tr ng-repeat="announce in announcements">
+                                        <td>
+                                            <div class="col-xs-2 col-sm-2"><br/>
+                                                <img src="contents/images/announcements/{{announce.img_attachment}}" width="95%" ng-if="announce.type == 'general'">
+                                                <img src="contents/images/aspac.png" width="95%" ng-if="announce.type == 'pmes'">
+                                            </div>
+                                            <div class="col-xs-10 col-sm-10" ng-if="announce.type == 'general'">
+                                                <h4 class="text-primary">{{ announce.title }}</h4>
+                                                <h6>{{ announce.event_date }}</h6>
+                                                <h6>{{ announce.description }}</h6>
+                                            </div>
+                                            <div class="col-xs-8 col-sm-8" ng-if="announce.type == 'pmes'">
+                                                <h4 class="text-primary">{{ announce.title }}</h4>
+                                                <h6>Rating Period: {{ announce.eval_period_from + " " + announce.eval_period_to }}</h6>
+                                                <h6>{{ announce.description }}</h6>
+                                            </div>
+                                            <div class="col-xs-2 col-sm-2" ng-if="announce.type == 'pmes' && (position != 'rnkNfile' || position != 'sh')">
+                                                <a class="btn btn-primary" ui-sref="pmes-new-evaluation({review_type: 1, period_from: announce.eval_period_from, period_to: announce.eval_period_to})">Evaluate</a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr ng-if="announcements.length == 0">
+                                        <td>
+                                            <h4 class="text-primary"></span> No Announcement Available</h4>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="full-screen-alert" ng-if="showApplicationAlert">
+    <div class="alert-content">
+        <h3 >⚠️ Here are your Notifications</h3>
+
+        <div class="notify-imgs">
+            <img class="round_img" 
+                ng-src="contents/images/employees/{{alertNotif[0].emp_code}}.jpg"
+                alt="Employee Image"
+                onerror="this.style.display='none'; this.parentNode.querySelector('.default-icon').style.display='block';">
+            <i class="fas fa-user-circle default-icon"></i>
+        </div>
+        
+        <p class="alert-message" ng-if="alertNotif[0] ">
+            <a 
+               ui-sref="pmes-new-evaluation({id:alertNotif[0].evaluation_id})"
+               class="alert-link">
+                {{ alertNotif[0].message }}
+            </a>
+          
+        </p>
+        
+
+        <button ng-if="alertNotif.length > 1" ng-click="closeAlert()">Next</button>
+        <button ng-if="alertNotif.length == 1" ng-click="closeAlert()">Close</button>
+        
+    </div>
+</div>
+
+<!-- Add Font Awesome -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+
+<style>
+    /* Full-screen overlay */
+    .full-screen-alert {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.6);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 9999;
+    }
+
+    /* Alert box */
+    .alert-content {
+        background: #fff;
+        padding: 25px;
+        border-radius: 10px;
+        text-align: center;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        width: 380px;
+        max-width: 90%;
+        font-family: 'Arial', sans-serif;
+    }
+
+    /* Alert title */
+    .alert-content h3 {
+        color: rgb(180, 120, 10);
+      
+        margin-bottom: 15px;
+    }
+
+    /* Profile image */
+    .notify-imgs {
+        position: relative;
+        width: 75px;
+        height: 75px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin: 0 auto 12px;
+    }
+
+    .notify-imgs img {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 3px solid rgb(180, 120, 10);
+    }
+
+    /* Default Font Awesome icon (hidden by default) */
+    .default-icon {
+        display: none;
+        font-size: 75px;
+        color: rgb(180, 120, 10);
+    }
+
+    /* Notification message */
+    .alert-message {
+        font-size: 15px;
+        color: #333;
+        line-height: 1.4;
+        margin-bottom: 15px;
+    }
+
+    /* Clickable message */
+    .alert-link {
+        font-size: 15px;
+      
+        text-decoration: none;
+        font-weight: 600;
+        display: inline-block;
+        padding: 5px;
+        transition: color 0.3s ease-in-out;
+        text-decoration: none; /* Removed underline */
+        color: #444;
+    }
+
+    .alert-link:hover {
+        
+        text-decoration: none; /* Removed underline */
+        color: black;
+    }
+
+    /* Acknowledge Button */
+    .alert-content button {
+        background: rgb(180, 120, 10);
+        color: white;
+        border: none;
+        padding: 12px 28px;
+        margin-top: 15px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: bold;
+        border-radius: 6px;
+        transition: background 0.3s ease-in-out;
+    }
+
+    .alert-content button:hover {
+        background: rgb(180, 120, 10);
+    }
+</style>

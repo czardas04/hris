@@ -1,0 +1,86 @@
+<div class="col-xs-12">
+    <h3>Application Type (OT, OB, CWS, Leave) Cancellation</h3>
+    <p style="color:red;"><b>REMINDER: SEEK CLEARANCE FROM PAYROLL, PRIOR TO PERFORMING CANCELLATIONS.</b></p>
+</div>
+<div>
+    <div class="col-xs-12 page-header">
+        <div class="col-xs-12 col-sm-6 col-md-2">
+            <h5>Employee Name</h5>
+            <input type="text" class="form-control input-sm" placeholder="Employee Name" ng-model="searchData.emp_name">
+        </div>
+        <div class="col-xs-12 col-sm-6 col-md-2">
+            <h5>Select Application</h5>
+            <select class="form-control input-sm" ng-model="searchData.app_type" required>
+                <option value="" disabled>Select Application type</option>
+                <option value="OT">Over Time</option>
+                <option value="OB">Official Business</option>
+                <option value="CWS">Change of Work Schedule</option>
+                <option value="Leave">Leave of Absence</option>
+            </select>
+        </div>
+        <div class="col-xs-12 col-sm-6 col-md-2">
+            <h5>Date From</h5>
+            <input type="date" class="form-control input-sm" ng-model="searchData.date_from">
+        </div>
+        <div class="col-xs-12 col-sm-6 col-md-2">
+            <h5>Date To</h5>
+
+            <input type="date" class="form-control input-sm" ng-model="searchData.date_to">
+        </div>
+        <div class="col-xs-12 col-sm-4 col-md-1">
+            <h5>Search</h5>
+            <input class="btn btn-primary" type="button" value="Search" ng-click="getAppCancellation(searchData)">
+        </div>
+        <div class="col-xs-12 col-sm-4 col-md-2">
+            <h5><b>Status Abbrev</b></h5>
+            <h5>FA - For Approval</h5>
+            <h5>D - Disapproved</h5>
+            <h5>S - Submitted</h5>
+        </div>
+        <div class="col-xs-12 col-sm-4 col-md-1">
+            <h5>A - Active</h5>
+            <h5>X - Approved</h5>
+            <h5>C - Cancelled</h5>
+        </div>
+    </div>
+
+    <div>
+        <br/>
+        <table class="table table-hover table-stripped table-sm" id="tblCustomers">
+        <!-- <table class="table table-hover table-stripped"> -->
+            <thead>
+                <th>Employee ID</th>
+                <th>Employee Name</th>
+                <th>Status</th>
+                <th ng-show="searchData.app_type == 'Leave'">Leave Type</th>
+                <th>Date From</th>
+                <th>Date To</th>
+                <th>Reason</th>
+                <th>Action</th>
+            </thead>
+            <tbody>
+                <tr ng-repeat="result in cancellationResult">
+                    
+                    <td>{{result.emp_code}}</td>
+                    <td>{{result.emp_name}}</td>
+                    <td>{{result.status}}</td>
+                    <td ng-show="searchData.app_type === 'Leave'">{{result.leaveType}}</td>
+                    <td>{{result.date_from}}</td>
+                    <td>{{result.date_to}}</td>
+                    <td>{{result.reason}}</td>
+                    
+                    <td>
+                        <input class="btn btn-danger" type="button" value="Cancel Application" ng-click="updateCancllationStatus(result)">
+                    </td>
+                    <td>
+                        <input type="hidden" name="id" value="{{result.id}}"/>
+                        <input type="hidden" name="type" value="{{result.type}}"/>
+                    </td>
+                </tr>
+                <tr ng-if="$scope.logs == 0">
+                    <td colspan="6">No Record Found...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>

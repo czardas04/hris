@@ -1,0 +1,53 @@
+<ul class="nav nav-tabs">
+    <li ng-class="{active: subTab === 'training'}">
+        <a href="" ng-click="subTab = 'training'">Trainings</a>
+    </li>
+    <li ng-class="{active: subTab === 'awards'}">
+        <a href="" ng-click="subTab = 'awards'">Awards & Commendations</a>
+    </li>
+</ul>
+
+<!-- Trainings Section (Default Active) -->
+<div class="tab-pane" ng-show="subTab === 'training'">
+    <h4>Trainings</h4>
+    <table class="table table-hover" style="font-size: 12px;">
+        <tr>
+            <td>Title</td>
+            <td>Conducted by</td>
+            <td>Date</td>
+            <td>Place</td>
+        </tr>
+        <tr ng-repeat="training in preTraining">
+            <td><span>{{ training.app_title | uppercase }}</span></td>
+            <td><span>{{ training.app_conducted_by | uppercase }}</span></td>
+            <td><span>{{ training.app_date | date:'MMMM d, yyyy' }}</span></td>
+            <td><span>{{ training.app_where | uppercase }}</span></td>
+        </tr>
+        <!-- <tr ng-if="employee_record.preTraining.length == 0">
+            <td colspan="4">No Records Found</td>
+        </tr> -->
+    </table>
+  
+</div>
+
+<!-- Awards & Commendations Section -->
+<div class="tab-pane" ng-show="subTab === 'awards'">
+    <h4>Awards & Commendations</h4>
+    <table class="table table-hover" style="font-size: 12px;">
+        <tr>
+            <td>Name of Scholarship / Awards</td>
+            <td>Year Received</td>
+            <td></td>
+        </tr>
+        <tr ng-repeat="scholar in preAward">
+            <td><span>{{ scholar.app_awards_des | uppercase }}</span></td>
+            <td><span>{{ scholar.app_year | uppercase }}</span></td>
+           
+        </tr>
+        <!-- <tr ng-if="applicant.scholarship.length == 0">
+            <td colspan="3">No Records Found</td>
+        </tr> -->
+    </table>
+   
+</div>
+

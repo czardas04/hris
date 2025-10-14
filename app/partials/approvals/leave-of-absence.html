@@ -1,0 +1,68 @@
+<div class="row">
+    <div class="col-lg-12">
+        <div class="panel-body">
+            <div class="col-xs-12 col-sm-12">
+            	<div class="page-header"><h3> &nbsp  List of Leave of Absence Approvals</h3></div>
+            	<div class="bs-component">
+            		<div align="right">
+					<form class="form-inline">
+						<div class="form-group">
+							<div class="inner-addon right-addon">
+								<i class="glyphicon glyphicon-search"></i>
+								<input type="text" ng-model="search.$" class="form-control input-sm" placeholder="Search">
+							</div>
+						</div>
+						<select class="form-control input-sm" ng-model="cwsStatus">
+							<option value="X">Approved</option>
+							<option value="FA">For-Approval</option>
+							<option value="D">Disapproved</option>
+						</select>
+					</form>
+					</div>
+
+					<table class="table table-striped table-hover">
+						<thead>
+							<tr>
+								<th>Date Applied</th>
+								<th>Employee Name</th>
+								<th>Starting Date</th>
+								<th>Ending Date</th>
+								<th>Leave Type</th>
+								<th>Status</th>
+								<th></th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr dir-paginate="app in leave_approvals|orderBy:sortKey:reverse|filter:{lv_status: cwsStatus, lv_emp_name: search.$}|itemsPerPage:10">
+								<td>{{app.lv_crt_date}}</td>
+								<td>{{app.lv_emp_name}}</td>
+								<td>{{app.lv_fdate}}</td>
+								<td>{{app.lv_tdate}}</td>
+								<td>{{app.leave_description}}</td>
+								<td class="text-primary" ng-if="app.lv_status == 'FA'">For-Approval</td>
+								<td class="text-success" ng-if="app.lv_status == 'X'">Approved</td>
+								<td class="text-danger" ng-if="app.lv_status == 'D'">Disapproved</td>
+								<td class="text-danger" ng-if="app.lv_status == 'C'">Cancelled</td>
+								<td class="text-primary" ng-if="app.lv_status == 'A'">Active</td>
+								<td>
+									<button ng-click="dispApproval(app.lv_id, app.lv_status)"class="btn btn-primary btn-xs">&nbsp View &nbsp </button> &nbsp 
+									<button ng-show="authentication.isAdmin && app.lv_status == 'FA'" ng-click="cancelApp(app.lv_id)"class="btn btn-danger btn-xs">&nbsp Cancel &nbsp </button> &nbsp 
+									<i class="fa fa-exclamation-triangle" style="color: red; cursor: pointer;" ng-show="app.lv_block == 'Y'" title="Leave Approval is Blocked"></i>
+								</td>
+							</tr>
+							<tr ng-if="(applications | filter:search).length <= 0">
+								<td colspan="7">No result (0 found)</td>
+							</tr>
+						</tbody>
+					</table>
+
+					<div align="right"> 
+					<dir-pagination-controls max-size="10" direction-links="true" boundary-links="true" >
+					</dir-pagination-controls>
+					</div>
+				</div>
+			</div>
+        </div>
+    </div>
+</div>
+

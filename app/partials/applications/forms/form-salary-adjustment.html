@@ -1,0 +1,380 @@
+<div class="row">
+    <div class="col-lg-12">
+          <div class="col-xs-12 col-sm-12">
+            <div class="page-header"><h3> &nbsp  Salary Adjustment Application Form</h3></div>
+          <br/>
+               <div class="bs-component" ng-show="showDetails != true"  >
+                    <div align="left" >
+                         <form class="form-inline" >
+                              <div class="form-group">
+                                   <div class="inner-addon right-addon">
+                                        <i class="glyphicon glyphicon-search"></i>
+                                        <input type="text" ng-model="search.$" class="form-control input-sm" placeholder="Search all columns"/>
+                                   </div>
+                              </div>
+                         </form>
+                    </div>
+
+                         <p><strong>Select Employee from the employee list below</strong></p>
+                         <table class="table table-striped table-hover" >
+                              <thead>
+                                   <tr>
+                                        <th>ID Number</th>
+                                        <th>Employee Name</th>
+                                        <th>Actions</th>
+                                   </tr>
+                              </thead>
+                              <tbody>
+                                   <tr dir-paginate="app in applications|orderBy:sortKey:reverse|filter:search.$|itemsPerPage:10">
+                                        <td>{{app.emp_code}}</td>
+                                        <td>{{app.emp_name}}</td>
+                                        <td><button class="btn btn-primary btn-xs" ng-click="addEmployee(app)"><i class="glyphicon glyphicon-plus"></i> Select</button> </td>
+                                   </tr>
+                                   <tr ng-if="(applications | filter:search.$).length <= 0">
+                  <td colspan="8">No result (0 found)</td>
+                  </tr>
+                              </tbody>
+                         </table>
+                    <div align="right"> 
+                    <dir-pagination-controls max-size="10" direction-links="true" boundary-links="true" >
+                    </dir-pagination-controls>
+                    </div>
+               </div>
+
+            <div ng-show="showDetails == true" class="container">
+                <h3>Employee Details</h3>
+              
+                <!-- ID No and Company -->
+                <div class="row mb-3">
+                  <div class="col-xs-12 col-sm-6 col-md-6">
+                    <label for="idNo">ID No.:</label>
+                    <input type="text" id="idNo" class="form-control input-sm" ng-model="empDetails.emp_code" readonly>
+                  </div>
+                  <div class="col-xs-12 col-sm-6 col-md-6">
+                    <label for="company">Company:</label>
+                    <input type="text" id="company" class="form-control input-sm" ng-model="empDetails.emp_company" readonly>
+                  </div>
+                </div>
+                <br>
+                <!-- First Name, Middle Name, Last Name -->
+                <div class="row mb-3" style="display: flex; align-items: center;">
+                    <div class="col-xs-12 col-sm-3 col-md-3">
+                        <label for="firstName">First Name:</label>
+                        <input type="text" id="firstName" class="form-control input-sm" ng-model="empDetails.emp_fname" readonly>
+                      </div>
+                      <div class="col-xs-12 col-sm-3 col-md-3">
+                        <label for="middleName">Middle Name:</label>
+                        <input type="text" id="middleName" class="form-control input-sm" ng-model="empDetails.emp_mid" readonly>
+                      </div>
+                      <div class="col-xs-12 col-sm-3 col-md-3">
+                        <label for="lastName">Last Name:</label>
+                        <input type="text" id="lastName" class="form-control input-sm" ng-model="empDetails.emp_lname" readonly>
+                      </div>
+                      <div class="col-xs-12 col-sm-3 col-md-3">
+                        <label for="lastName">Suffix:</label>
+                        <input type="text" id="lastName" class="form-control input-sm" ng-model="empDetails.emp_suffix" readonly>
+                      </div>
+                </div>
+              <br><br>
+
+              
+                <!-- Position, Rank, Job Level, Department, Division, and Branch -->
+                   <div class="row mb-3" style="display: flex; align-items: center;">
+                  <div class="col-xs-12 col-sm-6 col-md-6">
+                      <label for="positionFrom">Position Title (From):</label>
+                      <select class="form-control input-sm" 
+                              ng-model="empDetails.emp_position" 
+                              ng-change="changePosTitle(empDetails.emp_position,'from')"  
+                              id="positionFrom" disabled>
+                          <optgroup ng-repeat="(compIndex, comp) in position_list" label="{{comp.comp_prefix}}">
+                              <option ng-repeat="(posIndex, pos) in comp.positions" 
+                                      value="{{pos.id}}" 
+                                      ng-selected="pos.id == empDetails.emp_position">
+                                  {{ pos.Post_title }}
+                              </option>
+                          </optgroup>
+                      </select>
+                  </div>
+              
+                  <!-- Separator ⏵ -->
+                  <div class="col-xs-12 col-sm-1 col-md-1 text-center" style="font-size: 20px; padding-top: 25px;">
+                      ⏵
+                  </div>
+              
+                  <div class="col-xs-12 col-sm-6 col-md-6">
+                      <label for="positionTo">Position Title (To):</label>
+                      <select class="form-control input-sm" 
+                              ng-model="empDetails.emp_position_to" 
+                              ng-change="changePosTitle(empDetails.emp_position_to,'to')"  
+                              id="positionTo" disabled>
+                          <optgroup ng-repeat="(compIndex, comp) in position_list" label="{{comp.comp_prefix}}">
+                              <option ng-repeat="(posIndex, pos) in comp.positions" 
+                                      value="{{pos.id}}" 
+                                      ng-selected="pos.id == empDetails.emp_position_to">
+                                  {{ pos.Post_title }}
+                              </option>
+                          </optgroup>
+                      </select>
+                  </div>
+              </div>
+                
+
+              <div class="row mb-3" style="display: flex; align-items: center;">
+                  <div class="col-xs-12 col-sm-6 col-md-6">
+                    <label for="departmentFrom">Department (From):</label>
+                    <input type="text" id="departmentFrom" class="form-control input-sm" ng-model="empDetails.dept_des" readonly>
+                  </div>
+                     <!-- Separator ⏵ -->
+                  <div class="col-xs-12 col-sm-1 col-md-1 text-center" style="font-size: 20px; padding-top: 25px;">
+                      ⏵
+                  </div>
+                  <div class="col-xs-12 col-sm-6 col-md-6">
+                    <label for="departmentTo">Department (To):</label>
+                    <input type="text" id="departmentTo" class="form-control input-sm" ng-model="empDetails.dept_des_to" readonly>
+                    </div>
+                </div>
+              
+              <div class="row mb-3" style="display: flex; align-items: center;">
+                  <div class="col-xs-12 col-sm-6 col-md-6">
+                    <label for="divisionFrom">Division (From):</label>
+                    <input type="text" id="divisionFrom" class="form-control input-sm" ng-model="empDetails.div_des" readonly>
+                  </div>
+                  <div class="col-xs-12 col-sm-1 col-md-1 text-center" style="font-size: 20px; padding-top: 25px;">
+                    ⏵
+                  </div>
+                  <div class="col-xs-12 col-sm-6 col-md-6">
+                    <label for="divisionTo">Division (To):</label>
+                    <input type="text" id="divisionTo" class="form-control input-sm" ng-model="empDetails.div_des_to" readonly>
+                  </div>
+              </div>
+
+              <div class="row mb-3" style="display: flex; align-items: center;">
+                <div class="col-xs-12 col-sm-6 col-md-6">
+                    <label for="sectionFrom">Section (From):</label>
+                    <input type="text" id="sectionFrom" class="form-control input-sm" ng-model="empDetails.sect_des" readonly>
+                </div>
+                <div class="col-xs-12 col-sm-1 col-md-1 text-center" style="font-size: 20px; padding-top: 25px;">
+                    ⏵
+                </div>
+                  <div class="col-xs-12 col-sm-6 col-md-6">
+                    <label for="sectionto">Section (To):</label>
+                    <input type="text" id="sectionto" class="form-control input-sm" ng-model="empDetails.sect_des_to" readonly>
+                  </div>
+              </div>
+              
+              
+              <div class="row mb-3" style="display: flex; align-items: center;">
+                  <div class="col-xs-12 col-sm-6 col-md-6">
+                    <label for="jobLevelFrom">Job Level (From):</label>
+                    <select class="form-control input-sm" ng-model="empDetails.position_lvl" id="position_lvl" ng-change="changePosLvl(empDetails.position_lvl,'from')" disabled>
+                      <option ng-repeat="comp in position_level" 
+                              value="{{comp.level_code}}" 
+                              ng-selected="comp.level_code == empDetails.position_lvl">
+                        {{comp.level_code}} {{comp.level_des}}
+                      </option>
+                    </select>
+                  </div>
+                  <div class="col-xs-12 col-sm-1 col-md-1 text-center" style="font-size: 20px; padding-top: 25px;">
+                    ⏵
+                  </div>
+                  <div class="col-xs-12 col-sm-6 col-md-6">
+                    <label for="jobLevelTo">Job Level (To):</label>
+                    <select class="form-control input-sm" ng-change="changePosLvl(empDetails.position_lvl_to,'to')"ng-model="empDetails.position_lvl_to" id="position_lvl_to"  disabled>
+                      <option ng-repeat="comp in position_level" 
+                              value="{{comp.level_code}}" 
+                              ng-selected="comp.level_code == empDetails.position_lvl_to">
+                        {{comp.level_code}} {{comp.level_des}}
+                      </option>
+                    </select>
+                  </div>
+              </div>
+
+                
+            <div class="row mb-3" style="display: flex; align-items: center;">
+                  <div class="col-xs-12 col-sm-6 col-md-6">
+                    <label for="rankFrom">Rank (From):</label>
+                    <input type="text" id="rankTo" class="form-control input-sm" ng-model="empDetails.rank" readonly>
+                  </div>
+                  <div class="col-xs-12 col-sm-1 col-md-1 text-center" style="font-size: 20px; padding-top: 25px;">
+                    ⏵
+                  </div>
+                  <div class="col-xs-12 col-sm-6 col-md-6">
+                    <label for="rankTo">Rank (To):</label>
+                    <input type="text" id="rankTo" class="form-control input-sm" ng-model="empDetails.rank_to" readonly>
+                  </div>
+            </div>
+              
+                
+              
+            <div class="row mb-3" style="display: flex; align-items: center;">
+                  <div class="col-xs-12 col-sm-6 col-md-6">
+                    <label for="branchFrom">Location (From):</label>
+                    <select class="form-control input-sm" ng-model="empDetails.branch_name" disabled >
+                        <option ng-repeat="branch in branch_list" value="{{branch.branch_code}}" ng-selected="branch.branch_code == empDetails.branch_name">
+                            {{branch.branch_code}} - {{branch.branch_name}}
+                        </option>
+                    </select>
+                  </div>
+                  <div class="col-xs-12 col-sm-1 col-md-1 text-center" style="font-size: 20px; padding-top: 25px;">
+                    ⏵
+                  </div>
+                  <div class="col-xs-12 col-sm-6 col-md-6">
+                    <label for="branchFrom">Location (to):</label>
+                    <select class="form-control input-sm" ng-model="empDetails.branch_name_to" disabled >
+                        <option ng-repeat="branch in branch_list" value="{{branch.branch_code}}" ng-selected="branch.branch_code == empDetails.branch_name_to">
+                            {{branch.branch_code}} - {{branch.branch_name}}
+                        </option>
+                    </select>
+                  </div>
+            </div>
+              
+            <div class="row mb-3" style="display: flex; align-items: center;">
+                  <div class="col-xs-12 col-sm-6 col-md-6">
+                    <label for="assignedProjectFrom">Assigned to Project (From):</label>
+                    <select class="form-control input-sm" ng-model = "empDetails.proj_assigned" disabled >
+                      <option value="YES">YES</option>
+                      <option value="NO">NO</option>
+                    </select>
+                  </div>
+                  <div class="col-xs-12 col-sm-1 col-md-1 text-center" style="font-size: 20px; padding-top: 25px;">
+                    ⏵
+                  </div>
+                  <div class="col-xs-12 col-sm-6 col-md-6">
+                    <label for="assignedProjectTo">Assigned to Project (To):</label>
+                    <select class="form-control input-sm" ng-model = "empDetails.proj_assigned_to" disabled >
+                      <option value="YES">YES</option>
+                      <option value="NO">NO</option>>
+                    </select>
+                  </div>
+            </div>
+            <div class="row mb-3" style="display: flex; align-items: center;">
+              <div class="col-xs-12 col-sm-6 col-md-6">
+                <label for="projectNameFrom">Project Name (From):</label>
+                <input type="text" id="projectNameFrom" class="form-control input-sm" ng-model="empDetails.proj_name" readonly>
+              </div>
+              <div class="col-xs-12 col-sm-1 col-md-1 text-center" style="font-size: 20px; padding-top: 25px;">
+                ⏵
+              </div>
+              <div class="col-xs-12 col-sm-6 col-md-6">
+                <label for="projectNameTo">Project Name (To):</label>
+                <input type="text" id="projectNameTo" class="form-control input-sm" ng-model="empDetails.proj_name_to" readonly>
+              </div>
+        </div>
+          
+        <div class="row mb-3" style="display: flex; align-items: center;">
+              <div class="col-xs-12 col-sm-6 col-md-6">
+                <label for="employmentStatusFrom">Employment Status (From):</label>
+                <input type="text" id="employmentStatusFrom" class="form-control input-sm" ng-model="empDetails.emp_status" readonly>
+              </div>
+              <div class="col-xs-12 col-sm-1 col-md-1 text-center" style="font-size: 20px; padding-top: 25px;">
+                ⏵
+              </div>
+              <div class="col-xs-12 col-sm-6 col-md-6">
+                <label for="employmentStatusTo">Employment Status (To):</label>
+                <input type="text" id="employmentStatusTo" class="form-control input-sm" ng-model="empDetails.emp_status_to" readonly>
+              </div>
+          </div>
+              
+            <div class="row mb-3" style="display: flex; align-items: center;">
+                  <div class="col-xs-12 col-sm-6 col-md-6">
+                    <label for="underProbationFrom">Under Probation (From):</label>
+                    <select class="form-control input-sm" ng-model = "empDetails.emp_probi" disabled >
+                      <option value="YES">YES</option>
+                      <option value="NO">NO</option>
+                    </select>
+                  </div>
+                  <div class="col-xs-12 col-sm-1 col-md-1 text-center" style="font-size: 20px; padding-top: 25px;">
+                    ⏵
+                  </div>
+                <div class="col-xs-12 col-sm-6 col-md-6">
+                    <label for="underProbationTo">Under Probation (To):</label>
+                    <select class="form-control input-sm" ng-model = "empDetails.emp_probi_to" disabled >
+                      <option value="YES">YES</option>
+                      <option value="NO">NO</option>
+                    </select>
+                  </div>
+            </div>
+              
+          
+            <!-- <div class="row mb-3" style="display: flex; align-items: center;">
+                <div class="col-xs-12 col-sm-6 col-md-6">
+                    <label for="costCenterFrom">Cost Center (From):</label>
+                    <input type="text" id="costCenter" class="form-control input-sm" ng-model="empDetails.cost_center_from">
+                </div>
+                <div class="col-xs-12 col-sm-1 col-md-1 text-center" style="font-size: 20px; padding-top: 25px;">
+                  ⏵
+                </div>
+                <div class="col-xs-12 col-sm-6 col-md-6">
+                    <label for="costCenterTo">Cost Center (To):</label>
+                    <input type="text" id="costCenter" class="form-control input-sm" ng-model="empDetails.cost_center_to">
+                </div>
+            </div> -->
+
+              <!-- Add more fields following the same structure -->
+              <div class="row mb-3" style="display: flex; align-items: center;">
+                <div class="col-xs-12 col-sm-6 col-md-6">
+                  <label for="salaryFrom">Salary (From):</label>
+                  <input type="text" id="salaryFrom" class="form-control input-sm" ng-if="empDetails.position_lvl < 7" ng-model="empDetails.salary_from | number:2 " readonly >
+
+                  <input type="text" id="salaryFrom" class="form-control input-sm" ng-if="empDetails.position_lvl > 6"  value = "CONFIDENTIAL" readonly >
+                </div>
+                    <div class="col-xs-12 col-sm-1 col-md-1 text-center" style="font-size: 20px; padding-top: 25px;">
+                      ⏵
+                    </div>
+                    <div class="col-xs-12 col-sm-6 col-md-6">
+                      <label for="salaryTo">Salary (To):</label>
+                      <input type="number" id="salaryTo" class="form-control input-sm" ng-model="empDetails.salary_to">
+                    </div>
+              </div>
+              <div class="row mb-3" style="display: flex; align-items: center;">
+                    <div class="col-xs-12 col-sm-6 col-md-6">
+                      <label for="dateHired">Date Hired:</label>
+                      <input type="date" id="dateHired" class="form-control input-sm" ng-model="empDetails.emp_hdate" readonly>
+                    </div>
+                    <div class="col-xs-12 col-sm-1 col-md-1 text-center" style="font-size: 20px; padding-top: 25px;">
+                      
+                    </div>
+                    <div class="col-xs-12 col-sm-6 col-md-6">
+                      <label for="dateOfEffectivity">Date of Effectivity:</label>
+                      <input type="date" id="dateOfEffectivity" class="form-control input-sm" ng-model="empDetails.effectivity_date">
+                    </div>
+                </div>
+
+             
+                  
+              <!-- <div class="row mb-3" style="display: flex; align-items: center;">
+                    <div class="col-xs-12 col-sm-6 col-md-6">
+                      <label for="pmesRating">PMES Rating:</label>
+                      <select class="form-control input-sm" ng-model="empDetails.pmes" id="position_lvl" >
+                        <option value="">Select PMES rating</option>
+                        <option ng-repeat="pmesList in pmes"  value="{{pmesList.remarks}}">
+                            {{pmesList.remarks}}
+                        </option>
+                      </select>
+                    </div>
+                    <div class="col-xs-12 col-sm-1 col-md-1 text-center" style="font-size: 20px; padding-top: 25px;">
+                      
+                    </div>
+                    <div class="col-xs-12 col-sm-6 col-md-6">
+                      
+                  </div>
+              </div> -->
+                  
+                  <br>
+                  <br>
+                  
+                  <div align="right">
+                    <button type="button" class="btn btn-primary" ng-click="submitForm()">Submit</button>
+                    <button type="button" class="btn btn-dark" ng-click="closeDetails()">Cancel</button>
+                  </div>
+                  
+
+              <br>
+              <br>
+            </div>
+              
+          </div>
+     </div>
+</div>
+
+

@@ -1,0 +1,80 @@
+<div class="row">
+    <div class="col-sm-12">
+    	<br/>
+    	<div class="col-sm-12">
+    		<h3><strong>Administration</strong></h3>
+    		<div class="col-sm-3" ng-if="(authentication.isAdmin || authentication.isHr)">
+				<div class="box box-color box-bordered">
+					<div align="center" style="width: 230px;height:130px;background-color: #2875C7;padding: 25px;margin: 25px;cursor:pointer;" onmouseover="this.style.background = '#1967BE';" onmouseout="this.style.background = '#2875C7';" ui-sref="table-organization">
+						<i class="fa fa-sitemap fa-4x" style="color:white;"></i>
+						<h5><font color="white" size="3.5">Organizational Structure</font></h5>
+					</div>
+				</div>
+			</div>
+    		<div class="col-sm-3" ng-if="(authentication.isAdmin || authentication.isHr)">
+				<div class="box box-color box-bordered">
+					<div align="center" style="width: 230px;height:130px;background-color: #2875C7;padding: 25px;margin: 25px;cursor:pointer;" onmouseover="this.style.background = '#1967BE';" onmouseout="this.style.background = '#2875C7';" ui-sref="users">
+						<i class="fa fa-user fa-4x" style="color:white;"></i>
+						<h5><font color="white">User Management</font></h5>
+					</div>
+				</div>
+			</div>
+			<div class="col-sm-3" ng-if="(authentication.isAdmin || authentication.isHr)">
+				<div class="box box-color box-bordered">
+					<div align="center" style="width: 230px;height:130px;background-color: #2875C7;padding: 25px;margin: 25px;cursor:pointer;" onmouseover="this.style.background = '#1967BE';" onmouseout="this.style.background = '#2875C7';" ui-sref="applicant-list">
+						<i class="fa fa-users fa-4x" style="color:white;"></i>
+						<h5><font color="white">Applicant Management</font></h5>
+					</div>
+				</div>
+			</div>
+			<div class="col-sm-3" ng-if="(authentication.isAdmin || authentication.isHr)">
+				<div class="box box-color box-bordered">
+					<div align="center" style="width: 230px;height:130px;background-color: #2875C7;padding: 25px;margin: 25px;cursor:pointer;" onmouseover="this.style.background = '#1967BE';" onmouseout="this.style.background = '#2875C7';" ui-sref="announcement">
+						<i class="fa fa-bullhorn fa-4x" style="color:white;"></i>
+						<h5><font color="white">Announcements</font></h5>
+					</div>
+				</div>
+			</div>
+			<div class="col-sm-3" ng-if="authentication.isAdmin">
+				<div class="box box-color box-bordered">
+					<div align="center" style="width: 230px;height:130px;background-color: #2875C7;padding: 25px;margin: 25px;cursor:pointer;" onmouseover="this.style.background = '#1967BE';" onmouseout="this.style.background = '#2875C7';" ui-sref="app-unblock">
+						<i class="fa fa-unlock fa-4x" style="color:white;"></i>
+						<h4><font color="white">App Unblocker</font></h4>
+					</div>
+				</div>
+			</div>
+			<div class="col-sm-3" ng-if="(authentication.isAdmin || authentication.isHr)">
+				<div class="box box-color box-bordered">
+					<div align="center" style="width: 230px;height:130px;background-color: #2875C7;padding: 25px;margin: 25px;cursor:pointer;" onmouseover="this.style.background = '#1967BE';" onmouseout="this.style.background = '#2875C7';" ui-sref="pmes-admin">
+						<i class="fa fa-paper-plane fa-4x" style="color:white;"></i>
+						<h4><font color="white">PMES Trigger</font></h4>
+					</div>
+				</div>
+			</div>
+			<div class="col-sm-3" ng-if="authentication.isAdmin || authentication.isPayroll">
+				<div class="box box-color box-bordered">
+					<div align="center" style="width: 230px;height:130px;background-color: #2875C7;padding: 25px;margin: 25px;cursor:pointer;" onmouseover="this.style.background = '#1967BE';" onmouseout="this.style.background = '#2875C7';" ui-sref="manual-entries.dtr">
+						<i class="fa fa-upload fa-4x" style="color:white;"></i>
+						<h4><font color="white">Manual Entries</font></h4>
+					</div>
+				</div>
+			</div>
+			<div class="col-sm-3" ng-if="authentication.isAdmin">
+				<div class="box box-color box-bordered">
+					<div align="center" style="width: 230px;height:130px;background-color: #2875C7;padding: 25px;margin: 25px;cursor:pointer;" onmouseover="this.style.background = '#1967BE';" onmouseout="this.style.background = '#2875C7';" ui-sref="cancellation">
+						<i class="fa fa-cog fa-4x" style="color:white;"></i>
+						<h4><font color="white">Cancellations</font></h4>
+					</div>
+				</div>
+			</div>
+			<div class="col-sm-3" ng-if="authentication.isAdmin || authentication.isHr ">
+				<div class="box box-color box-bordered">
+					<div align="center" style="width: 230px;height:130px;background-color: #2875C7;padding: 25px;margin: 25px;cursor:pointer;" onmouseover="this.style.background = '#1967BE';" onmouseout="this.style.background = '#2875C7';" ui-sref="calendar-management">
+						<i class="fa fa-calendar fa-4x" style="color:white;"></i>
+						<h5><font color="white">Holidays Management</font></h5>
+					</div>
+				</div>
+			</div>
+    	</div>
+    </div>
+</div>

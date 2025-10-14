@@ -1,0 +1,286 @@
+<!-- <div>
+
+	INTERVIEW IMPRESSIONS
+	<table width='100%' border='1'>
+		<tr><td width='17%'><strong>GENERAL APPEARANCE</strong></td><td width='17%'>Create an excelelent appearance; very likeable, neat and properly attired</td><td width='17%'></td><td width='17%'></td><td width='17%'></td><td width='17%'></td></tr>
+	</table>
+</div>	 -->
+<style type="text/css">
+	@media print {
+		body * {
+			visibility: hidden;
+		}
+		#section-to-print, #section-to-print * {
+			visibility: visible;
+		}
+		#section-to-print {
+			position: absolute;
+			left: 0;
+			top: 0;
+		}
+		#noprint
+		{
+			display: none !important;
+		}
+
+		  table, tr, td {
+		  	font-size: 10px;
+		  	table-layout: fixed;
+		  	border-collapse: collapse;
+		  	border: 1px solid black;
+
+		  }
+		  textarea, input[type="text"], h4, h2, strong, i, div{
+		  	width: 100%;
+		  	font-size: 10px;
+		  }
+		  h3{
+		  	width: 100%;
+		  	font-size: 12px;
+		  	text-decoration: underline;
+
+		  }
+		  input[type="number"], input[type="date"]{
+		  	width: 110px;
+		  	font-size: 10px;
+		  }
+		}
+	@media screen{
+		#noprint1
+		{
+			display: none !important;
+		}
+	}
+	textarea{
+		resize: none;
+	}
+</style>
+<div class="row" id = "section-to-print">
+	<div class="col-md-12">
+		<div class="panel-body">
+			
+		<!-- <div width="100%">
+			<div width="10%"><img src="contents\images\companies\aspac.png" width="5%"/></div>
+			<div>
+			<h3>INTERVIEW FEEDBACK FORM</h3>
+			</div>
+		</div> -->
+		<div class="col-xs-2 col-sm-2 col-md-2">
+			<img src="contents\images\companies\aspac.png" />
+		</div>
+		<div class="col-xs-10 col-sm-10 col-md-10" align="center">
+			<h3>INTERVIEW FEEDBACK FORM</h3>
+		</div>
+		<div class="col-xs-12 col-sm-12 col-md-12"><h4>
+			Name of Applicant &nbsp &nbsp: <u>{{ applicantName }}</u><br/><br/>
+			Position Applied for : <u>{{ positionDescription }}</u></h4>
+			<br/>
+			<h4><strong>INTERVIEW IMPRESSIONS <br/></strong></h4>
+			<table width='100%' class='table'>
+				<tr>
+					<td width='17%'><strong>GENERAL APPEARANCE</strong></td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i1[0].color}}" ng-click="selected(0, 1, 'a1')">Create an excelelent appearance; very likeable, neat and properly attired</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i1[1].color}}" ng-click="selected(1, 1, 'a2')">Neat, well-groomed; and careful in dress</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i1[2].color}}" ng-click="selected(2, 1, 'a3')">Good appearance; generally tidy</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i1[3].color}}" ng-click="selected(3, 1, 'a4')">Careless in dress</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i1[4].color}}" ng-click="selected(4, 1, 'a5')">Untidy, sloppy, makes poor impression; unkempt; slovenly</td>
+				</tr>
+
+				<tr>
+					<td width='17%'><strong>POISE/SELF CONFIDENCE</strong></td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i2[0].color}}" ng-click="selected(0, 2, 'b1')">Entirely at ease and self-possessed</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i2[1].color}}" ng-click="selected(1, 2, 'b2')">Very relaxed, well composed</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i2[2].color}}" ng-click="selected(2, 2, 'b3')">Shows adequate poise for the interview</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i2[3].color}}" ng-click="selected(3, 2, 'b4')">Ill at ease</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i2[4].color}}" ng-click="selected(4, 2, 'b5')">Very nervous</td>
+				</tr>
+				<tr>
+					<td width='17%'><strong>SELF EXPRESSION</strong></td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i3[0].color}}" ng-click="selected(0, 3, 'c1')">Forceful, precise, very logical, clear and effective</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i3[1].color}}" ng-click="selected(1, 3, 'c2')">Convincing, can express himself, easy to understand</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i3[2].color}}" ng-click="selected(2, 3, 'c3')">Average expression, talks fairly well but not with fluency</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i3[3].color}}" ng-click="selected(3, 3, 'c4')">Monotonous, difficult to understand</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i3[4].color}}" ng-click="selected(4, 3, 'c5')">Indistinct, finds difficult expressing himself, confused, gropes for words</td>
+				</tr>
+				<tr>
+					<td width='17%'><strong>PHYSICAL CONDITION</strong></td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i4[0].color}}" ng-click="selected(0, 4, 'd1')">Full of pep and energy, active, in excellent condition</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i4[1].color}}" ng-click="selected(1, 4, 'd2')">Very health looking, energetic</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i4[2].color}}" ng-click="selected(2, 4, 'd3')">Generally in good shape; average amount of activity</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i4[3].color}}" ng-click="selected(3, 4, 'd4')">With obvoius physical defects</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i4[4].color}}" ng-click="selected(4, 4, 'd5')">Very sickly</td>
+				</tr>
+				<tr>
+					<td width='17%'><strong>MENTAL ALERTNESS</strong></td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i5[0].color}}" ng-click="selected(0, 5, 'e1')">Unusually keen, perceptive, imaginative</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i5[1].color}}" ng-click="selected(1, 5, 'e2')">Attentive, Very alert, spontaneous, asks intelligent questions</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i5[2].color}}" ng-click="selected(2, 5, 'e3')">Good listener, responds well; normally alert</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i5[3].color}}" ng-click="selected(3, 5, 'e4')">Responds only to questions asked, evasive</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i5[4].color}}" ng-click="selected(4, 5, 'e5')">Withdrawn, dull, slow</td>
+				</tr>
+				<tr>
+					<td width='17%'><strong>MATURITY OF JUDGEMENT</strong></td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i6[0].color}}" ng-click="selected(0, 6, 'f1')">Analytical, resourceful, shows vision yet practical</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i6[1].color}}" ng-click="selected(1, 6, 'f2')">Rational, sound</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i6[2].color}}" ng-click="selected(2, 6, 'f3')">Acts/Responds judiciously under ordinary circumstance</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i6[3].color}}" ng-click="selected(3, 6, 'f4')">Analysis in generally wanting</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i6[4].color}}" ng-click="selected(4, 6, 'f5')">Fails to analyze, narrow viewpoint, sees only the surface of things</td>
+				</tr>
+				<tr>
+					<td width='17%'><strong>PERSONALITY/ GENERAL ATTITUDE</strong></td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i7[0].color}}" ng-click="selected(0, 7, 'g1')">Aggressive, enthusiastic, warm and exceptionally well-possessed</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i7[1].color}}" ng-click="selected(1, 7, 'g2')">Very confident, self-assured</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i7[2].color}}" ng-click="selected(2, 7, 'g3')">Interested, well-balanced</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i7[3].color}}" ng-click="selected(3, 7, 'g4')">Irritating, indifferent</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i7[4].color}}" ng-click="selected(4, 7, 'g5')">Timid</td>
+				</tr>
+				<tr>
+					<td width='17%'><strong>EDUCATIONAL BACKGROUND</strong></td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i8[0].color}}" ng-click="selected(0, 8, 'h1')">Extensive education, directly related to the job; with license or postgraduate studies</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i8[1].color}}" ng-click="selected(1, 8, 'h2')">Well-educated; related to job</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i8[2].color}}" ng-click="selected(2, 8, 'h3')">Appropriate training/educational background</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i8[3].color}}" ng-click="selected(3, 8, 'h4')">Fair education</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i8[4].color}}" ng-click="selected(4, 8, 'h5')">Lacks necessary training</td>
+				</tr>
+				<tr>
+					<td width='17%'><strong>ABILITY TO GET ALONG WITH OTHERS</strong></td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i9[0].color}}" ng-click="selected(0, 9, 'i1')">Able to win others easily; admirable</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i9[1].color}}" ng-click="selected(1, 9, 'i2')">Can get along well with others</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i9[2].color}}" ng-click="selected(2, 9, 'i3')">Generally likeable</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i9[3].color}}" ng-click="selected(3, 9, 'i4')">Somewhat reserved or shy</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i9[4].color}}" ng-click="selected(4, 9, 'i5')">Antagonistic, does not attract others</td>
+				</tr>
+				<tr>
+					<td width='17%'><strong>EXPERIENCE</strong></td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i10[0].color}}" ng-click="selected(0, 10, 'j1')">Unusually well-qualified, and successful</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i10[1].color}}" ng-click="selected(1, 10, 'j2')">Good experience, familiar with the job</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i10[2].color}}" ng-click="selected(2, 10, 'j3')">Adequate background and experience for the job</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i10[3].color}}" ng-click="selected(3, 10, 'j4')">Limited evidence of past successes</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i10[4].color}}" ng-click="selected(4, 10, 'j5')">Job hoper, unreliable, unsteady</td>
+				</tr>
+				<tr>
+					<td width='17%'><strong>JOB STABILITY</strong></td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i11[0].color}}" ng-click="selected(0, 11, 'k1')">Outstanding past record, unusal potential for growth</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i11[1].color}}" ng-click="selected(1, 11, 'k2n')">Sticks with the job, shows good record of growth and promotion</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i11[2].color}}" ng-click="selected(2, 11, 'k3')">Generally stable</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i11[3].color}}" ng-click="selected(3, 11, 'k4')">Little evidence of pass successes</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i11[4].color}}" ng-click="selected(4, 11, 'k5')">Job hoper, unreliable, unsteady</td>
+				</tr>
+				<tr>
+					<td width='17%'><strong>MOTIVATION</strong></td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i12[0].color}}" ng-click="selected(0, 12, 'l1')">Extremely moved to make a difference in own life and others</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i12[1].color}}" ng-click="selected(1, 12, 'l2')">Very enthusiastic to contribute to company objectives</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i12[2].color}}" ng-click="selected(2, 12, 'l3')">Willing to work to get ahead</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i12[3].color}}" ng-click="selected(3, 12, 'l4')">Wants the job but not thinking beyond it</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i12[4].color}}" ng-click="selected(4, 12, 'l5')">Just want a job, any job</td>
+				</tr>
+				<tr>
+					<td width='17%'><strong>DRIVER'S LICENSE</strong></td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i13[0].color}}" ng-click="selected(0, 13, 'm1')">Over 10 years of Driving Experience</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i13[1].color}}" ng-click="selected(1, 13, 'm2')">With 5-10 years of Driving Experience</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i13[2].color}}" ng-click="selected(2, 13, 'm3')">With 2-4 years of Driving Experience</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i13[3].color}}" ng-click="selected(3, 13, 'm4')">With 1 year of Driving Experience</td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i13[4].color}}" ng-click="selected(4, 13, 'm5')">Less than a year of Driving Experience</td>
+				</tr>
+				<tr>
+					<td width='17%'><strong>VEHICULAR ACCIDENT</strong></td>
+					<td width='17%'>With vehicular accident incurred on: <input type='date' ng-model='vAccDate' class='form-control input-sm' id='noprint' date-format/><u><a id = "noprint1">{{ vAccDate }}</a></u></td>
+					<td colspan='3'>Brief Description: <textarea class='form-control input-sm' ng-model ='vDes' rows='2'></textarea></td>
+					<td width='17%' style="cursor: pointer; background-color:#{{i14[0].color}}" ng-click="selected(0, 14, 'l1')">No Vehicular accident incurred</td>
+				</tr>
+				<tr>
+					<td width='17%'><strong>LICENSE</strong></td>
+					<td>Professional License: <input type='number' ng-model='profLicense' class='form-control input-sm'></td>
+					<td>Non-Professional License: <input type='number' ng-model='nonProfLicense' class='form-control input-sm'></td>
+					<td>Student License: <input type='text' ng-model='studentLicense' class='form-control input-sm'></td>
+					<td colspan='2'>Remarks: <input type='text' ng-model='remarksLicense' class='form-control input-sm'></td>
+				</tr>
+			</table>
+			<br/>
+			<strong>REMARKS OF INTERVIEWER:</strong>
+			<textarea class='form-control input-sm' rows='3' ng-model='remarksInterview'></textarea>
+			
+			
+			<!-- <table width='100%'>
+				<tr align='center'>
+					<td>
+						<div class="radio">
+				          <label>
+				            <input type="radio" ng-model="reco" value="R">
+				            Recommended
+				          </label>
+			        	</div>
+					</td>
+					<td>
+						<div class="radio">
+				          <label>
+				            <input type="radio" ng-model="reco" value="RR">
+				            Recommended with Reservation
+				          </label>
+			        	</div>
+					</td>
+					<td>
+						<div class="radio">
+				          <label>
+				            <input type="radio" ng-model="reco" value="NR">
+				            Not Recommended
+				          </label>
+			        	</div>
+					</td>
+				</tr>
+			</table> -->
+			<div><br/>
+				<strong>RECOMMENDATION:</strong><br/>
+				<label>
+					<input type="radio" ng-model="reco" value="R">
+					Recommended
+				</label>&nbsp &nbsp &nbsp 
+				<label>
+					<input type="radio" ng-model="reco" value="RR">
+					Recommended with Reservation
+				</label>&nbsp &nbsp &nbsp 
+				<label>
+					<input type="radio" ng-model="reco" value="NR">
+					Not Recommended
+				</label>
+			</div>
+			<div ng-if="reco != 'NR'">
+				<br/>
+				<div class="col-xs-12 col-sm-12 col-md-12">
+					<strong><i>If recommended (to be filled by Interviewer):</i></strong>
+					<br/>
+					<div class="col-xs-12 col-sm-12 col-md-3"><br/>
+						Preferred Start Date: <input type="date" class="form-control input-sm" ng-model="startDate" id = "noprint" date-format/>
+						<a id = "noprint1">{{ startDate }}</a>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-3"><br/>
+						Starting Salary Rate:
+						<input type="number" class="form-control input-sm" ng-model="salary" id = "noprint"/>
+						<a id = "noprint1">&#x20B1; {{ salary }}</a>
+					</div>
+				</div>
+			
+			
+			
+			</div>
+			
+			<!-- <input type='radio' /> Recommended 
+			<input type='radio' /> Recommended with Reservation
+			<input type='radio' /> Not Recommended -->
+
+		</div>
+
+
+		</div>
+	</div>
+</div>  
+<div align='right' ng-if="reco != 'NR'">
+	<br/><br/>
+	<input type='button' value='Done >>' class='btn btn-primary' ng-click='submitInterview(startDate, salary)'/>
+</div>
+<div ng-if="reco == 'NR'">
+	<div align='right'>
+	<br/><br/>
+	<input type='button' value='Done >>' class='btn btn-primary' ng-click='submitInterview("", "00.00")'/>
+</div>
+</div>

@@ -1,0 +1,99 @@
+<div class="row">
+    <div class="col-lg-12">
+            <div class="panel-body">
+                    <div class="col-xs-12 col-sm-12">
+                    	<div class="page-header"><h3> &nbsp  Over Time Reports</h3></div>
+                    	<div class="bs-component">
+                    		<div align="right">
+							<form class="form-inline">
+								<div class="form-group">
+									From <input type="date" date-format class="form-control input-sm" ng-model="from" style="width:135px"/> To <input type="date" date-format class="form-control input-sm" ng-model="to" style="width:135px"/>
+								</div>
+								<select class="form-control input-sm" ng-model="search.statusType" ng-change="retrieve(from, to, search.statusType, section, division, department, company)" ng-options="c.statusType as c.value for c in search" style="width:135px"></select>
+								<select class="form-control input-sm" ng-model="company" ng-change="filt(company)" ng-options="c.id as c.comp_name for c in companies" style="width:135px"></select>
+								<select class="form-control input-sm" ng-model="department" ng-change="filt2(department)" ng-options="c.id as c.d_name for c in departments" style="width:135px"></select>
+								<select class="form-control input-sm" ng-model="division" ng-change="filt3(division)" ng-options="c.id as c.d_name for c in divisions" style="width:135px"></select>
+								<select class="form-control input-sm" ng-model="section" ng-options="c.id as c.d_name for c in sections" style="width:135px"></select>
+								<button class="btn btn-primary btn-sm" ng-click="retrieve(from, to, search.statusType, section, division, department, company)">Retrieve</button>
+							</form>
+							</div>
+							<table class="table">
+								<thead>
+									<th>Date Applied</th>
+									<th>ID Number</th>
+									<th>Name</th>
+									<th>Date From</th>
+									<th>Time</th>
+									<th>Date To</th>
+									<th>Time</th>
+									<th ng-if="search.statusType == 'S'">Actual Out</th>
+									<th ng-if="search.statusType == 'S'">Hours</th>
+									<th>Status</th>
+									<th ng-if="search.statusType == 'S'">Date Submitted</th>
+									<th ng-if="search.statusType == 'S'">Payroll Check</th>
+								</thead>
+								<tr ng-repeat = "ot in (filteredItems = (otSummary|filter:search.$))">
+									
+									<td>{{ ot.ot_crt_date }}</td>
+									<td>{{ ot.ot_emp_code }}</td>
+									<td>{{ ot.ot_emp_name }}</td>
+									<td>{{ ot.ot_fdate }}</td>
+									<td>{{ ot.ot_ftime }}</td>
+									<td>{{ ot.ot_tdate }}</td>
+									<td>{{ ot.ot_ttime }}</td>
+									<td ng-if="search.statusType == 'S'">{{ ot.ot_attime }}</td>
+									<td ng-if="search.statusType == 'S'">{{ ot.ot_hours }} </td>
+									<td ng-if ="ot.ot_status == 'X'" class="text-success">Approved</td>
+									<td ng-if ="ot.ot_status == 'D'" class="text-danger">Disapproved</td>
+									<td ng-if ="ot.ot_status == 'FA'" class="text-primary">For-Approval</td>
+									<td ng-if ="ot.ot_status == 'S'" class="text-success">Submitted</td>
+									<td ng-if="search.statusType == 'S'">{{ ot.ot_submitted_date_time }}</td>
+									<td ng-if="search.statusType == 'S'" align="center">
+										<p ng-if="ot.ot_payroll.inPayroll == 1">
+											<i class="glyphicon glyphicon-ok" style="color: green;"></i>
+										</p>
+										<p ng-if="ot.ot_payroll.inPayroll > 1">
+											<i class="glyphicon glyphicon-ok" style="color: green;"></i>
+											<i class="glyphicon glyphicon-ok" style="color: green;"></i>
+										</p>
+										<p ng-if="ot.ot_payroll.inPayroll == 0">
+
+											<i class="glyphicon glyphicon-remove" style="color: red;" ng-click="sendOTPayroll(ot.ot_emp_code, ot.ot_hours, ot.ot_fdate, ot.ot_payroll.source, $index)"></i>
+										</p>
+									</td>
+								</tr ng-if="search.statusType == 'S'">
+								
+								<tr ng-if="(otSummary | filter:search.$).length > 0">
+									<td colspan="1">
+										{{ (otSummary | filter:search.$).length }} Result(s)
+									</td>
+									<td colspan="7" align="right">
+										<strong ng-if="search.statusType == 'S'">Total OT Hours:</strong>
+									</td>
+									<td><u ng-if="search.statusType == 'S'">{{ totalOTHours(filteredItems) | number:2 }}</u></td>
+									<td colspan="4"></td>
+
+								</tr>
+								<tr ng-if="(otSummary | filter:search.$).length <= 0 ">
+									<td colspan = "7">No result found</td>
+								</tr>
+								<tr ng-if="isHaveData > 0">
+									<td colspan = "2">
+										<div class="form-group">
+											<div class="inner-addon right-addon">
+												<i class="glyphicon glyphicon-search"></i>
+												<input type="text" ng-model="search.$" class="form-control input-sm" placeholder="Search"> <br/>
+												
+											</div>
+										</div>
+									</td>
+									<td colspan = "7"></td>
+								</tr>
+								
+							</table>
+							<button ng-if="isHaveData != 0" class="btn btn-primary" ng-click= "printOTReports(otSummary, search.statusType, filteredItems)">Print</button>
+						</div>
+					</div>
+            </div>
+        </div>
+</div>

@@ -1,0 +1,258 @@
+<div class="tab-pane fade active in">
+		<div class="col-md-12">
+			<div div class="col-xs-2 col-sm-2 col-md-2">
+	            Employee ID
+	            <input type="text" class="form-control input-sm" ng-model="emp.emp_code" readonly>
+	        </div>
+	        <div class="col-xs-4 col-sm-4 col-md-4">
+	            Name
+	            <input type="text" class="form-control input-sm" ng-model="emp.emp_name" readonly>
+	        </div>
+	        <div class="col-xs-2 col-sm-2 col-md-2">
+	            Nickname
+	            <input type="text" class="form-control input-sm" ng-model="personal.emp_nname" readonly>
+	        </div>
+	        <div class="col-xs-2 col-sm-2 col-md-2 ">
+	            Gender
+	            <input type="text" class="form-control input-sm" ng-model="personal.emp_gender" readonly>
+	        </div>
+	        <div class="col-xs-12 nopadding"></div>
+	        <div class="col-xs-2 col-sm-2 col-md-2">
+	            Personal E-mail
+	            <input type="text" class="form-control input-sm" ng-model="personal.emp_email" readonly>
+	        </div>
+	        <div class="col-xs-2 col-sm-2 col-md-2">
+	            Cellphone No.
+	            <input type="text" class="form-control input-sm" ng-model="personal.emp_cell" readonly>
+	        </div>
+	        <div class="col-xs-2 col-sm-2 col-md-2">
+	            Telephone No.
+	            <input type="text" class="form-control input-sm" ng-model="personal.emp_telno" readonly>
+	        </div>
+	        <div class="col-xs-2 col-sm-2 col-md-2">
+	            Age
+	            <input type="text" class="form-control input-sm" ng-model="personal.emp_age" readonly>
+	        </div>
+	        <div class="col-xs-2 col-sm-2 col-md-2">
+	            Blood Type
+	            <input type="text" class="form-control input-sm" ng-model="personal.emp_bloodtype" readonly>
+	        </div>
+	        <div class="col-xs-2 col-sm-2 col-md-2">
+	            Civil Status
+	            <input type="text" class="form-control input-sm" ng-model="personal.emp_marital_status" readonly>
+	        </div>
+	        <div class="col-xs-12 nopadding"></div>
+	        <div class="col-xs-2 col-sm-2 col-md-2">
+	            Birthday
+	            <input type="text" class="form-control input-sm" ng-model="personal.emp_bday" readonly>
+	        </div>
+	        <div class="col-xs-2 col-sm-2 col-md-2">
+	            Birth Place
+	            <input type="text" class="form-control input-sm" ng-model="personal.emp_dplace" readonly>
+	        </div>
+	        
+	        <div class="col-xs-2 col-sm-2 col-md-2">
+	            Religion
+	            <input type="text" class="form-control input-sm" ng-model="personal.emp_religion" readonly>
+	        </div>
+	        <div class="col-xs-2 col-sm-2 col-md-2">
+	            Nationality
+	            <input type="text" class="form-control input-sm" ng-model="personal.emp_nationality" readonly>
+	        </div>
+	        <div class="col-xs-2 col-sm-2 col-md-2">
+	            Height (cm)
+	            <input type="text" class="form-control input-sm" ng-model="personal.emp_height" readonly>
+	        </div>
+	        <div class="col-xs-2 col-sm-2 col-md-2">
+	            Weight (lbs)
+	            <input type="text" class="form-control input-sm" ng-model="personal.emp_weight" readonly>
+	        </div>
+
+	        <div class="col-xs-12 col-sm-12 col-md-12">
+                <br/>
+                <h5><strong>Permanent Address</strong></h5>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                House No/Block & Lot No
+                <input class="form-control input-sm"  style="text-transform: uppercase;"ng-model="personal.emp_perm_house_no" id="phouseno" oninput="this.value = this.value.toUpperCase()" disabled="disabled" readonly />
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                Building Name
+                <input class="form-control input-sm" style="text-transform: uppercase;" ng-model="personal.emp_perm_bldng_name" id="pbldngname" oninput="this.value = this.value.toUpperCase()" disabled="disabled" readonly />
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                Street
+                <input class="form-control input-sm" style="text-transform: uppercase;" ng-model="personal.emp_perm_street" id="pstreet" oninput="this.value = this.value.toUpperCase()" disabled="disabled" readonly />
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                Subdivision/ Village
+                <input class="form-control input-sm" style="text-transform: uppercase;" ng-model="personal.emp_perm_subd" id="psubd" oninput="this.value = this.value.toUpperCase()" disabled="disabled" readonly />
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                Barangay
+                <input class="form-control input-sm"  style="text-transform: uppercase;"ng-model="personal.emp_perm_brngy" id="pbrngy" oninput="this.value = this.value.toUpperCase()" disabled="disabled" readonly />
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                City
+                <input class="form-control input-sm" style="text-transform: uppercase;" ng-model="personal.emp_perm_city" id="pcity" oninput="this.value = this.value.toUpperCase()" disabled="disabled" readonly />
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                Province
+                <input class="form-control input-sm"  style="text-transform: uppercase;"ng-model="personal.emp_perm_prov" id="pprov" oninput="this.value = this.value.toUpperCase()" disabled="disabled" readonly />
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                Zipcode
+                <input class="form-control input-sm" style="text-transform: uppercase;" ng-model="personal.emp_perm_zip" id="pzipcode" oninput="this.value = this.value.toUpperCase()" disabled="disabled" readonly />
+            </div>
+
+	        <div class="col-xs-12 col-sm-12 col-md-12">
+                <br/>
+                <h5><strong><br/>City Address</strong></h5>
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                House No/Block & Lot No
+                <input class="form-control input-sm" style="text-transform: uppercase;" ng-model="personal.emp_city_house_no" id="chouseno" oninput="this.value = this.value.toUpperCase()" disabled="disabled" readonly />
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                Building Name
+                <input class="form-control input-sm" style="text-transform: uppercase;" ng-model="personal.emp_city_bldng_name" id="cbldngname" oninput="this.value = this.value.toUpperCase()" disabled="disabled" readonly />
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                Street
+                <input class="form-control input-sm" style="text-transform: uppercase;" ng-model="personal.emp_city_street" id="cstreet" oninput="this.value = this.value.toUpperCase()" disabled="disabled" readonly />
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                Subdivision/ Village
+                <input class="form-control input-sm" style="text-transform: uppercase;" ng-model="personal.emp_city_subd" id="csubd" oninput="this.value = this.value.toUpperCase()" disabled="disabled" readonly />
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                Barangay
+                <input class="form-control input-sm" style="text-transform: uppercase;" ng-model="personal.emp_city_brngy" id="cbrngy" oninput="this.value = this.value.toUpperCase()" disabled="disabled" readonly />
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                City
+                <input class="form-control input-sm"style="text-transform: uppercase;"  ng-model="personal.emp_city_city" id="ccity" oninput="this.value = this.value.toUpperCase()" disabled="disabled" readonly />
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                Province
+                <input class="form-control input-sm" style="text-transform: uppercase;" ng-model="personal.emp_city_prov" id="cprov" oninput="this.value = this.value.toUpperCase()" disabled="disabled" readonly />
+            </div>
+            <div class="col-xs-12 col-sm-12 col-md-3">
+                Zipcode
+                <input class="form-control input-sm" style="text-transform: uppercase;" ng-model="personal.emp_city_zip" id="czipcode" oninput="this.value = this.value.toUpperCase()" disabled="disabled" readonly />
+            </div>
+
+
+	       	        
+	        <div class="col-xs-12 nopadding">
+                <h5><strong><br/>Contact information in case of emergency</strong></h5>
+                <div class="col-xs-4">
+                    Name
+                    <input type="text" class="form-control input-sm" ng-model="personal.e_con_name" oninput="this.value = this.value.toUpperCase()" id="e_con_name" disabled="disabled">
+                </div>
+                <div class="col-xs-4">
+                    Contact No.
+                    <input type="text" class="form-control input-sm" ng-model="personal.e_con_num" oninput="this.value = this.value.toUpperCase()" id="e_con_num" disabled="disabled">
+                </div>
+                <div class="col-xs-4">
+                    Relationship
+                    <input type="text" class="form-control input-sm" ng-model="personal.emp_notes" oninput="this.value = this.value.toUpperCase()" id="e_con_num" disabled="disabled">
+                </div>
+                <div class="col-xs-4">
+                    Name
+                    <input type="text" class="form-control input-sm" ng-model="personal.e_con_name2" oninput="this.value = this.value.toUpperCase()" id="e_con_name" disabled="disabled">
+                </div>
+                <div class="col-xs-4">
+                    Contact No.
+                    <input type="text" class="form-control input-sm" ng-model="personal.e_con_num2" oninput="this.value = this.value.toUpperCase()" id="e_con_num" disabled="disabled">
+                </div>
+                <div class="col-xs-4">
+                    Relationship
+                    <input type="text" class="form-control input-sm" ng-model="personal.emp_notes2" oninput="this.value = this.value.toUpperCase()" id="e_con_num" disabled="disabled">
+                </div>
+            </div>
+
+
+
+            <div class="col-xs-12 nopadding">
+
+                <h5><strong><br/>Immediate Family Members</strong></h5>
+                <table class="table table-striped table-hover" style="font-size: 13px;">
+                    <tr>
+                        <td>Name</td>
+                        <td>Relationship</td>
+                        <td>Occupation</td>
+                        <td>Birthday</td>
+                        <td>Address</td>
+                        <td>Contact No.</td>
+                        <td>Dependent</td>
+                        <td></td>
+                    </tr>
+                    <tr ng-repeat="fam in family_members">
+                        <input type="hidden" ng-model="fam.id" > <input type="hidden" ng-model="fam.emp_code" >
+                        <td>{{ fam.name_dep }}</td>
+                        <td>{{ fam.rel_dep }}</td>
+                        <td>{{ fam.occ_dep }}</td>
+                        <td>{{ fam.bdate_dep }}</td>
+                        <td>{{ fam.add_dep }}</td>
+                        <td>{{ fam.num_dep }}</td>
+                        <td>{{ fam.is_dep }}</td>
+                    </tr>
+                    <tr ng-if="family_members.length == 0">
+                        <td colspan="3">No Record Found</td>
+                    </tr>
+                </table>
+            </div>
+            <div class="col-xs-12 nopadding">
+                <h5><br/><strong>Educational Attainment</strong></h5>
+                <form>
+                    <table class="table table-striped table-hover" style="font-size: 13px;">
+                        <tr>
+                            <td>Attainment</td>
+                            <td>Universities/College/School</td>
+                            <td>Course</td>
+                            <td>Inclusive Year: From</td>
+                            <td>Inclusive Year: To</td>
+                            <td>Year Graduated</td>
+                        </tr>
+                        <tr ng-repeat="educ in educAttains">
+                            <input type="hidden" ng-model="educ.id" >
+                            <td>{{ educ.level }}</td>
+                            <td>{{ educ.school }}</td>
+                            <td>{{ educ.dgree_course }}</td>
+                            <td>{{ educ.yrfrom }}</td>
+                            <td>{{ educ.yrto }}</td>
+                            <td>{{ educ.year }}</td>
+                        </tr>
+                        <tr ng-if="educAttains.length == 0">
+                            <td colspan="6">No Record Found</td>
+                        </tr>
+                    </table>
+                </form>
+                    
+            </div>
+            <div class="col-xs-12 nopadding">
+                <h5><br/><strong>Licenses/Certificate</strong></h5>
+                <table class="table table-striped table-hover" style="font-size: 13px;">
+                    <tr>
+                        <td>Licenses Type</td>
+                        <td>Licenses Reference No.</td>
+                        <td>Licenses Expiration Date.</td>
+                    </tr>
+                    <tr ng-repeat="cert in certAttains">
+                        <td>{{ cert.license_name }}</td>
+                        <td>{{ cert.license_no }}</td>
+                        <td>{{ cert.expiration_date }}</td>
+                    </tr>
+                    <tr ng-if="certAttains.length == 0">
+                        <td colspan="3">No Record Found</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+
+
+
+
+ </div>

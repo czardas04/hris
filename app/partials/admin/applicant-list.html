@@ -1,0 +1,516 @@
+<div class="col-xs-12"> 
+    <h3><i class="fa fa-users fa-2x"></i> Applicant Management</h3>
+</div>
+<!-- <div class="col-xs-6" align="right">
+    <button class="btn btn-primary" ng-click="newRecord()"><i class="fa fa-file"></i>&nbsp; Add New Announcement</button>
+</div> -->
+
+<div class="col-xs-4">
+    <div align="right">
+        <form class="form-inline">
+            <div class="form-group">
+                <div class="inner-addon right-addon">
+                    <i class="glyphicon glyphicon-search"></i>
+                    <input type="text" ng-model="search.$" class="form-control input-sm" placeholder="Search">
+                </div>
+            </div>
+        </form>
+    </div>
+    <div style="height:700px; width:auto; overflow-x:auto ; overflow-y: scroll; padding-bottom:10px;">
+        <table class="table table-hover" style="font-size: 12px;">
+            <tr>
+                <td><strong>Applicant ID</strong></td>
+                <td><strong>Last Name</strong></td>
+                <td><strong>First Name</strong></td>
+                <td><strong>Status</strong></td>
+                <td><strong>Date</strong></td>
+            </tr>
+            <tr ng-repeat="app in appList | filter: search.$" style="cursor: pointer;" ng-click="getApplicantDetails(app.applicant_id)">
+                <td style="white-space: nowrap">{{ app.applicant_id }}</td>
+                <td style="white-space: nowrap">{{ app.app_lname }}</td>
+                <td style="white-space: nowrap">{{ app.app_fname }}</td>
+                <td style="white-space: nowrap">
+                    <p ng-if="app.app_status == 'A'">ACTIVE</p>
+                    <p ng-if="app.app_status == 'FA'">SALARY<br/>APPROVAL</p>
+                    <p ng-if="app.app_status == 'FP'">PMA<br/>PROCESSING</p>
+                    <p ng-if="app.app_status == 'H'">HIRED</p>
+                    <p ng-if="app.app_status == 'FE'">FOR INTERVIEW</p>
+                    <p ng-if="app.app_status == 'C'">CANCELLED</p>
+                    <p ng-if="app.app_status == 'F'">FAILED</p>
+                </td>
+                <td style="white-space: nowrap">{{ app.date_applied }}</td>
+            </tr>
+        </table>
+    </div>
+</div>
+<div class="col-xs-8">
+    <div class="col-xs-6" align="left">
+
+    </div>
+    <div class="col-xs-6" align="right">
+        <button class="btn btn-primary" ng-click="newApplicant()"><i class="fa fa-file"></i>&nbsp; New Applicant</button>
+        
+        <!--button class="btn btn-primary" ng-click="myform.$valid && saveApplicantRecord()"><i class="fa fa-save"></i>&nbsp; Save</button--> 
+        <button class="btn btn-primary" ng-click="saveApplicantRecord()"><i class="fa fa-save"></i>&nbsp; Save</button> 
+        
+        <button class="btn btn-primary" ng-click="createPR()"><i class="fa fa-address-book"></i>&nbsp; Create PR</button>
+    </div>  <!-- && (applicant.app_status != 'H') -->
+    <div class="col-xs-12">
+        <ul class="nav nav-tabs">
+            <li ng-class="{ active: currentView == 1}" style="cursor: pointer;"><a ng-click="viewContent(1)">Personal Data</a></li>
+            <li ng-class="{ active: currentView == 2}" style="cursor: pointer;"><a ng-click="viewContent(2)">Educational Background</a></li>
+            <li ng-class="{ active: currentView == 3}" style="cursor: pointer;"><a ng-click="viewContent(3)">Work Experience</a></li>
+            <li ng-class="{ active: currentView == 4}" style="cursor: pointer;"><a ng-click="viewContent(4)">Licences and Certificates</a></li>
+            <li ng-class="{ active: currentView == 5}" style="cursor: pointer;"><a ng-click="viewContent(5)">Additional Info</a></li>
+        </ul>
+    </div>
+    <form name="myform">
+        <div class="col-xs-12" ng-show="currentView == 1" style="height:700px; overflow-x:auto ; overflow-y: scroll; padding-bottom:10px;">
+            <div class="col-xs-9 nopadding">
+                <div class="col-xs-12" align="center" style="background-color: #2780E3; color: white;" ng-show="applicant.applicant_id == ''">
+                    <h6><strong>New Applicant</strong></h6>
+                </div>
+                <div>
+                    <h4><strong>Personal Data</strong><i style="font-size:14px; color: red;">&nbsp;Fields with (<b>*</b>) are mandatory. Input 'N/A' if data is Not Applicable. Ensure that there are no empty line entries.</i></h4>
+                </div>
+                <div class="col-xs-3">
+                    First Name <b style="color:red;">*</b>
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_fname" oninput="this.value = this.value.toUpperCase()" ng-required="true"/>
+                </div>
+                <div class="col-xs-3">
+                    Middle Name
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_mi" oninput="this.value = this.value.toUpperCase()"/>
+                </div>
+                <div class="col-xs-3">
+                    Last Name <b style="color:red;">*</b>
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_lname" oninput="this.value = this.value.toUpperCase()" ng-required="true"/>
+                </div>
+                <div class="col-xs-3">
+                    Suffix
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_suffix" oninput="this.value = this.value.toUpperCase()"/>
+                </div>
+                <div class="col-xs-4">
+                    Nick Name <b style="color:red;">*</b>
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_nname" oninput="this.value = this.value.toUpperCase()" ng-required="true"/>
+                </div>
+                <div class="col-xs-4">
+                    Blood Type
+                    <select class="form-control input-sm" ng-model="applicant.app_bloodtype" oninput="this.value = this.value.toUpperCase()">
+                        <option ng-selected="educ.app_edu_level == ''" value="">-- SELECT --</option>
+                        <option ng-selected="educ.app_edu_level == 'O+'" value="O+">O+</option>
+                        <option ng-selected="educ.app_edu_level == 'O-'" value="O-">O-</option>
+                        <option ng-selected="educ.app_edu_level == 'O'" value="O">O</option>
+                        <option ng-selected="educ.app_edu_level == 'A+'" value="A+">A+</option>
+                        <option ng-selected="educ.app_edu_level == 'A-'" value="A-">A-</option>
+                        <option ng-selected="educ.app_edu_level == 'A'" value="A">A</option>
+                        <option ng-selected="educ.app_edu_level == 'B+'" value="B+">B+</option>
+                        <option ng-selected="educ.app_edu_level == 'B-'" value="B-">B-</option>
+                        <option ng-selected="educ.app_edu_level == 'B'" value="B">B</option>
+                        <option ng-selected="educ.app_edu_level == 'AB+'" value="AB+">AB+</option>
+                        <option ng-selected="educ.app_edu_level == 'AB-'" value="AB-">AB-</option>
+                        <option ng-selected="educ.app_edu_level == 'AB'" value="AB">AB</option>
+                    </select>
+                    <!-- <input type="text" class="form-control input-sm" ng-model="applicant.app_bloodtype" oninput="this.value = this.value.toUpperCase()"/> -->
+                </div>            
+                <div class="col-xs-4">
+                    Cellphone <b style="color:red;">*</b>
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_handphone" oninput="this.value = this.value.toUpperCase()" ng-required="true"/>
+                </div>
+                <div class="col-xs-4">
+                    Email Address
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_email" oninput="this.value = this.value.toUpperCase()"/>
+                </div>
+                <div class="col-xs-4">
+                    Date of Birth <b style="color:red;">*</b>
+                    <input type="date" class="form-control input-sm" ng-model="applicant.app_bday" oninput="this.value = this.value.toUpperCase()" ng-required="true"/>
+                </div>
+                <div class="col-xs-4">
+                    Place of Birth <b style="color:red;">*</b>
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_bday_place" oninput="this.value = this.value.toUpperCase()" ng-required="true"/>
+                </div>
+                <div class="col-xs-4">
+                    Religion <b style="color:red;">*</b>
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_religion" oninput="this.value = this.value.toUpperCase()" ng-required="true"/>
+                </div>
+                <div class="col-xs-4">
+                    Nationality <b style="color:red;">*</b>
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_nationality" oninput="this.value = this.value.toUpperCase()" ng-required="true"/>
+                </div>
+                <div class="col-xs-4">
+                    Status <b style="color:red;">*</b>
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_m_status" oninput="this.value = this.value.toUpperCase()" ng-required="true"/>
+                    <!-- <select class="form-control input-sm" ng-model="applicant.app_m_status">
+                        <option ng-repeat="civil in civil_status" ng-selected="applicant.app_m_status.toUpperCase() == civil.status_description" ng-value="civil.status_description">{{ civil.status_description }}</option>
+                    </select> -->
+                </div>
+                <div class="col-xs-4">
+                    Gender <b style="color:red;">*</b>
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_gender" oninput="this.value = this.value.toUpperCase()" ng-required="true"/>
+                </div>
+                <div class="col-xs-4">
+                    Driver's License Number
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_driver_no" oninput="this.value = this.value.toUpperCase()"/>
+                </div>
+                <div class="col-xs-4">
+                    SSS Number <b style="color:red;">*</b>
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_sss" oninput="this.value = this.value.toUpperCase()" ng-required="true"/>
+                </div>
+                <div class="col-xs-4">
+                    TIN Number <b style="color:red;">*</b>
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_tin" oninput="this.value = this.value.toUpperCase()" ng-required="true"/>
+                </div>
+                <div class="col-xs-4">
+                    HDMF Number <b style="color:red;">*</b>
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_pagibig" oninput="this.value = this.value.toUpperCase()" ng-required="true"/>
+                </div>
+                <div class="col-xs-4">
+                    Philhealth Number <b style="color:red;">*</b>
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_philhealth" oninput="this.value = this.value.toUpperCase()" ng-required="true"/>
+                </div>
+
+                <div class="col-xs-12">
+                    <strong>City Address</strong>
+                </div>
+                <div class="col-xs-3">
+                    House No/Block & Lot No
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_city_house_no" oninput="this.value = this.value.toUpperCase()"/>
+                </div>
+                <div class="col-xs-3">
+                    Building Name
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_city_bldng_name" oninput="this.value = this.value.toUpperCase()"/>
+                </div>
+                <div class="col-xs-3">
+                    Street
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_city_street" oninput="this.value = this.value.toUpperCase()"/>
+                </div>
+                <div class="col-xs-3">
+                    Subdivision/ Village
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_city_subd" oninput="this.value = this.value.toUpperCase()"/>
+                </div>
+                
+                <div class="col-xs-3">
+                    Barangay
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_city_brngy" oninput="this.value = this.value.toUpperCase()"/>
+                </div>
+                <div class="col-xs-3">
+                    City
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_city_city" oninput="this.value = this.value.toUpperCase()"/>
+                </div>
+                <div class="col-xs-3">
+                    Province
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_city_prov" oninput="this.value = this.value.toUpperCase()"/>
+                </div>
+                <div class="col-xs-3">
+                    Zipcode
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_city_zip" oninput="this.value = this.value.toUpperCase()"/>
+                </div>
+
+                <div class="col-xs-12">
+                    <strong>Permanent Address</strong>
+                </div>
+                <div class="col-xs-3">
+                    House No/Block & Lot No
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_perm_house_no" oninput="this.value = this.value.toUpperCase()"/>
+                </div>
+                <div class="col-xs-3">
+                    Building Name
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_perm_bldng_name" oninput="this.value = this.value.toUpperCase()"/>
+                </div>
+                <div class="col-xs-3">
+                    Street
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_perm_street" oninput="this.value = this.value.toUpperCase()"/>
+                </div>
+                <div class="col-xs-3">
+                    Subdivision/ Village
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_perm_subd" oninput="this.value = this.value.toUpperCase()"/>
+                </div>
+                
+                <div class="col-xs-3">
+                    Barangay
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_perm_brngy" oninput="this.value = this.value.toUpperCase()"/>
+                </div>
+                <div class="col-xs-3">
+                    City
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_perm_city" oninput="this.value = this.value.toUpperCase()"/>
+                </div>
+                <div class="col-xs-3">
+                    Province
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_perm_prov" oninput="this.value = this.value.toUpperCase()"/>
+                </div>
+                <div class="col-xs-3">
+                    Zipcode
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_perm_zip" oninput="this.value = this.value.toUpperCase()"/>
+                </div>
+
+
+                <div class="col-xs-12">
+                    <strong>Contact Number in Case of Emergency</strong>
+                </div>
+                <div class="col-xs-4">
+                    Name
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_e_name" oninput="this.value = this.value.toUpperCase()"/>
+                </div>
+                <div class="col-xs-4">
+                    Contact No.
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_e_number" oninput="this.value = this.value.toUpperCase()"/>
+                </div>
+                <div class="col-xs-4">
+                    Relationship
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_e_notes" oninput="this.value = this.value.toUpperCase()"/>
+                </div>
+
+                <div class="col-xs-4">
+                    Name
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_e_name2" oninput="this.value = this.value.toUpperCase()"/>
+                </div>
+                <div class="col-xs-4">
+                    Contact No.
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_e_number2" oninput="this.value = this.value.toUpperCase()"/>
+                </div>
+                <div class="col-xs-4">
+                    Relationship                   
+                    <input type="text" class="form-control input-sm" ng-model="applicant.app_e_notes2" oninput="this.value = this.value.toUpperCase()"/>
+                </div>
+                
+            </div>
+            <div class="col-xs-3 nopadding" align="center">
+
+                <img ng-if="applicant.applicant_id != 0" src="http://192.168.1.51/HRIS-plus-Version-2.0/contents/images/applicants/{{applicant.applicant_id}}.png" on-error-src="contents/images/face.jpg" style="cursor: pointer;" ng-click="uploadPhoto()" height="150px;">
+
+                <!-- <img ng-if="applicant.applicant_id != 0" src="contents/images/applicants/{{applicant.applicant_id}}.png" on-error-src="contents/images/face.jpg" style="cursor: pointer;" ng-click="uploadPhoto()" height="150px;"> -->
+
+                <img ng-if="applicant.applicant_id == 0" src="{{applicant.app_photo}}" on-error-src="contents/images/face.jpg" style="cursor: pointer;" ng-click="uploadPhoto()" height="150px;"><br/>
+                
+                <h4><strong>{{ applicant.applicant_id }}</strong></h4>
+                <img src="contents/images/companies/{{selectedCompany}}.png" height="50px;" ng-click="changeCompany(selectedCompany)" style="cursor: pointer;" title="Change company logo">
+                <br/><br/>
+                <button class="btn btn-primary" ng-click="printApplication(applicant.applicant_id)" ng-show="applicant.applicant_id"><i class="fa fa-print"></i>&nbsp; Print</button>
+
+                <button class="btn btn-primary" type="button" ng-click="hireApplicant(applicant.applicant_id,myform.$valid )" ng-hide="applicant.applicant_id && (applicant.app_status == 'FS'||applicant.app_status == 'FA' || applicant.app_status == 'H' || applicant.app_status == 'FP')"><i class="fa fa-user"></i>&nbsp; Hire Applicant</button>
+
+                <!--button class="btn btn-primary" type="button" ng-click="myform.$valid && hireApplicant(applicant.applicant_id);myform.$valid && saveApplicantRecord();"><i class="fa fa-user"></i>&nbsp; Hire Applicant x</button-->
+                
+                <!-- <button class="btn btn-primary" ng-click="approveApplicant(applicant.applicant_id)" ng-show="applicant.applicant_id && (applicant.app_status == 'FA')"><i class="fa fa-user"></i>&nbsp; For Salary Approval</button> -->
+            </div>
+
+            <div class="col-xs-12">
+                <h4><strong>Family Members</strong><i style="font-size:14px; color: red;">&nbsp;Fields with (<b>*</b>) are mandatory. Input 'N/A' if data is Not Applicable. Ensure that there are no empty line entries.</i></h4>
+                <table class="table table-hover" style="font-size: 12px;">
+                    <tr>
+                        <td>Name <b style="color:red;">*</b></td>
+                        <td>Birthday <b style="color:red;">*</b></td>
+                        <td>Age <b style="color:red;">*</b></td>
+                        <td>Address <b style="color:red;">*</b></td>
+                        <td>Occupation <b style="color:red;">*</b></td>
+                        <td>Phone Number <b style="color:red;">*</b></td>
+                        <td>Relationship <b style="color:red;">*</b></td>
+                        <td>Dependent <b style="color:red;">*</b></td>
+                        <td></td>
+                    </tr>
+                    <tr ng-repeat="fam in applicant.family">
+                        <td><input type="text" class="form-control input-sm" ng-model="fam.app_fam_name" ng-required="true"/></td>
+                        <td><input type="date" class="form-control input-sm" ng-model="fam.app_fam_bday" ng-required="true"/></td>
+                        <td><input type="number" class="form-control input-sm" ng-model="fam.app_fam_age" ng-required="true"/></td>
+                        <td><input type="text" class="form-control input-sm" ng-model="fam.app_fam_add" ng-required="true"/></td>
+                        <td><input type="text" class="form-control input-sm" ng-model="fam.app_fam_occupation" ng-required="true"/></td>
+                        <td><input type="text" class="form-control input-sm" ng-model="fam.app_contact_no" ng-required="true"/></td>
+                        <td><input type="text" class="form-control input-sm" ng-model="fam.app_relation_to" ng-required="true"/></td>
+                        <td align="center"><input type="checkbox" ng-model="fam.app_dependent"/></td>
+                        <td><i class="fa fa-minus" ng-click="removeItem($index, 'family')" title="Remove" style="cursor: pointer;"></i></td>
+                    </tr>
+                    <tr ng-if="applicant.family.length == 0">
+                        <td colspan="7">No Records Found</td>
+                    </tr>
+                </table>
+                <button class="btn btn-primary" ng-click="addRow('family')">Add</button>
+            </div>
+        </div>
+
+        <div class="col-xs-12" ng-show="currentView == 2" style="height:700px; overflow-x:auto ; overflow-y: scroll; padding-bottom:10px;">
+            <h4><strong>Educational Background</strong><i style="font-size:14px; color: red;">&nbsp;Fields with (<b>*</b>) are mandatory. Input 'N/A' if data is Not Applicable. Ensure that there are no empty line entries.</i></h4>
+            <div class="col-xs-12">
+                <table class="table table-hover" style="font-size: 12px;">
+                    <tr>
+                        <td>Level <b style="color:red;">*</b></td>
+                        <td>School/University <b style="color:red;">*</b></td>
+                        <td>Inclusive Year From <b style="color:red;">*</b></td>
+                        <td>Inclusive Year To <b style="color:red;">*</b></td>
+                        <td>Year Graduated <i>(from-to)</i> <b style="color:red;">*</b></td>
+                        <td>Course <b style="color:red;">*</b></td>
+                        <td></td>
+                    </tr>
+                    <tr ng-repeat="educ in applicant.educational_background">
+                        <td>
+                            <select style="background-color:#FFF; width:125px;" ng-model="educ.app_edu_level" class="form-control input-sm" oninput="this.value = this.value.toUpperCase()" ng-required="true">
+                                <option value="ELEMENTARY" ng-selected="educ.app_edu_level == 'ELEMENTARY'">ELEMENTARY</option>
+                                <option value="HIGH SCHOOL" ng-selected="educ.app_edu_level == 'HIGH SCHOOL'">HIGH SCHOOL</option>
+                                <option value="SENIOR HIGH SCHOOL" ng-selected="educ.app_edu_level == 'SENIOR HIGH SCHOOL'">SENIOR HIGH SCHOOL</option>
+                                <option value="VOCATIONAL" ng-selected="educ.app_edu_level == 'VOCATIONAL'">VOCATIONAL</option>
+                                <option value="COLLEGE" ng-selected="educ.app_edu_level == 'COLLEGE'">COLLEGE</option>
+                                <option value="MASTER'S" ng-selected="educ.app_edu_level == 'MASTER'S'">MASTER'S</option>
+                                <option value="DOCTORATE (PHD)" ng-selected="educ.app_edu_level == 'DOCTORATE (PHD)'">DOCTORATE (PHD)</option>
+                            </select>
+                            <!-- <input type="text" class="form-control input-sm" ng-model="educ.app_edu_level" oninput="this.value = this.value.toUpperCase()" ng-required="true"> -->
+                        </td>
+                        <td><input type="text" class="form-control input-sm" ng-model="educ.app_edu_name" oninput="this.value = this.value.toUpperCase()" ng-required="true"></td>
+                        <td><input type="text" class="form-control input-sm" ng-model="educ.app_year_started" oninput="this.value = this.value.toUpperCase()" ng-required="true"></td>
+                        <td><input type="text" class="form-control input-sm" ng-model="educ.app_year_ended" oninput="this.value = this.value.toUpperCase()" ng-required="true"></td>
+                        <td><input type="text" class="form-control input-sm" ng-model="educ.app_course" oninput="this.value = this.value.toUpperCase()" ng-required="true"></td>
+                        <td><input type="text" class="form-control input-sm" ng-model="educ.app_grad_year" oninput="this.value = this.value.toUpperCase()" ng-required="true"></td>
+                        <td><i class="fa fa-minus" ng-click="removeItem($index, 'educational_background')" title="Remove" style="cursor: pointer;"></i></td>
+                    </tr>
+                    <tr ng-if="applicant.educational_background.length == 0">
+                        <td colspan="5">No Records Found</td>
+                    </tr>
+                </table>
+                <button class="btn btn-primary" ng-click="addRow('educational_background')">Add</button>
+            </div>
+        </div>
+        <div class="col-xs-12" ng-show="currentView == 3" style="height:700px; overflow-x:auto ; overflow-y: scroll; padding-bottom:10px;">
+            <h4><strong>Work Experience</strong><i style="font-size:14px; color: red;">&nbsp;Fields with (<b>*</b>) are mandatory. Input 'N/A' if data is Not Applicable. Ensure that there are no empty line entries.</i></h4>
+            <div class="col-xs-12">
+                <table class="table table-hover" style="font-size: 12px;">
+                    <tr>
+                        <td>Employer's Name <b style="color:red;">*</b></td>
+                        <td>Last Position Held <b style="color:red;">*</b></td>
+                        <td>Employed From <b style="color:red;">*</b></td>
+                        <td>Employed To <b style="color:red;">*</b></td>
+                        <td>Last Salary Held <b style="color:red;">*</b></td>
+                        <td>Responsibilities <b style="color:red;">*</b></td>
+                        <td></td>
+                    </tr>
+                    <tr ng-repeat="work in applicant.work_experience">
+                        <td><input type="text" class="form-control input-sm" ng-model="work.app_emp_name" oninput="this.value = this.value.toUpperCase()" ng-required="true"></td>
+                        <td><input type="text" class="form-control input-sm" ng-model="work.app_last_post" oninput="this.value = this.value.toUpperCase()" ng-required="true"></td>
+                        <td><input type="date" class="form-control input-sm" ng-model="work.app_employ_f" oninput="this.value = this.value.toUpperCase()" ng-required="true"></td>
+                        <td><input type="date" class="form-control input-sm" ng-model="work.app_employ_t" oninput="this.value = this.value.toUpperCase()" ng-required="true"></td>
+                        <td><input type="text" class="form-control input-sm" ng-model="work.app_salary" oninput="this.value = this.value.toUpperCase()" ng-required="true"></td>
+                        <td><input type="text" class="form-control input-sm" ng-model="work.app_responsibility" oninput="this.value = this.value.toUpperCase()" ng-required="true"></td>
+                        <td><i class="fa fa-minus" ng-click="removeItem($index, 'work_experience')" title="Remove" style="cursor: pointer;"></i></td>
+                    </tr>
+                    <tr ng-if="applicant.work_experience.length == 0">
+                        <td colspan="7">No Records Found</td>
+                    </tr>
+                </table>
+                <button class="btn btn-primary" ng-click="addRow('work_experience')">Add</button>
+            </div>
+        </div>
+        <div class="col-xs-12" ng-show="currentView == 4" style="height:700px; overflow-x:auto ; overflow-y: scroll; padding-bottom:10px;">
+            <h4><strong>Scholarship/Awards</strong><i style="font-size:14px; color: red;">&nbsp;Fields with (<b>*</b>) are mandatory. Input 'N/A' if data is Not Applicable. Ensure that there are no empty line entries.</i></h4>
+            <div class="col-xs-12">
+                <table class="table table-hover" style="font-size: 12px;">
+                    <tr>
+                        <td>Name of Scholarship / Awards <b style="color:red;">*</b></td>
+                        <td>Year Recieved <b style="color:red;">*</b></td>
+                        <td></td>
+                    </tr>
+                    <tr ng-repeat="scholar in applicant.scholarship">
+                        <td><input type="text" class="form-control input-sm" ng-model="scholar.app_awards_des" oninput="this.value = this.value.toUpperCase()" ng-required="true"></td>
+                        <td><input type="text" class="form-control input-sm" ng-model="scholar.app_year" oninput="this.value = this.value.toUpperCase()" ng-required="true"></td>
+                        <td><i class="fa fa-minus" ng-click="removeItem($index, 'scholarship')" title="Remove" style="cursor: pointer;"></i></td>
+                    </tr>
+                    <tr ng-if="applicant.scholarship.length == 0">
+                        <td colspan="3">No Records Found</td>
+                    </tr>
+                </table>
+                <button class="btn btn-primary" ng-click="addRow('scholarship')">Add</button>
+            </div>
+            <h4><strong>Licensing Examination/s Taken</strong><i style="font-size:14px; color: red;">&nbsp;Fields with (<b>*</b>) are mandatory. Input 'N/A' if data is Not Applicable. Ensure that there are no empty line entries.</i></h4>
+            <div class="col-xs-12">
+                <table class="table table-hover" style="font-size: 12px;">
+                    <tr>
+                        <td>Name of Examination <b style="color:red;">*</b></td>
+                        <td>Rating <b style="color:red;">*</b></td>
+                        <td>Date <b style="color:red;">*</b></td>
+                        <td>Place <b style="color:red;">*</b></td>
+                        <td></td>
+                    </tr>
+                    <tr ng-repeat="license in applicant.license_exam">
+                        <td><input type="text" class="form-control input-sm" ng-model="license.app_exam_des" oninput="this.value = this.value.toUpperCase()" ng-required="true"></td>
+                        <td><input type="text" class="form-control input-sm" ng-model="license.app_rating" oninput="this.value = this.value.toUpperCase()" ng-required="true"></td>
+                        <td><input type="date" class="form-control input-sm" ng-model="license.app_exam_date" oninput="this.value = this.value.toUpperCase()" ng-required="true"></td>
+                        <td><input type="text" class="form-control input-sm" ng-model="license.app_exam_place" oninput="this.value = this.value.toUpperCase()" ng-required="true"></td>
+                        <td><i class="fa fa-minus" ng-click="removeItem($index, 'license_exam')" title="Remove" style="cursor: pointer;"></i></td>
+                    </tr>
+                    <tr ng-if="applicant.license_exam.length == 0">
+                        <td colspan="4">No Records Found</td>
+                    </tr>
+                </table>
+                <button class="btn btn-primary" ng-click="addRow('license_exam')">Add</button>
+            </div>
+            <h4><strong>Training's Attended</strong><i style="font-size:14px; color: red;">&nbsp;Fields with (<b>*</b>) are mandatory. Input 'N/A' if data is Not Applicable. Ensure that there are no empty line entries.</i></h4>
+            <div class="col-xs-12">
+                <table class="table table-hover" style="font-size: 12px;">
+                    <tr>
+                        <td>Title <b style="color:red;">*</b>   </td>
+                        <td>Conducted by <b style="color:red;">*</b>    </td>
+                        <td>Date <b style="color:red;">*</b>    </td>
+                        <td>Place <b style="color:red;">*</b>   </td>
+                        <td></td>
+                    </tr>
+                    <tr ng-repeat="training in applicant.training">
+                        <td><input type="text" class="form-control input-sm" ng-model="training.app_title" oninput="this.value = this.value.toUpperCase()" ng-required="true"></td>
+                        <td><input type="text" class="form-control input-sm" ng-model="training.app_conducted_by" oninput="this.value = this.value.toUpperCase()" ng-required="true"></td>
+                        <td><input type="date" class="form-control input-sm" ng-model="training.app_date" oninput="this.value = this.value.toUpperCase()" ng-required="true"></td>
+                        <td><input type="text" class="form-control input-sm" ng-model="training.app_where" oninput="this.value = this.value.toUpperCase()" ng-required="true"></td>
+                        <td><i class="fa fa-minus" ng-click="removeItem($index, 'training')" title="Remove" style="cursor: pointer;"></i></td>
+                    </tr>
+                    <tr ng-if="applicant.training.length == 0">
+                        <td colspan="4">No Records Found</td>
+                    </tr>
+                </table>
+                <button class="btn btn-primary" ng-click="addRow('training')">Add</button>
+            </div>
+        </div>
+        <div class="col-xs-12" ng-show="currentView == 5" style="height:700px; overflow-x:auto ; overflow-y: scroll; padding-bottom:10px;">
+            <h4><strong>Additional Information</strong><i style="font-size:14px; color: red;">&nbsp;Fields with (<b>*</b>) are mandatory. Input 'N/A' if data is Not Applicable. Ensure that there are no empty line entries.</i></h4>
+            <div class="col-xs-12">
+                Languages/ Dialects Spoken
+                <!-- <input type="text" ng-model="applicant.additional_info.id"/> -->
+                <textarea class="form-control input-sm" rows="3" ng-model="applicant.additional_info.app_languages_a" oninput="this.value = this.value.toUpperCase()"></textarea>
+            </div>
+            <div class="col-xs-12">
+                Hobbies and other interest
+                <textarea class="form-control input-sm" rows="3" ng-model="applicant.additional_info.app_hobbies_a" oninput="this.value = this.value.toUpperCase()"></textarea>
+            </div>
+            <h4><strong>Personality Traits</strong></h4>
+            <div class="col-xs-12">
+                Strengths
+                <textarea class="form-control input-sm" rows="3" ng-model="applicant.additional_info.app_strength_a" oninput="this.value = this.value.toUpperCase()"></textarea>
+            </div>
+            <div class="col-xs-12">
+                Weaknesses
+                <textarea class="form-control input-sm" rows="3" ng-model="applicant.additional_info.app_weakness_a" oninput="this.value = this.value.toUpperCase()"></textarea>
+            </div>
+            <h4><strong>Employment Separation Details</strong></h4>
+            <div class="col-xs-6">
+                Separated from a company for a cause:
+                <select class="form-control input-sm" ng-model="applicant.additional_info.app_comp_sep">
+                    <option ng-selected="applicant.additional_info.app_comp_sep.toUpperCase() == 'YES'" value="YES">YES</option>
+                    <option ng-selected="applicant.additional_info.app_comp_sep.toUpperCase() == 'NO'" value="NO">NO</option>
+                </select>
+            </div>
+            <div class="col-xs-6">
+                Details
+                <textarea class="form-control input-sm" rows="3" ng-model="applicant.additional_info.app_comp_sep_dtl" oninput="this.value = this.value.toUpperCase()"></textarea>
+            </div>
+            <h4><strong>Driving Information</strong></h4>
+            <div class="col-xs-6">
+                Years of Driving Experience
+                <input class="form-control input-sm" type="number" ng-model="applicant.additional_info.app_drive_year"/>
+            </div>
+            <div class="col-xs-6">
+                Involved in vehicular accident
+                <select class="form-control input-sm" ng-model="applicant.additional_info.app_drive_accident">
+                    <option ng-selected="applicant.additional_info.app_drive_accident.toUpperCase() == 'Yes'" value="YES">YES</option>
+                    <option ng-selected="applicant.additional_info.app_drive_accident.toUpperCase() == 'No'" value="NO">NO</option>
+                </select>
+            </div>
+            <div class="col-xs-12">
+                Details
+                <textarea class="form-control input-sm" rows="3" ng-model="applicant.additional_info.app_drive_accident_dtl" oninput="this.value = this.value.toUpperCase()"></textarea>
+            </div>
+
+        </div>
+    </form>
+</div>

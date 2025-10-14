@@ -1,0 +1,53 @@
+<div class="row">
+    <div class="col-lg-12">
+        <div class="col-xs-12 col-sm-12">
+        	<div class="page-header"><h3> &nbsp  List of Official Business for Approvals</h3></div>
+        	<div class="bs-component">
+        		<div align="right">
+				<form class="form-inline">
+					<div class="form-group">
+						<div class="inner-addon right-addon">
+							<i class="glyphicon glyphicon-search"></i>
+							<input type="text" ng-model="search.$" class="form-control input-sm" placeholder="Search">
+						</div>
+					</div>
+					<select class="form-control input-sm" ng-model="search.statusType" ng-options="c.statusType as c.value for c in search"></select>
+				</form>
+				</div>
+				<table class="table table-striped table-hover">
+					<thead>
+						<tr>
+							<th></th>
+							<th>Date Applied</th>
+							<th>Requested by</th>
+							<th>Status</th>
+							<th></th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr dir-paginate="app in ob_approvals|orderBy:sortKey:reverse|filter:{ob_crt_name: search.$, ob_hdr_status: search.statusType }|itemsPerPage:10">
+							<td><input type = "checkbox" value="{{app.id}}" ng-checked="selection.indexOf(app.id) > -1" ng-click="toggleSelection(app.id)"/></td>
+							<td>{{app.ob_crt_date}}</td>
+							<td>{{app.ob_crt_name}}</td>
+							<td ng-if="app.ob_hdr_status == 'CL'" class='text-danger'>Closed</td>
+							<td ng-if="app.ob_hdr_status == 'FA'" class='text-primary'>For-Approval</td>
+							<td ng-if="app.ob_hdr_status == 'FA'"><button class="btn btn-primary btn-xs" ng-click="showDetails(app.id, app.ob_crt_name, app.ob_crt_date, app.ob_hdr_status)" ng-if="selection.length == 0">&nbsp View &nbsp </button>
+								<button ng-show="authentication.isAdmin && app.ob_hdr_status == 'FA'" ng-click="cancelApp(app.id)"class="btn btn-danger btn-xs">&nbsp Cancel &nbsp </button></td>
+							<td ng-if="app.ob_hdr_status == 'CL'"><button class="btn btn-primary btn-xs" ng-click="showDetailsHist(app.id, app.ob_crt_name, app.ob_crt_date, app.ob_hdr_status)">&nbsp View &nbsp </button></td>
+						</tr>
+						<tr ng-if="(ob_approvals | filter:search.statusType).length <= 0">
+							<td colspan="6">No result (0 found)</td>
+						</tr>
+					</tbody>
+				</table>
+				<input ng-if="search.statusType == 'FA' && selection.length != 0" type="button" value="Show" ng-click="showGroup(selection)" class="btn btn-primary"/>
+
+				<div align="right"> 
+				<dir-pagination-controls max-size="10" direction-links="true" boundary-links="true" >
+				</dir-pagination-controls>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+

@@ -1,0 +1,109 @@
+<div class="row">
+    <div class="col-lg-12">
+          <div class="col-xs-12 col-sm-12">
+          	<div class="page-header"><h3> &nbsp  Over Time Application Form</h3></div>
+               <form>
+               	<div align="center">
+               		<table class="table table-hover">
+               			<tr>
+               				<td rowspan="2" align="center"><strong>Name</strong></td>
+               				<td colspan = "2" align="center"><strong>From</strong></td>
+               				<td colspan = "2" align="center"><strong>To</strong></td>
+               				<td rowspan="2" align="center"><strong>Purpose</strong></td>
+               				<td rowspan="2" align="center"><strong>Action</strong></td>
+               			</tr>
+               			<tr>
+               				<td align="center"><strong>Date</strong></td>
+               				<td align="center"><strong>Time</strong></td>
+               				<td align="center"><strong>Date</strong></td>
+               				<td align="center"><strong>Time</strong></td>
+               			</tr>
+
+               			<tr ng-repeat = "employee in employees" ng-if="(authentication.isAuth && authentication.position != 'rnkNfile') == true">
+               				<td><input type="text" ng-model="employee.name" class="form-control input-sm" readonly/> </td>
+               				<td><input type="date" ng-model="employee.fdate" min="{{except | date: 'yyyy-MM-dd'}}" class="form-control input-sm" required/> </td>
+                                   <!--td><input type="date" ng-model="employee.fdate" class="form-control input-sm" required/> </td-->
+               				<td><input type="time" ng-model="employee.ftime" class="form-control input-sm" required/> </td>
+               				<td><input type="date" ng-model="employee.tdate" min="{{except | date: 'yyyy-MM-dd'}}" class="form-control input-sm" required/> </td>
+                                   <!--td><input type="date" ng-model="employee.tdate" class="form-control input-sm" required/> </td-->
+               				<td><input type="time" ng-model="employee.ttime" class="form-control input-sm" required/> </td>
+               				<td><input type="text" ng-model="employee.purpose" class="form-control input-sm" required/> </td>
+               				<td align="center"><button class="btn btn-primary btn-xs" ng-click="removeEmployee($index)"><i class="glyphicon glyphicon-minus"></i> Remove</button></td>
+               			</tr>
+                              <tr ng-if="employees.length <= 0 && (authentication.isAuth && authentication.position != 'rnkNfile') == true">
+                                   <td colspan="7">
+                                        <p>Insert Employee from the employee list below</p>
+                                   </td>
+                              </tr>
+
+                              <tr ng-if="(authentication.isAuth && authentication.position == 'rnkNfile') == true" ng-repeat = "employee in employees">
+                                   <td><input type="text" ng-model="employee.name" class="form-control input-sm" readonly/></td>
+                                   <td><input type="date" ng-model="employee.fdate" min="{{except | date: 'yyyy-MM-dd'}}" class="form-control input-sm" required/></td>
+                                   <!--td><input type="date" ng-model="employee.fdate" class="form-control input-sm" required/></td-->
+                                   <td><input type="time" ng-model="employee.ftime" class="form-control input-sm" required/></td>
+                                   <td><input type="date" ng-model="employee.tdate" min="{{except | date: 'yyyy-MM-dd'}}" class="form-control input-sm" required/></td>
+                                   <!--td><input type="date" ng-model="employee.tdate" class="form-control input-sm" required/></td-->
+                                   <td><input type="time" ng-model="employee.ttime" class="form-control input-sm" required/></td>
+                                   <td><input type="text" ng-model="employee.purpose" class="form-control input-sm" required/> </td>
+                                   <td align="center"><button class="btn btn-primary btn-xs" ng-click="removeEmployee($index)"><i class="glyphicon glyphicon-minus"></i> Remove</button></td>
+                              </tr>
+               		</table>
+               	</div>
+               
+                    <div class="col-xs-8 col-sm-8 col-md-8">
+                         <button ng-show="(authentication.isAuth && authentication.position == 'rnkNfile') == true" class="btn btn-primary btn-xs" ng-click="addRow()"><i class="glyphicon glyphicon-plus"></i> Insert</button>
+                    </div>
+
+               	<div class="page-header" align="right" ng-show="empLength > 0">
+                         <div class="col-xs-8 col-sm-8 col-md-8"></div>
+                         <div class="col-xs-1 col-sm-1 col-md-1">Approver:</div> 
+                         <div class="col-xs-3 col-sm-3 col-md-3">
+                              <select class="form-control input-sm" ng-model="approver" ng-options="c.rid as c.rName for c in approvers" ng-show="(authentication.isAuth && authentication.position != 'rnkNfile') == true"></select>
+                              <select class="form-control input-sm" ng-model="approver" ng-options="c.rid as c.rName for c in approvers" ng-show="(authentication.isAuth && authentication.position == 'rnkNfile') == true" disabled = "true"></select>
+                              <br/>
+                              <p style="font-size: 12px;"><strong>Actual OT Approver: {{ approvers[4].rName }}</strong></p>
+                              <br/>
+                         </div>
+                         <br/>
+               		<!-- <button class="btn btn-primary" ng-click="submitOT(userID, crtname, date, saveOTStatus ,employees, approver)"><i class="glyphicon glyphicon-floppy-disk"></i> Save</button> -->
+               		<button role="submit" class="btn btn-primary" ng-click="submitOT(userID, crtname, date, submitOTStatus, employees, approver)"><i class="glyphicon glyphicon-share-alt"></i> Submit</button>
+               	</div>
+               </form>
+
+          <br/>
+               <div class="bs-component" ng-show="(authentication.isAuth && authentication.position != 'rnkNfile') == true">
+                    <div align="left">
+                         <form class="form-inline">
+                              <div class="form-group">
+                                   <div class="inner-addon right-addon">
+                                        <i class="glyphicon glyphicon-search"></i>
+                                        <input type="text" ng-model="search.$" class="form-control input-sm" placeholder="Search">
+                                   </div>
+                              </div>
+                         </form>
+                    </div>
+                         <table class="table table-striped table-hover">
+                              <thead>
+                                   <tr>
+                                        <th>ID Number</th>
+                                        <th>Employee Name</th>
+                                        <th>Actions</th>
+                                   </tr>
+                              </thead>
+                              <tbody>
+                                   <tr dir-paginate="app in applications|orderBy:sortKey:reverse|filter:search.$|itemsPerPage:10">
+                                        <td>{{app.emp_code}}</td>
+                                        <td>{{app.emp_name}}</td>
+                                        <td><button class="btn btn-primary btn-xs" ng-click="addEmployee(app)"><i class="glyphicon glyphicon-plus"></i> Insert</button> </td>
+                                   </tr>
+                              </tbody>
+                         </table>
+                    <div align="right"> 
+                    <dir-pagination-controls max-size="10" direction-links="true" boundary-links="true" >
+                    </dir-pagination-controls>
+                    </div>
+               </div>
+          </div>
+     </div>
+</div>
+

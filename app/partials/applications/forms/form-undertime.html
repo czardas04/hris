@@ -1,0 +1,104 @@
+<div class="row">
+    <div class="col-md-12">
+          <div class="panel-body">
+               <div class="page-header"><h3> &nbsp  Undetime Application Form</h3></div>
+               <form name='frmCWS'>
+
+               <div class="col-xs-12 col-sm-12 col-md-12" ng-show="position != 'rnkNfile'">
+                    Apply for subordinate: 
+                    <input type="checkbox" ng-model="applyOther">
+                    <br/>
+                    <div class="col-xs-12 col-sm-12 col-md-4" style="padding-left: 0px;">
+                         <select class="form-control input-sm" ng-show="applyOther == true" ng-model="cwsEmp">
+                              <option ng-repeat="emp in myEmps" value="{{$index}}">{{ emp.emp_name }}</option>
+                         </select>
+                    </div>
+               </div>
+               <div class="col-xs-12 col-sm-12 col-md-12">
+                    <h6>Effectivity Date</h6>
+               </div>
+                    <div class="col-xs-12 col-sm-12 col-md-4">
+                         From * 
+                         <input type="date" class="form-control input-sm" min="{{except | date: 'yyyy-MM-dd'}}" ng-model="from" name="from" required/>
+                    </div>
+                    <div class="col-xs-12 col-sm-12 col-md-4">
+                         To *
+                         <input type="date" class="form-control input-sm" min="{{except | date: 'yyyy-MM-dd'}}" ng-model="to" required/>
+                    </div>
+                    <div class="col-xs-3 col-sm-3 col-md-3"><br/>
+                         <button ng-if="btnShow == 0" ng-click="daysBrkdown(from, to)" class="btn btn-primary btn-sm">>></button>
+                         <button ng-if="btnShow == 1" ng-click="removeBrkDown()" class="btn btn-primary btn-sm"><<</button>
+                    </div>
+                    <div class="col-xs-12 col-sm-12 col-md-8">
+                         Reason *
+                         <textarea ng-model="reason" rows="3" class="form-control input-sm" required></textarea>
+                    </div>
+                    <div class="col-xs-12 col-sm-12 col-md-12"><br/>
+                    <h4>Undertime Day/s Breakdown</h4>
+                    <div style="width: 100%; height: 100%; overflow-y: scroll;">
+                    <table class="table table-striped table-hover">
+                         <tr>
+                              <td rowspan="2">Date</td>
+                              <td rowspan="2">Day</td>
+                              <td colspan="2">Official Time</td>
+                              <td colspan="1">Change To</td>
+                              <td colspan="1">Total Hours</td>
+                              <!-- <td rowspan="2">Schedule Type</td> -->
+                         </tr>
+                         <tr>
+                              <td>Time In</td>
+                              <td>Time Out</td>
+                              <td>Time Out</td>
+                         </tr>
+                         <tr ng-repeat="dates in brkDays">
+                              <td>{{ dates.dateHuman }}</td>
+                              <td ng-if="dates.thisDay == 'Sunday' || dates.thisDay == 'Saturday'" class="text-danger">{{ dates.thisDay }}</td>
+                              <td ng-if="dates.thisDay == 'Monday' || dates.thisDay == 'Tuesday' || dates.thisDay == 'Wednesday' || dates.thisDay == 'Thursday' || dates.thisDay == 'Friday'" class="text-primary">{{ dates.thisDay }}</td>
+                              <td><input type="time" class="form-control input-sm" ng-model="dates.offTimeIn" date-format></td>
+                              <td><input type="time" class="form-control input-sm" ng-model="dates.offTimeOut" date-format></td>
+                              <td><input type="time" class="form-control input-sm" ng-model="chTimeOut" ng-blur='totalHrs(dates.offTimeOut, chTimeOut)' date-format></td>
+                              <td><input type="text" class="form-control input-sm" ng-model="ULtotalHrs" readonly></td>
+                              <!-- <td>
+                                   <select ng-model="dates.remarks" class="form-control input-sm" ng-change="changeTime(dates.id, dates)">
+                                        <option value="RE">Regular</option>
+                                        <option value="OS">Offsetting</option>
+                                        <option value="RD">Rest day</option>
+                                   </select>
+                              </td> -->
+                         </tr>
+                         <tr ng-if="brkDays.length <= 0">
+                              <td colspan="8">
+                                   <p>Insert Effectivity date from and to</p>
+                              </td>
+                         </tr>
+                    </table>
+                    <div class="col-xs-12 col-sm-12 col-md-12" ng-if="btnShow == 1">
+                         <br/><br/>
+                         <div ng-show="!applyOther">
+                              <div class="col-xs-4 col-sm-4 col-md-6 nopadding">
+                                   Approver: <select class="form-control input-sm" ng-model="approver" ng-if="(authentication.isAuth && authentication.position != 'rnkNfile') == true" ng-options="c.rid as c.rName for c in approvers"></select>
+                                   <select class="form-control input-sm" ng-model="approver" ng-if="(authentication.isAuth && authentication.position == 'rnkNfile') == true" ng-options="c.rid as c.rName for c in approvers" disabled="true"></select>
+                                   <br/>
+                              </div>
+                         </div>
+                         <div ng-show="applyOther">
+                              <div class="col-xs-4 col-sm-4 col-md-6 nopadding">
+                                   Approver: <select class="form-control input-sm" ng-model="approver" ng-options="c.rid as c.rName for c in approvers" ng-if="(authentication.isAuth && authentication.position == 'sh') == true"></select>
+                                        <!-- <select class="form-control input-sm" ng-model="approver" ng-options="c.rid as c.rName for c in selfApprover" ng-if="(authentication.isAuth && (authentication.position == 'dvh' || authentication.position == 'dh')) == true"></select> -->
+                                   <p ng-if="(authentication.isAuth && (authentication.position == 'dvh' || authentication.position == 'dh')) == true">{{ selfApprover[0].rName }}</p>
+                                   <br/>
+                              </div>
+                         </div>
+                         <br/><br/>
+                         <div class="col-xs-12 col-sm-12 col-md-12 nopadding">
+                         <!-- <button class="btn btn-primary" ng-click="addCWSApp(userID, userName, date, statusActive, from, to, brkDays, deptcode, divcode, reason, approver)"><i class="glyphicon glyphicon-floppy-disk"></i> Save</button> -->
+                         <button class="btn btn-primary" ng-click="addULApp(userID, userName, date, statusForApproval, from, to, brkDays, deptcode, divcode, reason, approver)"><i class="glyphicon glyphicon-share-alt" ></i> Submit</button>
+                         </div>
+                    </div>
+               </div>
+               </div>
+          </form>
+          </div>
+     </div>
+</div>
+

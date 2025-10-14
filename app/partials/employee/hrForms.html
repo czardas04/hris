@@ -1,0 +1,212 @@
+<div class="tab-pane fade active in">
+    <div class="col-md-12">
+		<div class="col-xs-2 col-sm-2 col-md-2">
+			From : <input type="date" date-format ng-model="fDate" class="form-control input-sm"/>
+		</div>
+		<div class="col-xs-2 col-sm-2 col-md-2">
+			To : <input type="date" date-format ng-model="tDate" class="form-control input-sm"/>
+		</div>
+		<div class="col-xs-2 col-sm-2 col-md-2"><br/>
+			<input type="button" class="btn btn-primary btn-sm" value="Retrieve" ng-click="retrieveApplication(appType, fDate, tDate)"/>
+		</div>
+		<div class="col-xs-2 col-sm-2 col-md-2" align="right"><br/>
+			Application Type : 
+		</div>
+		<div class="col-xs-4 col-sm-4 col-md-4" align="right"><br/>
+			<select class="form-control input-sm" ng-model="appType" ng-change="retrieveApplication(appType, fDate, tDate)">
+				<option value="none">------Select Application------</option>
+				<option value="cws">Change of Work Schedule</option>
+				<option value="loa">Leave of Absence</option>
+				<option value="ob">Official Business</option>
+				<option value="ot">Over Time</option>
+				<option value="dtr">Daily Time Record</option>
+				<option value="sp">Suspension</option>
+			</select>
+		</div>
+		<div class="col-xs-12 col-sm-12 col-md-12">
+			<br/>
+			<!-- <table class="table table-striped table-hover" ng-if="appType != 'dtr'">
+				<tr>
+					<td  width="15%">From</td>
+					<td  width="15%">To</td>
+					<td width="10%" ng-if="appType == 'ob'">Destination</td>
+					<td width="35%">Reason</td>
+					<td width="10%" ng-if="appType == 'ot'">No. Hours</td>
+				</tr>
+				<tbody>
+					<tr dir-paginate="app in appList|orderBy:sortKey:reverse|filter:search.$|itemsPerPage:15">
+						<td  width="15%" ng-if="appType == 'cws'">{{ app.cws_eff_from}}</td>
+						<td  width="15%" ng-if="appType == 'cws'">{{ app.cws_eff_to}}</td>
+						<td width="35%" ng-if="appType == 'cws'">{{ app.cws_reason}}</td>
+
+						<td  width="15%" ng-if="appType == 'loa'">{{ app.leave_date}}</td>
+						<td  width="15%" ng-if="appType == 'loa'">{{ app.leave_type}}</td>
+						<td width="35%" ng-if="appType == 'loa'">{{ app.leave_remarks }}</td>
+
+						<td  width="15%" ng-if="appType == 'ob'">{{ app.ob_from_date}}</td>
+						<td  width="15%" ng-if="appType == 'ob'">{{ app.ob_to_date}}</td>
+						<td width="20%" ng-if="appType == 'ob'">{{ app.ob_destination}}</td>
+						<td width="35%" ng-if="appType == 'ob'">{{ app.ob_purpose}}</td>
+
+						<td  width="15%" ng-if="appType == 'ot'">{{ app.ot_fdate}}</td>
+						<td  width="15%" ng-if="appType == 'ot'">{{ app.ot_tdate}}</td>
+						<td width="35%" ng-if="appType == 'ot'">{{ app.ot_purpose}}</td>
+						<td width="10%" ng-if="appType == 'ot'">{{ app.ot_hours}}</td>
+
+					</tr>
+					<tr ng-if="(appList | filter:search.$).length <= 0">
+						<td colspan="8">No result (0 found)</td>
+					</tr>
+				</tbody>
+			</table> -->
+
+
+			<table class="table table-striped table-hover table-sm" style="font-size: 13px;" ng-if="appType == 'sp'">
+				<tr>
+					<td>Leave Type</td>
+					<td>Date From</td>
+					<td>Date To</td>
+					<td>No. of Days</td>
+					<!-- <td>Day Type</td> -->
+					<td>Status</td>
+				</tr>
+				<tbody>
+					<tr dir-paginate="app in appList|orderBy:sortKey:reverse|filter:search.$|itemsPerPage:15">
+						<td>{{ app.suspension_description }}</td>
+						<td>{{ app.ss_fdate }}</td>
+						<td>{{ app.ss_tdate }}</td>
+						<td>{{ app.ss_days }}</td>
+						<td>Approved</td>
+					</tr>
+					<tr ng-if="(appList | filter:search.$).length <= 0">
+						<td colspan="6">No result (0 found)</td>
+					</tr>
+				</tbody>
+			</table>
+
+			<table class="table table-striped table-hover table-sm" style="font-size: 13px;" ng-if="appType == 'cws'">
+				<tr>
+					<td>Date</td>
+					<td>Day</td>
+					<td>Time In</td>
+					<td>Time Out</td>
+					<!-- <td>Day Type</td> -->
+					<td>Reason</td>
+				</tr>
+				<tbody>
+					<tr dir-paginate="app in appList|orderBy:sortKey:reverse|filter:search.$|itemsPerPage:15">
+						<td>{{ app.cws_date }}</td>
+						<td>{{ app.cws_day }}</td>
+						<td>{{ app.cws_change_in }}</td>
+						<td>{{ app.cws_change_out }}</td>
+						<!-- <td>
+							<p ng-if="app.cws_remarks == 'RE'">REGULAR</p>
+							<p ng-if="app.cws_remarks == 'RD'">REST DAY</p>
+							<p ng-if="app.cws_remarks == 'OS'">OFF SETTING</p>
+						</td> -->
+						<td>{{ app.cws_reason }}</td>
+					</tr>
+					<tr ng-if="(appList | filter:search.$).length <= 0">
+						<td colspan="6">No result (0 found)</td>
+					</tr>
+				</tbody>
+			</table>
+
+			<table class="table table-striped table-hover" style="font-size: 13px;" ng-if="appType == 'ot'">
+				<tr>
+					<td>From</td>
+					<td>OT Hours</td>
+				</tr>
+				<tbody>
+					<tr dir-paginate="app in appList|orderBy:sortKey:reverse|filter:search.$|itemsPerPage:15">
+						<td>{{ app.ot_date }}</td>
+						<td>{{ app.ot_hrs}}</td>
+
+					</tr>
+					<tr ng-if="(appList | filter:search.$).length <= 0">
+						<td colspan="4">No result (0 found)</td>
+					</tr>
+				</tbody>
+			</table>
+
+			<table class="table table-striped table-hover" style="font-size: 13px;" ng-if="appType == 'ob'" id="ob">
+				<tr>
+					<td>From</td>
+					<td>Time</td>
+					<td>To</td>
+					<td>Time</td>
+					<td>Destination</td>
+					<td>Reason</td>
+				</tr>
+				<tbody>
+					<tr dir-paginate="app in appList|orderBy:sortKey:reverse|filter:search.$|itemsPerPage:15">
+						<td  width="15%">{{ app.ob_from_date}}</td>
+						<td  width="15%">{{ app.ob_from_time}}</td>
+						<td  width="15%">{{ app.ob_to_date}}</td>
+						<td  width="15%">{{ app.ob_to_time}}</td>
+						<td width="20%">{{ app.ob_destination}}</td>
+						<td width="35%">{{ app.ob_purpose}}</td>
+
+					</tr>
+					<tr ng-if="(appList | filter:search.$).length <= 0">
+						<td colspan="6">No result (0 found)</td>
+					</tr>
+				</tbody>
+			</table>
+
+			<button class="btn btn-primary" ng-if="appType == 'ob'" ng-click="exportExcelOB('#ob')">Export to Excel</button>
+
+			<table class="table table-striped table-hover" style="font-size: 13px;" ng-if="appType == 'loa'">
+				<tr>
+					<td>Leave Date</td>
+					<td>Leave Type</td>
+					<td>Reason</td>
+				</tr>
+				<tbody>
+					<tr dir-paginate="app in appList|orderBy:sortKey:reverse|filter:search.$|itemsPerPage:15">
+						<td>{{ app.lv_date }}</td>
+						<td>{{ app.lv_type }}</td>
+						<td>{{ app.lv_reason }}</td>
+
+					</tr>
+					<tr ng-if="(appList | filter:search.$).length <= 0">
+						<td colspan="3">No result (0 found)</td>
+					</tr>
+				</tbody>
+			</table>
+
+			<table class="table table-striped table-hover" style="font-size: 13px;" ng-if="appType == 'dtr'" id="dtr">
+				<tr>
+					<td colspan="7">
+						<strong>DTR-PERIOD {{ fDate | date : "MMM d, y" }} - {{ tDate | date : "MMM d, y" }}</strong>
+					</td>
+				</tr>
+				<tr>
+					<td width="10%">ID</td>
+					<td width="15%">NAME</td>
+					<td width="15%">DAY</td>
+					<td width="15%">DATE</td>
+					<td width="10%">TIME</td>
+					<td width="10%">MODE</td>
+					<td width="25%">REMARKS</td>
+				</tr>
+				<!-- <tr dir-paginate="app in appList|orderBy:sortKey:reverse|filter:search.$|itemsPerPage:15"> -->
+				<tr ng-repeat="app in appList|filter:search.$">
+					<td width="15%">{{ app.dtr_id }}</td>
+					<td width="15%">{{ app.dtr_name }}</td>
+					<td width="15%">{{ app.dtr_date | date : "EEEE" | uppercase }}</td>
+					<td width="15%">{{ app.dtr_date }}</td>
+					<td width="10%">{{ app.dtr_time | limitTo : 5 }}</td>
+					<td width="10%">{{ app.dtr_mode }}</td>
+					<td width="25%">{{ app.remarks }}</td>
+				</tr>
+			</table>
+			<div align="right">
+                <dir-pagination-controls max-size="15" direction-links="true" boundary-links="true">
+                </dir-pagination-controls>
+            </div>
+
+            <button class="btn btn-primary" ng-if="appType == 'dtr'" ng-click="exportExcel('#dtr')">Export to Excel</button>
+		</div>
+	</div>
+ </div>

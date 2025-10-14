@@ -1,0 +1,50 @@
+<div class="row">
+    <div class="col-sm-12">
+    	<br/>
+    	<div class="col-sm-12">
+    		<h3>Attendance</h3>
+    		<div align="right">
+				<form class="form-inline">
+					<div class="form-group">
+						From <input type="date" date-format class="form-control input-sm" ng-model="from"/> To <input type="date" date-format class="form-control input-sm" ng-model="to"/>
+					</div>
+					<select class="form-control input-sm" ng-model="company" style="width:250px" ng-change="retrieve(from, to, company)">
+						<option value="">ALL</option>
+						<option value="ASPAC">ASPAC</option>
+						<option value="SLI">SUPERHAWK</option>
+						<option value="AWLI">AWLI</option>
+						<option value="CEBU">CEBU</option>
+						<option value="CCU">CCU</option>
+						<option value="HD">SUPERVISORS/MANAGERS</option>
+						<option value="WEB-DTR">OTHERS</option>
+					</select>
+					<input type="text" class="form-control input-sm" ng-model="employee" placeholder="Search Employee" />
+					<button class="btn btn-primary btn-sm" ng-click="retrieve(from, to, company)">Retrieve</button>
+				</form>
+			</div>
+			<div class="col-sm-12">
+			<table class="table">
+				<thead>
+					<th>EMPLOYEE ID</th>
+					<th>NAME</th>
+					<th>DATE</th>
+					<th>TIME</th>
+					<th>MODE</th>
+					<th>DTR SOURCE</th>
+				</thead>
+				<tr ng-repeat="log in (filteredItems = (attendance| filter: employee ))" >
+					<td>{{ log.dtr_id }}</td>
+					<td>{{ log.dtr_name }}</td>
+					<td>{{ log.dtr_date }}</td>
+					<td>{{ log.dtr_time | limitTo : 8 }}</td>
+					<td>{{ log.dtr_mode }}</td>
+					<td>{{ log.dtr_source || "Biometric / ID Card" }}</td>
+					<!-- ng-click="changeMode(log.dtr_id, log.dtr_date, log.dtr_time, log.dtr_mode, log.dtr_company)" style="cursor: pointer;" title="Click to change mode" -->
+				</tr>
+			</table>
+			<button class="btn btn-primary" ng-click="printAttendance(filteredItems)">PRINT</button>
+			<button class="btn btn-primary" ng-click="exportExcel(filteredItems)">EXPORT TO EXCEL</button>
+			</div>
+    	</div>
+    </div>
+</div>

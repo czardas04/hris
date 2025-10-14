@@ -1,0 +1,76 @@
+<div align="right">
+     <button ui-sref = "pmes-new-profile" class="btn btn-primary btn-sm"><i class="glyphicon glyphicon-file"></i> Create New Position Profile
+     </button>
+</div>
+<div class="row">
+    <div class="col-lg-12">
+            <div class="panel-body">
+                    <div class="col-xs-12 col-sm-12">
+                        <div class="page-header"><h3> &nbsp  PMES - Position Profile</h3></div>
+                        <div class="bs-component">
+                            <div align="right">
+                            <!-- <form class="form-inline">
+                                <div class="form-group">
+                                    <div class="inner-addon right-addon">
+                                        <i class="glyphicon glyphicon-search"></i>
+                                        <input type="text" ng-model="search.$" class="form-control input-sm" placeholder="Search">
+                                    </div>
+                                </div>
+                                <select class="form-control input-sm" ng-model="status.status_type" ng-change="filt(userID, search.statusType)"  ng-options="c.statusType as c.value for c in search"></select>
+                            </form> -->
+                            <form class="form-inline">
+                                <select class="form-control input-sm" ng-model="status_type" ng-change="getPMESList(status_type)"  ng-options="c.status_type as c.status_desc for c in status">
+                                </select>
+                            </form>
+                            </div>
+                            
+
+                            <table class="table table-striped table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Date Created</th>
+                                        <th>Position Name</th>
+                                        <th>Position Level</th>
+                                        <!-- <th>DCRF No.</th> -->
+                                        <th>Status</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr dir-paginate="pmes in pmesList|orderBy:sortKey:reverse|filter:search.$|itemsPerPage:10">
+                                        <td>{{ pmes.created_date }}</td>
+                                        <td>{{ pmes.position_name }}</td>
+                                        <td>
+                                            <p ng-if="pmes.app_level == 0">GENERAL STAFF</p>
+                                            <p ng-if="pmes.app_level == 1">SUPERVISOR/MANAGER</p>
+                                        </td>
+                                        <!-- <td>{{ pmes.dcrf }}</td> -->
+                                        <td>
+                                            <p ng-if="pmes.status == 'A'">DRAFT</p>
+                                            <p ng-if="pmes.status == 'FA'">FOR APPROVAL</p>
+                                            <p ng-if="pmes.status == 'X'">APPROVED</p>
+                                        </td>
+                                        <td>
+                                            <button class="btn btn-primary btn-xs" ui-sref="pmes-new-profile({id: pmes.id})" ng-if="pmes.status != 'FA'">&nbsp View &nbsp </button>
+                                            <button class="btn btn-primary btn-xs" ui-sref="pmes-position-profile({id: pmes.id})" ng-if="pmes.status == 'FA'">&nbsp View &nbsp </button>
+                                            <button class="btn btn-danger btn-xs" ng-click="deleteProfile(pmes.id)" ng-if="pmes.status == 'A'">&nbsp Delete &nbsp </button>
+                                            <x  ng-if="pmes.status == 'A' && pmes.remarks != ''"> &nbsp; &nbsp;  <i class="fa fa-comments-o" style="color: red; cursor: pointer;" title="View Approver's comment" ng-click="viewRemarks(pmes.remarks)"></i></x>
+                                            <button class="btn btn-primary btn-xs" ng-click="cloneProfile(pmes.id, pmes.position_name, pmes.dept_id, pmes.app_level)" ng-if="pmes.status == 'X'">&nbsp Clone Profile &nbsp </button>
+                                        </td>
+                                    </tr>
+                                    <tr ng-if="(pmesList | filter:search.$).length <= 0">
+                                    <td colspan="8">No result (0 found)</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            
+                            <div align="right"> 
+                            <dir-pagination-controls max-size="10" direction-links="true" boundary-links="true" >
+                            </dir-pagination-controls>
+                            </div>
+                        </div>
+                    </div>
+            </div>
+        </div>
+</div>

@@ -1,0 +1,230 @@
+<form>
+    <div class="col-xs-2">  <h2>Holidays</h2></div>
+    
+    <div class="col-xs-1">
+            <!-- <button class="btn btn-primary btn-sm" ng-click="addRow('calendar')"><i class="fa fa-plus"></i> Add New</button> -->
+            <button class="btn btn-primary btn-sm" type="button" data-toggle="collapse" data-target="#collapseOne3" aria-expanded="true" aria-controls="collapseOne3"> Add New </button>
+           
+    </div>
+   
+    <div class="col-xs-1" align="right">
+        <div style="margin-top:8px;">
+            Search:
+        </div>
+    </div>
+
+    
+    <div class="col-xs-3">
+        <input class="form-control mr-sm-2" style="width: 100%;" type="search" ng-model="search.basic_search">
+    </div>
+    
+    <div class="col-xs-3"></div>
+    <div class="col-xs-12 nopadding"></div>
+    <div class="col-xs-3"></div>
+    <div class="col-xs-12">
+        <hr>
+    </div>   <div class="col-xs-3"></div>
+    <div class="col-xs-6">
+       
+        <!-- UPDATE HOLIDAY -->
+        <div class="accordion" id="accordionExample275">
+   
+            <div class="card z-depth-0 bordered" >
+             
+                <div id="collapseOne2" class="collapse" aria-labelledby="headingOne2" data-parent="#accordionExample275" style="border: 5px gray;">
+                    
+                  <div class="card-body">
+                    
+                    <div class="row">
+                        <!-- <input type="text" name="id" ng-model="id"/> -->
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label for="holiday_date">Holiday Date </label>
+                                <input type="date" oninput="this.value = this.value.toUpperCase()" class="form-control input-sm" id="holiday_date" ng-model="holiday_date">
+                            </div>
+                        </div>
+                        <div class="col-md-9">
+                            <div class="form-group">
+                                <label for="holiday_name">Holiday Name <span class="text-danger">*</span></label>
+                                <input type="text" oninput="this.value = this.value.toUpperCase()" class="form-control input-sm" id="holiday_name" ng-model="holiday_name">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label for="holiday_type">Holiday Type <span class="text-danger">*</span></label>
+                                <select oninput="this.value = this.value.toUpperCase()" class="form-control input-sm" id="holiday_type" ng-ionit='holiday_type == holiday_type' ng-model="holiday_type" >
+                                    <option value="REGULAR" selected>REGULAR</option> 
+                                    <option value="SPECIAL" selected>SPECIAL</option> 
+                                </select>
+
+                                <!-- <input type="text" oninput="this.value = this.value.toUpperCase()" class="form-control input-sm" id="holiday_type" ng-model="holiday_type"> -->
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label for="local">Local/National <span class="text-danger">*</span></label>
+                                <select oninput="this.value = this.value.toUpperCase()" class="form-control input-sm" id="local" ng-ionit='local == local' ng-model="local" ng-change="changeLocal()">
+                                    <option value="LOCAL" selected>LOCAL</option> 
+                                    <option value="NATIONAL" selected>NATIONAL</option> 
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label for="branch">Branch <span class="text-danger">*</span></label>
+                                <select class="form-control input-sm" id="branch" ng-model="branch">
+                                    <option value="--">--</option> 
+                                    <option ng-repeat="branch in branch_list" ng-value="branch_name" ng-selected="branch.branch_name == branch">{{ branch.branch_code }} - {{ branch.branch_name }}</option>
+                                </select>
+                                <!-- <input type="text" oninput="this.value = this.value.toUpperCase()" class="form-control input-sm" id="branch" ng-model="branch"> -->
+                            </div>
+
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label for="recurring">Recurring <span class="text-danger">*</span></label>
+                                <select oninput="this.value = this.value.toUpperCase()" class="form-control input-sm" id="recurring" ng-init='recurring == recurring'ng-model="recurring">
+                                    <option value="YES" selected>Yes</option> 
+                                    <option value="NO" selected>No</option> 
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <button class="btn btn-primary btn-sm" ng-click="updCalendar(id, holiday_date, holiday_name, holiday_type, local, branch, recurring)" ></i> UPDATE</button>
+                            <button class="btn btn-primary btn-sm" type="button" data-toggle="collapse"  data-target="#collapseOne2" aria-expanded="true" aria-controls="collapseOne2">CANCEL</button>
+                        </div>
+                        
+                    </div>
+                    <br>
+                  </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- NEW HOLIDAY -->
+        <div class="accordion" id="accordionExample275">
+            <div class="card z-depth-0 bordered" >
+                <div id="collapseOne3" class="collapse" aria-labelledby="headingOne2" data-parent="#accordionExample275" style="border: 5px gray;">
+                  <div class="card-body">
+                    <div class="row">
+                        <!-- <input type="text" name="id" ng-model="nid"/> -->
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label for="holiday_date">Holiday Date</label>
+                                <input type="date" oninput="this.value = this.value.toUpperCase()" class="form-control input-sm" id="holiday_date" ng-model="nholiday_date">
+                            </div>
+                        </div>
+                        <div class="col-md-9">
+                            <div class="form-group">
+                                <label for="holiday_name">Holiday Name <span class="text-danger">*</span></label>
+
+                                <input type="text" oninput="this.value = this.value.toUpperCase()" class="form-control input-sm" id="holiday_name" ng-model="nholiday_name">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label for="holiday_type">Holiday Type <span class="text-danger">*</span></label>
+                                <select oninput="this.value = this.value.toUpperCase()" class="form-control input-sm" id="holiday_type" ng-ionit='holiday_type == holiday_type' ng-model="nholiday_type">
+                                    <option value="REGULAR" selected>REGULAR</option> 
+                                    <option value="SPECIAL" selected>SPECIAL</option> 
+                                </select>
+                                <!-- <input type="text" oninput="this.value = this.value.toUpperCase()" class="form-control input-sm" id="holiday_type" ng-model="nholiday_type"> -->
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label for="local">Local/National <span class="text-danger">*</span></label>
+                               <select oninput="this.value = this.value.toUpperCase()" class="form-control input-sm" id="local" ng-ionit='local == local' ng-model="nlocal" ng-change="changeLocal()">
+                                    <option value="LOCAL" selected>LOCAL</option> 
+                                    <option value="NATIONAL" selected>NATIONAL</option> 
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label for="branch">Branch <span class="text-danger">*</span></label>
+
+                                <select class="form-control input-sm" id="branch" ng-model="nbranch">
+                                    <option value="--">--</option> 
+                                    <option ng-repeat="branch in branch_list" value="branch.branch_name" ng-selected="branch.branch_name == nbranch">{{ branch.branch_code }} - {{ branch.branch_name }}</option>
+                                </select>
+                    
+                                <!-- <input type="text" oninput="this.value = this.value.toUpperCase()" class="form-control input-sm" id="branch" ng-model="nbranch"> -->
+                            </div>
+
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label for="recurring">Recurring <span class="text-danger">*</span></label>
+                                <select oninput="this.value = this.value.toUpperCase()" class="form-control input-sm" id="recurring" ng-init='recurring == recurring' ng-model="nrecurring">
+                                    <option value="YES" selected>Yes</option> 
+                                    <option value="NO" selected>No</option> 
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <button class="btn btn-primary btn-sm" ng-click="insertCalendar(nid, nholiday_date, nholiday_name, nholiday_type, nlocal, nbranch, nrecurring)" ></i> ADD</button>
+                            <button class="btn btn-primary btn-sm" type="button" data-toggle="collapse" data-target="#collapseOne3" aria-expanded="true" aria-controls="collapseOne3"> CLOSE </button>
+                        </div>
+                      
+                    </div>
+                    <br>
+                  </div>
+                </div>
+            </div>
+        </div>
+
+
+
+
+
+
+        
+    </div>
+    
+    <div class="col-xs-3"></div>
+
+    <div class="col-xs-12 nopadding"></div>
+
+    <div class="col-xs-2"></div>
+    
+    <div class="col-xs-8" style="height:700px; overflow-x:auto ; overflow-y: scroll; padding-bottom:10px;">
+      
+        <table  class="table table-striped table-hover table-bordered nowrap" style="width:100%;font-size: 12px;">
+            <thead>
+                <tr>
+                    <th></th>
+                    <th></th>
+                    <th>Holiday Date</th>
+                    <th>Holiday name</th>
+                    <th>Holiday Type</th>
+                    <th>Nattional/Local Holiday</th>
+                    <th>Branch Name</th>
+                    <th>Recurring</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr ng-repeat="holiday in holidays|filter:search.basic_search">
+                    <input type="hidden" name="id" value="{{holiday.id}}"/>   
+                    <td style="width:50px;">
+                        <button ng-click="removeRow('calendar', $index)" class="btn btn-primary btn-sm" title="Remove"><i class="fa fa-minus"></i></button>
+                    </td>
+                    <td style="width:50px;">
+                        <button class="btn btn-primary btn-sm fa fa-edit" type="button" data-toggle="collapse" ng-click="getHolidayDetails(holiday.id)" data-target="#collapseOne2" aria-expanded="true" aria-controls="collapseOne2"></button>
+                    </td>                                        
+                    <td>{{holiday.holiday_date}}</td>
+                    <td>{{holiday.holiday_name}}</td>
+                    <td>{{holiday.holiday_type}}</td>
+                    <td>{{holiday.local}}</td>
+                    <td>{{holiday.branch}}</td>
+                    <td>{{holiday.recurring}}</td>
+                    
+                </tr>
+            </tbody>
+           
+        </table>
+    </div>
+    <div class="col-xs-2"></div>
+</form>
+    
+    

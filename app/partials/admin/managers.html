@@ -1,0 +1,92 @@
+<style type="text/css">
+	#rcorners1 {
+	    border-radius: 20px 20px 20px 20px;
+	    padding: 20px; 
+	    /*height: 32%;
+	    width: 10%;*/
+	    /*height: 230px;
+	    width: 150px;*/
+	    height: 180px;
+	    width: 120px;
+	    margin: 2% 2% 2% 2%;
+	    /*box-shadow: 5px 5px 5px grey;*/
+	}
+	#rcorners2 {
+	    border-radius: 25px;
+	    border: 2px solid #73AD21;
+	    padding: 20px;
+	    width: 200px;
+	    height: 150px;
+	}
+</style>
+
+<div class="row">
+    <div class="col-sm-12">
+    	<div class="col-sm-12">
+    		<div class="col-sm-6">
+    			<h3><i class="fa fa-clock-o"></i> DAILY TIME RECORD<br/><br/>  MANAGERS</h3>
+    		</div>
+    		<div class="col-sm-6" align="right">
+    			<h3>{{ dateToday | uppercase }}</h3>
+    		<br/>
+    		
+    		<div class="col-sm-8"></div>
+    		<div class="col-sm-1" style="background-color: #55c34d;" align="center">
+    			<strong>IN</strong>
+    		</div>
+
+    		<div class="col-sm-1"></div>
+    		<div class="col-sm-1" style="background-color: #abb1ba;" align="center">
+    			<strong>OUT</strong>
+    		</div>
+    		</div>
+    		<div class="col-md-12 col-sm-12 col-xs-12"></div>
+    		<!-- <div class="col-md-2 col-sm-3 col-xs-3" id="rcorners1" ng-repeat="manager in managers" style="cursor: pointer; background-color: {{ manager.mode }}; padding-left: 10px; padding-right: 0;" ng-click="dispDTR(manager)">
+    			<div style="float: left; width: 60px;">
+    				<img class="round_img" src="contents/images/employees/{{ manager.emp_code }}.jpg" on-error-src="contents/images/face.jpg">
+    			</div>
+    			<div class="col-sm-8">
+    				<strong>
+	    				<x style="font-size: 1.10vw;">{{ manager.emp_lname }}</x><br/>
+	    				<x style="font-size: 0.8vw;"> {{ manager.emp_fname }} {{ manager.emp_mi | limitTo : 1 }}. </x>
+    				</strong>
+    				<p style="color: white; font-size: 0.8vw;">{{ manager.company + " " + manager.emp_code }}</p>
+    			</div>
+    		</div> -->
+    		<br/><br/><br/><br/>
+    		<!-- <div class="col-md-3">
+    			<div class="col-md-1" style="background-color: green;">
+				    <br/><br/><br/><br/>
+				</div>
+				<div class="col-md-3">
+					<br/><br/><br/><br/>
+					<img src="contents/images/employees/15-029.png" width="30%" style="position: absolute;">
+				</div>
+				<div class="col-md-8" style="background-color: yellow;">
+					<br/><br/><br/><br/>
+				</div>
+
+    		</div> -->
+
+    		<div class="col-md-2 col-sm-2 col-xs-2" id="rcorners1" ng-repeat="manager in managers" style="cursor: pointer; background-color: {{ manager.mode }}; padding-left: 0px; padding-right: 0;" align="center" ng-click="dispDTR(manager)">
+    			<!-- <div style="float: left; width: 60px;">
+    				<img class="round_img" src="contents/images/employees/{{ manager.emp_code }}.jpg" on-error-src="contents/images/face.jpg">
+    			</div> -->
+    			<img src="contents/images/employees/managers/{{ manager.emp_code }}.jpg" on-error-src="contents/images/face.jpg" style="width: 100%; height: 75%;">
+    			<x style="font-size: 110%;"><strong>{{ manager.emp_lname }}</strong></x><br/>
+    			<x style="font-size: 60%;"><strong>{{ manager.emp_fname }}</strong></x><br/>
+    			<p style="color: white; font-size: 60%;">{{ manager.company + " " + manager.emp_code }}</p>
+    			<!-- <img src="contents/images/companies/{{ manager.company }}.png" style="width: 20%;"> -->
+    			<!-- <div class="col-sm-8">
+    				<strong>
+	    				<x style="font-size: 1.10vw;">{{ manager.emp_lname }}</x><br/>
+	    				<x style="font-size: 0.8vw;"> {{ manager.emp_fname }} {{ manager.emp_mi | limitTo : 1 }}. </x>
+    				</strong>
+    				<p style="color: white; font-size: 0.8vw;">{{ manager.company + " " + manager.emp_code }}</p>
+    			</div> -->
+    		</div>
+    		
+    		
+    	</div>
+    </div>
+</div>

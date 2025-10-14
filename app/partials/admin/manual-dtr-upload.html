@@ -1,0 +1,62 @@
+<!-- <div class="col-xs-12">
+    <h3><i class="fa fa-clock-o fa-2x"></i> Manual DTR Upload</h3>
+</div> -->
+<div>
+    <div align="right" style="padding-top:5px;">
+        <a class="btn btn-success" href="contents/files/Manual DTR Template.xlsx" style="display:unset;">Download DTR Template</a> &nbsp;
+        <!-- <div > -->
+            <input type="file" ngf-select="SelectFile($file)" style="display:unset;">
+            <input class="btn btn-primary" type="button" value="Upload DTR" ng-click="Upload()">
+            <!-- <button type="file" class="btn btn-primary">Choose CSV File</button> -->
+        <!-- </div> -->
+        
+    </div>
+    <div>
+        <br/>
+        <table class="table table-hover table-stripped" id="tblCustomers">
+        <!-- <table class="table table-hover table-stripped"> -->
+            <thead>
+                <th>Employee Code</th>
+                <th>Employee Name</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Mode</th>
+                <th>Identifier Code for Correct DB Entry</th>
+            </thead>
+            <tbody>
+                <tr ng-repeat="log in dtrLogs">
+                    <!-- <input type="hidden" name="id_deduc" value="{{log.id_deduc}}"/> -->
+                    <td><input class="form-control input-sm" type="text" ng-model="log.emp_code" required/></td>
+                    <td><input class="form-control input-sm" type="text" ng-model="log.emp_name" required/></td>
+                    <td><input class="form-control input-sm" type="date" ng-model="log.date" required/></td>
+                    <td><input class="form-control input-sm" type="time" ng-model="log.time" required/></td>
+                    <td>
+                        <select class="form-control input-sm" ng-model="log.mode" required>
+                            <option value="IN">IN</option>
+                            <option value="OUT">OUT</option>
+                        </select>
+                    </td>
+                    <td>
+                        <select class="form-control input-sm" ng-model="log.identifierCodeForDB" required>
+                            <option value="ASPAC-RNF">ASPAC-RNF</option>
+                            <option value="ASPAC-HD">ASPAC-HD</option>
+                            <option value="CCU-RNF">CCU-RNF</option>
+                            <option value="CCU-HD">CCU-HD</option>
+                            <option value="CEBU-RNF">CEBU-RNF</option>
+                            <option value="CEBU-HD">CEBU-HD</option>
+                            <option value="SLI-RNF">SLI-RNF</option>
+                            <option value="SLI-HD">SLI-HD</option>
+                        </select>
+                    </td>
+                </tr>
+                <tr ng-if="$scope.logs == 0">
+                    <td colspan="6">No Record Found...</td>
+                </tr>
+            </tbody>
+        </table>
+        <div align="right">
+            <button class="btn btn-success" type="submit" ng-click="uploadDTR()">Save DTR</button>
+        </div>
+        
+    </div>
+</div>

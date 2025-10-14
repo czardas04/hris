@@ -1,0 +1,68 @@
+<div class="row">
+    <div class="col-lg-12">
+        <div>
+            <div class="panel-body">
+                <div>
+                    <div class="col-xs-12 col-sm-12">
+                    	<h4> &nbsp  Approvals</h4>
+                    	<div class="bs-component" ng-controller="approvalController">
+							<form class="form-inline">
+								<div class="form-group">
+									<div class="inner-addon left-addon">
+									<i class="glyphicon glyphicon-filter"></i>
+									<select ng-model="search" class="form-control input-sm" placeholder="Search">
+										<option value="">--Select--</option>
+										<option value="o">Over Time</option>
+										<option value="o">Official Business</option>
+										<option value="o">Personnel Requisition</option>
+										<option value="o">Leave of Absence</option>
+
+									</select>
+									</div>
+								</div>
+							</form>
+							<table class="table table-striped table-hover">
+								<thead>
+									<tr>
+										<th ng-click="sort('id')">Date Applied
+											<span class="glyphicon sort-icon" ng-show="sortKey=='id'" ng-class="{'glyphicon-sort-by-attributes-alt':reverse,'glyphicon-sort-by-attributes':!reverse}"></span>
+										</th>
+										<th ng-click="sort('first_name')">Application Type
+											<span class="glyphicon sort-icon" ng-show="sortKey=='first_name'" ng-class="{'glyphicon-sort-by-attributes-alt':reverse,'glyphicon-sort-by-attributes':!reverse}"></span>
+										</th>
+										<th ng-click="sort('last_name')">Name
+											<span class="glyphicon sort-icon" ng-show="sortKey=='last_name'" ng-class="{'glyphicon-sort-by-attributes-alt':reverse,'glyphicon-sort-by-attributes':!reverse}"></span>
+										</th>
+										<th ng-click="sort('last_name')">Department
+											<span class="glyphicon sort-icon" ng-show="sortKey=='last_name'" ng-class="{'glyphicon-sort-by-attributes-alt':reverse,'glyphicon-sort-by-attributes':!reverse}"></span>
+										</th>
+										<th ng-click="sort('last_name')">Status
+											<span class="glyphicon sort-icon" ng-show="sortKey=='last_name'" ng-class="{'glyphicon-sort-by-attributes-alt':reverse,'glyphicon-sort-by-attributes':!reverse}"></span>
+										</th>
+										<th>Actions
+										</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr dir-paginate="user in users|orderBy:sortKey:reverse|filter:search|itemsPerPage:10">
+										<td>{{user.id}}</td>
+										<td>{{user.first_name}}</td>
+										<td>{{user.last_name}}</td>
+										<td>{{user.first_name}}</td>
+										<td>{{user.last_name}}</td>
+										<td><a href="#">View</a></td>
+									</tr>
+								</tbody>
+							</table>
+							<div align="right"> 
+							<dir-pagination-controls max-size="10" direction-links="true" boundary-links="true" >
+							</dir-pagination-controls>
+							</div>
+						</div>
+					</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+

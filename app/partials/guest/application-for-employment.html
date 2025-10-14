@@ -1,0 +1,1004 @@
+<div ng-hide="true"><img src='contents/images/applicants/A1700386.png' width='100px' height='100px'/>
+<img src='contents/images/companies/aspac.png' width='5%'/></div>
+<div class="panel-body" >
+	<div class="page-header"><h3> &nbsp  Application for Employment</h3></div>
+
+    <div class="col-md-12" >
+
+    	<div class="col-md-12" >
+    		
+    		<!-- <div class="col-md-12" ui-view autoscroll="false"> 
+	    		
+   			</div> -->
+   			<div ng-if = "currentPage == 1" class="w3-animate-left">
+   				<div class="col-xs-12 col-sm-12 col-md-8">
+	   				<div align="right">Step 1 of 6</div>
+	   				<div class="col-xs-12 col-sm-12 col-md-12">
+						<h4 style="margin:0px;">Personal Data</h4><i>Put N/A if data is Not Applicable.</i>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-2">
+						Surname
+						<input class="form-control input-sm" ng-model="personal.sname" maxlength="50" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-4">
+						Name
+						<input class="form-control input-sm" ng-model="personal.fname" maxlength="50" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-2">
+						Middle Name
+						<input class="form-control input-sm" ng-model="personal.mname" maxlength="50" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-2">
+						Nick Name
+						<input class="form-control input-sm" ng-model="personal.nname" maxlength="50" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-2">
+						Suffix
+						<input class="form-control input-sm" ng-model="personal.suffix" maxlength="50" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-4">
+						Blood Type
+						<select class="form-control input-sm" ng-model = "personal.btype">
+							<option value="">-- SELECT --</option>
+							<option value="O+">O+</option>
+							<option value="O-">O-</option>
+							<option value="O">O</option>
+							<option value="A+">A+</option>
+							<option value="A-">A-</option>
+							<option value="A">A</option>
+							<option value="B+">B+</option>
+							<option value="B-">B-</option>
+							<option value="B">B</option>
+							<option value="AB+">AB+</option>
+							<option value="AB-">AB-</option>
+							<option value="AB">AB</option>
+						</select>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-4">
+						Weight <i>in Kgs</i>
+						<input class="form-control input-sm" ng-model="personal.weight" maxlength="20" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-4">
+						Height <i>in Cm</i>
+						<input class="form-control input-sm" ng-model="personal.height" maxlength="20" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-4">
+						Cellphone
+						<input class="form-control input-sm" ng-model="personal.handphone" maxlength="20" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-4">
+						Personal Email Address
+						<input type="text" class="form-control input-sm" ng-model="personal.email" maxlength="50" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-4">
+						Date of Birth <i>(yyyy-mm-dd)</i>
+						<input type="date" class="form-control input-sm" ng-model="personal.dob" placeholder="yyyy-mm-dd" maxlength="50"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-4">
+						Place of Birth
+						<input type="text" class="form-control input-sm" ng-model="personal.pob" maxlength="50" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+
+					<div class="col-xs-12 col-sm-12 col-md-4">
+						Religion
+						<input type="text" class="form-control input-sm" ng-model="personal.religion" maxlength="50" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-4">
+						Nationality
+						<input type="text" class="form-control input-sm" ng-model="personal.nationality" maxlength="50" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-4">
+						Civil Status
+						<select class="form-control input-sm" ng-model = "personal.status">
+							<option value="">-- SELECT --</option>
+							<option value="SINGLE">SINGLE</option>
+							<option value="MARRIED">MARRIED</option>
+							<option value="SEPARATED">SEPARATED</option>
+							<option value="WIDOWED">WIDOWED</option>
+						</select>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-4">
+						Gender
+						<select class="form-control input-sm" ng-model = "personal.sex">
+							<option value="">-- SELECT --</option>
+							<option value="MALE">MALE</option>
+							<option value="FEMALE">FEMALE</option>
+						</select>
+					</div>
+
+					<div class="col-xs-12 col-sm-12 col-md-4">
+						Driver's License Number
+						<input class="form-control input-sm" ng-model="personal.dlicense" maxlength="50" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-4">
+						SSS No.
+						<input type="text" class="form-control input-sm" ng-model="personal.sssno" maxlength="50" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-4">
+						TIN Number 
+						<input type="text" class="form-control input-sm" ng-model="personal.tinno" maxlength="50" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-4">
+						HDMF Number&nbsp;<i>Pag-ibig</i>
+						<input type="text" class="form-control input-sm" ng-model="personal.hdmfno" maxlength="50" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-4">
+						Philhealth Number
+						<input type="text" class="form-control input-sm" ng-model="personal.phealth" maxlength="50" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-12">
+						<br/>
+						<h5 style="margin-bottom:0px;">City Address</h5>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-3">
+						House No/Block & Lot No
+						<input class="form-control input-sm" ng-model="personal.chouseno" maxlength="150" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-3">
+						Building Name
+						<input class="form-control input-sm" ng-model="personal.cbldngname" maxlength="150" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-3">
+						Street
+						<input class="form-control input-sm" ng-model="personal.cstreet" maxlength="150" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-3">
+						Subdivision/ Village
+						<input class="form-control input-sm" ng-model="personal.csubd" maxlength="150" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-3">
+						Barangay
+						<input class="form-control input-sm" ng-model="personal.cbrngy" maxlength="150" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-3">
+						City
+						<input class="form-control input-sm" ng-model="personal.ccity" maxlength="150" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-3">
+						Province
+						<input class="form-control input-sm" ng-model="personal.cprov" maxlength="150" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-3">
+						Zipcode
+						<input class="form-control input-sm" ng-model="personal.czipcode" maxlength="150" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					
+					
+					<div class="col-xs-12 col-sm-12 col-md-12">
+						<br/>
+						<h5 style="margin-bottom:0px;">Permanent Address</h5>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-3">
+						House No/Block & Lot No
+						<input class="form-control input-sm" ng-model="personal.phouseno" maxlength="150" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-3">
+						Building Name
+						<input class="form-control input-sm" ng-model="personal.pbldngname" maxlength="150" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-3">
+						Street
+						<input class="form-control input-sm" ng-model="personal.pstreet" maxlength="150" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-3">
+						Subdivision/ Village
+						<input class="form-control input-sm" ng-model="personal.psubd" maxlength="150" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-3">
+						Barangay
+						<input class="form-control input-sm" ng-model="personal.pbrngy" maxlength="150" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-3">
+						City
+						<input class="form-control input-sm" ng-model="personal.pcity" maxlength="150" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-3">
+						Province
+						<input class="form-control input-sm" ng-model="personal.pprov" maxlength="150" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-3">
+						Zipcode
+						<input class="form-control input-sm" ng-model="personal.pzipcode" maxlength="150" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<!-- <div class="col-xs-12 col-sm-12 col-md-4">
+						Telephone
+						<input class="form-control input-sm" ng-model="personal.pphone" maxlength="20" oninput="this.value = this.value.toUpperCase()"/>
+					</div> -->
+					<div class="col-xs-12 col-sm-12 col-md-12">
+						<br/>
+						<h5 style="margin-bottom:0px;">Contact Person in case of Emergency</h5>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-4">
+						Name
+						<input type="text" class="form-control input-sm" ng-model="personal.app_e_name" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-4">
+						Contact No.
+						<input type="text" class="form-control input-sm" ng-model="personal.app_e_number" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-4">
+						Relationship
+						<input type="text" class="form-control input-sm" ng-model="personal.app_e_notes" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-4">
+						Name
+						<input type="text" class="form-control input-sm" ng-model="personal.app_e_name2" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-4">
+						Contact No.
+						<input type="text" class="form-control input-sm" ng-model="personal.app_e_number2" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<div class="col-xs-12 col-sm-12 col-md-4">
+						Relationship
+						<input type="text" class="form-control input-sm" ng-model="personal.app_e_notes2" oninput="this.value = this.value.toUpperCase()"/>
+					</div>
+					<!-- <div class="col-xs-12 col-sm-12 col-md-4">
+						Telephone
+						<input class="form-control input-sm" ng-model="personal.rphone" maxlength="20" oninput="this.value = this.value.toUpperCase()"/>
+					</div> -->
+				</div>
+				
+				<div class="col-xs-12 col-sm-12 col-md-4">
+					
+					<div ng-if="isImgOk == false">
+					<div class="d-flex justify-content-center align-items-center"
+		                style="width: 300px; background: #212225; margin: 23px 0;">
+		                <div class="alert alert-error ng-scope" ng-show="webcamError"
+		                    style="position: absolute; transform: translate(-50%, -50%); top: 50%; left: 50%; color: white;">
+		                    <span>No webcam detected.</span>
+		                </div>
+		                <webcam channel="channel" on-streaming="onSuccess()" on-error="onError(err)"
+		                    on-stream="onStream(stream)" id="checkVideo"></webcam>
+		            </div>
+			        	<div class="col-xs-12 col-sm-12 col-md-12"><br/></div>
+			        	
+			        	<button class="btn btn-primary" ng-click="makeSnapshot()"><i class="glyphicon glyphicon-camera"></i> Take Photo</button>
+						
+						<div class="col-xs-12 col-sm-12 col-md-12"><br/></div>
+
+						<canvas ng-model="ctxPat" id="snapshot" width="10px" height="10px" ></canvas>
+						<div ng-if="snapshotData">
+							Is photo is OK? &nbsp
+							<button class="btn btn-primary" ng-click="downloadSnapshot(snapshotData)"><i class="glyphicon glyphicon-save"></i> Save</button>
+						</div>
+					</div>
+					<div align="center" ng-if="isImgOk == true">
+						<img src="{{ tempImage }}" width="300px" height="250px"/>
+						<br/>
+						<a ng-click="takeAgain()" href="#">Take photo again?</a>
+					</div>
+			        
+				</div>
+			</div>
+			<div ng-if = "currentPage == 2" class="w3-animate-left">
+				<div align="right">Step 2 of 6</div>
+				<h4>Family Members</h4><br/>
+
+				<div class="row">
+					<div class="col-md-12">
+						<table class="table">
+							<thead>
+								<th>Name</th>
+								<th>Birthday</th>
+								<th>Age</th>
+								<th>Relationship</th>
+								<th>Occupation</th>
+								<th>Phone Number</th>
+								<th>Address</th>
+								<th>Dependent</th>
+								<th></th>
+							</thead>
+							<tr ng-repeat="fam in family">
+								<td><input type="text" class="form-control input-sm" ng-model="fam.name" oninput="this.value = this.value.toUpperCase()"/></td>
+								<td>
+									<input type="date" class="form-control input-sm" ng-model="fam.bday" oninput="this.value = this.value.toUpperCase()" ng-change="computeAge(fam.bday, $index)"/>
+								</td>
+								<td><input type="number" class="form-control input-sm" ng-model="fam.age"/></td>
+								<td>
+									<select class="form-control input-sm" ng-model="fam.relationship">
+										<option ng-repeat="rel in relationships">{{rel}}</option>
+									</select>
+								</td>
+								<td><input type="text" class="form-control input-sm" ng-model="fam.occ" oninput="this.value = this.value.toUpperCase()"/></td>
+								<td><input type="text" class="form-control input-sm" ng-model="fam.phone" oninput="this.value = this.value.toUpperCase()"/></td>
+								<td><input type="text" class="form-control input-sm" ng-model="fam.address" oninput="this.value = this.value.toUpperCase()"/></td>
+								<td align="center"><input type="checkbox"  ng-model="fam.dependent"/></td>
+								<td align="center">
+									<button ng-click="removeRow('family', $index)" class="btn btn-primary"><i class="fa fa-minus"></i></button>
+								</td>
+							</tr>
+						</table>
+					</div>
+					<div class="col-md-12" align="left">
+						<button class="btn btn-primary" ng-click="addFamily()">Add</button>
+					</div>
+				</div>
+			</div>
+
+			<div ng-if = "currentPage == 3" class="w3-animate-left">
+				<div align="right">Step 3 of 6</div>
+					<h4>Educational Background</h4><br/>
+					<table class="table">
+						<tr align="center">
+							<td>Education Level</td>
+							<td>Name of School/University</td>
+							<td>Year Started</td>
+							<td>Year Ended</td>
+							<td>Year Graduated</td>
+							<td>Course</td>
+						</tr>
+						<tr ng-repeat="educ in education">
+							<td>
+								<select class="form-control input-sm" ng-model="educ.level">
+									<option ng-repeat="educlvl in educationlvls">{{educlvl}}</option>
+								</select>
+							</td>
+							<td><input type="text" class="form-control input-sm" ng-model="educ.name" oninput="this.value = this.value.toUpperCase()"/></td>
+							<td><input type="text" class="form-control input-sm" ng-model="educ.tyear" oninput="this.value = this.value.toUpperCase()"/></td>
+							<td><input type="text" class="form-control input-sm" ng-model="educ.fyear" oninput="this.value = this.value.toUpperCase()"/></td>
+							<td><input type="text" class="form-control input-sm" ng-model="educ.gyear" oninput="this.value = this.value.toUpperCase()"/></td>
+							<td><input type="text" class="form-control input-sm" ng-model="educ.course" oninput="this.value = this.value.toUpperCase()"/></td>
+							<td align="center">
+								<button ng-click="removeRow('education', $index)" class="btn btn-primary"><i class="fa fa-minus"></i></button>
+							</td>
+						</tr>
+					</table>
+					<div align="left">
+						<button class="btn btn-primary btn-sm" ng-click="educAdd()">Add</button>
+					</div>
+			</div>
+
+			<div ng-if = "currentPage == 4" class="w3-animate-left">
+				<div align="right">Step 4 of 6</div>
+				<h4>Scholarship / Awards </h4><br/>
+
+				<table class="table">
+					<tr align="center">
+						<td>Name of Scholarship / Awards</td>
+						<td>Year Recieved</td>
+						<td></td>
+					</tr>
+					<tr ng-repeat = "scho in scholar">
+						<td><input type="text" class="form-control input-sm" ng-model = "scho.scholarname" maxlength="150" oninput="this.value = this.value.toUpperCase()"/></td>
+						<td><input type="text" class="form-control input-sm" ng-model = "scho.scholaryear" maxlength="50" oninput="this.value = this.value.toUpperCase()"/></td>
+						<td align="center">
+							<button ng-click="removeRow('scholar', $index)" class="btn btn-primary"><i class="fa fa-minus"></i></button>
+						</td>
+					</tr>
+
+				</table>
+				<div align="left">
+					<button class="btn btn-primary btn-sm" ng-click="scholarAdd()">Add</button>
+				</div>
+
+				<h4>Licensing Examination/s Taken</h4><br/>
+
+				<table class="table">
+					<tr align="center">
+						<td>Name of Examination</td>
+						<td>Rating</td>
+						<td>Date <i>(yyyy-mm-dd)</i></td>
+						<td>Place</td>
+						<td></td>
+					</tr>
+					<tr ng-repeat = "lic in license">
+						<td><input type="text" class="form-control input-sm" ng-model="lic.name" maxlength="500" oninput="this.value = this.value.toUpperCase()"/></td>
+						<td><input type="text" class="form-control input-sm" ng-model="lic.rating" maxlength="50" oninput="this.value = this.value.toUpperCase()"/></td>
+						<td><input type="date" class="form-control input-sm" ng-model="lic.date" placeholder="yyyy-mm-dd" maxlength="50"/></td>
+						<td><input type="text" class="form-control input-sm" ng-model="lic.place" maxlength="500" oninput="this.value = this.value.toUpperCase()"/></td>
+						<td align="center">
+							<button ng-click="removeRow('license', $index)" class="btn btn-primary"><i class="fa fa-minus"></i></button>
+						</td>
+					</tr>
+
+				</table>
+				<div align="left">
+					<button class="btn btn-primary btn-sm" ng-click="licenseAdd()">Add</button>
+				</div>
+
+			</div>
+			<div ng-if="currentPage == 5" class="w3-animate-left">
+				<div align="right">Step 5 of 6</div>
+				<h4>Languages/ Dialects Spoken</h4>
+
+								
+				<div class="col-xs-12 col-sm-12 col-md-12">
+					<textarea class="form-control input-sm" ng-model="other.dialect" maxlength="500" oninput="this.value = this.value.toUpperCase()"></textarea><br/>
+				</div>
+
+				<h4>Hobbies and other interest</h4>
+
+				<div class="col-xs-12 col-sm-12 col-md-12">
+					<textarea class="form-control input-sm" ng-model="other.hobbies" maxlength="500" oninput="this.value = this.value.toUpperCase()"></textarea><br/>
+				</div>
+
+				<h4>Personality Traits (List 3 Strengths / Weaknesses)</h4>
+
+				<div class="col-xs-12 col-sm-12 col-md-12">
+					<h5>Strengths</h5>
+					<textarea class="form-control input-sm" ng-model="other.strength" maxlength="500" oninput="this.value = this.value.toUpperCase()"></textarea>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-12">
+					<h5>Weaknesses</h5>
+					<textarea class="form-control input-sm" ng-model="other.weakness" maxlength="500" oninput="this.value = this.value.toUpperCase()"></textarea><br/>
+				</div>
+
+				<h4>Additional Information</h4>
+
+				<div class="col-xs-12 col-sm-12 col-md-12">
+					<h5>
+						Have you been separated from a company for cause? &nbsp &nbsp
+						<input type="radio" name="cause" value="Yes" ng-model="other.comp" oninput="this.value = this.value.toUpperCase()"/> Yes &nbsp &nbsp &nbsp<input type="radio" name="cause" value="No" ng-model="other.comp"/> No <br/><br/>
+						If Yes, details <br/>&nbsp <input type="text" class="form-control input-sm" ng-model="other.Ycomp" maxlength="500" oninput="this.value = this.value.toUpperCase()"/><br/>
+					</h5>
+				</div>
+
+				<h4>Driving Information</h4>
+
+				<div class="col-xs-12 col-sm-12 col-md-12">
+					<h5>
+						Years of driving experience &nbsp <br/> &nbsp <input type="number" class="form-control input-sm" style="width:10%" ng-model="other.yrDriving"/>
+						<br/>Have you been involved in vehicular accident? &nbsp &nbsp
+						<input type="radio" name="Vcause" value="Yes" ng-model="other.vAcc"/> Yes &nbsp &nbsp &nbsp<input type="radio" name="Vcause" value="No" ng-model="other.vAcc"/> No <br/><br/>
+						If Yes, make a brief description of accident <br/>&nbsp <textarea class="form-control input-sm" ng-model="other.yVAcc" maxlength="500" oninput="this.value = this.value.toUpperCase()"></textarea>
+					</h5>
+				</div>
+
+			</div>
+
+			<div ng-if="currentPage == 6" class="w3-animate-left">
+				<div align="right">Step 6 of 6</div>
+				<h4>Working Experience (Include vocational jobs)</h4>
+
+				
+				<div class="col-xs-12 col-sm-12 col-md-12">
+					<table class="table">
+						<tr align="center">
+							<td>Employer's Name</td>
+							<td>Last Position Held</td>
+							<td>Employed From <i>(yyyy-mm-dd)</i></td>
+							<td>Employed To <i>(yyyy-mm-dd)</i></td>
+							<td>Last Salary Held</td>
+							<td>Responsibilities (briefly)</td>
+							<td></td>
+						</tr>
+						<tr ng-repeat = "work in workingexp">
+							<td><input type="text" class="form-control input-sm" ng-model = "work.name" maxlength="100"  oninput="this.value = this.value.toUpperCase()"/></td>
+							<td><input type="text" class="form-control input-sm" ng-model = "work.position" maxlength="70"  oninput="this.value = this.value.toUpperCase()"/></td>
+							<td><input type="date" class="form-control input-sm" ng-model = "work.fdate" placeholder="yyyy-mm-dd" maxlength="50" oninput="this.value = this.value.toUpperCase()"/></td>
+							<td><input type="date" class="form-control input-sm" ng-model = "work.tdate" placeholder="yyyy-mm-dd" maxlength="50" oninput="this.value = this.value.toUpperCase()"/></td>
+							<td>
+								<div class="col-md-12">
+								<div class="col-md-2" align="right">
+									<p> &#8369;</p>
+								</div>
+								<div class="col-md-10" align="left">
+								<input type="number" class="form-control input-sm" ng-model = "work.salary" placeholder="00.00" maxlength="50"/></div>
+							</div></td>
+							<td><textarea ng-model = "work.responsibility" class="form-control input-sm" style="resize:none" cols="2" rows="3" maxlength="250" oninput="this.value = this.value.toUpperCase()"></textarea></td>
+							<td align="center">
+								<button ng-click="removeRow('workingexp', $index)" class="btn btn-primary"><i class="fa fa-minus"></i></button>
+							</td>
+						</tr>
+							
+						
+					</table>
+					<div align="left">
+						<button class="btn btn-primary btn-sm" ng-click="workAdd()">Add</button><br/><br/>
+					</div>
+				</div>
+
+				<h4>Trainings Attended</h4>
+
+				
+				<div class="col-xs-12 col-sm-12 col-md-12">
+					<table class="table">
+						<tr align="center">
+							<td>Title</td>
+							<td>Conducted By</td>
+							<td>Date <i>(yyyy-mm-dd)</i></td>
+							<td>Where Held</td>
+							<td></td>
+						</tr>
+						<tr ng-repeat ="train in trainings">
+							<td><input type="text" class="form-control input-sm" ng-model="train.title" oninput="this.value = this.value.toUpperCase()"/></td>
+							<td><input type="text" class="form-control input-sm" ng-model="train.conduct" oninput="this.value = this.value.toUpperCase()"/></td>
+							<td><input type="date" class="form-control input-sm" ng-model="train.date" placeholder="yyyy-mm-dd" oninput="this.value = this.value.toUpperCase()"/></td>
+							<td><input type="text" class="form-control input-sm" ng-model="train.held" oninput="this.value = this.value.toUpperCase()"/></td>
+							<td align="center">
+								<button ng-click="removeRow('trainings', $index)" class="btn btn-primary"><i class="fa fa-minus"></i></button>
+							</td>
+						</tr>
+					</table>
+					<div align="left">
+						<button class="btn btn-primary btn-sm" ng-click="trainingAdd()">Add</button><br/><br/>
+					</div>
+				</div>
+
+				<h4>Personal References</h4>
+
+				
+				<div class="col-xs-12 col-sm-12 col-md-12">
+					<table class="table">
+						<tr align="center">
+							<td>Name</td>
+							<td>Contact No.</td>
+							<td>Address</td>
+							<td>Designation</td>
+							<td></td>
+						</tr>
+						<tr ng-repeat = "ref in personalRef">
+							<td><input type="text" class="form-control input-sm" ng-model = "ref.name" maxlength="75" oninput="this.value = this.value.toUpperCase()"/></td>
+							<td><input type="text" class="form-control input-sm" ng-model = "ref.contact" maxlength="50" oninput="this.value = this.value.toUpperCase()"/></td>
+							<td><input type="text" class="form-control input-sm" ng-model = "ref.address" maxlength="150" oninput="this.value = this.value.toUpperCase()"/></td>
+							<td><input type="text" class="form-control input-sm" ng-model = "ref.designation" maxlength="50" oninput="this.value = this.value.toUpperCase()"/></td>
+							<td align="center">
+								<button ng-click="removeRow('personalRef', $index)" class="btn btn-primary"><i class="fa fa-minus"></i></button>
+							</td>
+						</tr>
+					</table>
+					<div align="left">
+						<button class="btn btn-primary btn-sm" ng-click="personalRefAdd()">Add</button><br/><br/>
+					</div>
+				</div>
+
+			</div>
+
+   			
+
+
+
+
+<!-- /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////// -->
+		<div ng-if="currentPage == 7" class="w3-animate-left">
+		<div>
+   			<div class="col-xs-12 col-sm-12 col-md-12">
+   				<div align="center">
+   					<img src="{{ tempImage }}" width="200px" height="150px"/>
+   				</div>
+   				
+				<h4>Personal Data</h4>
+				
+				<div class="col-xs-12 col-sm-12 col-md-2">
+					Surname
+					<input class="form-control input-sm" style="text-transform:uppercase" ng-model="personal.sname" readonly/>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-4">
+					Name
+					<input class="form-control input-sm" style="text-transform:uppercase" ng-model="personal.fname" readonly/>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-2">
+					Middle Name
+					<input class="form-control input-sm" style="text-transform:uppercase" ng-model="personal.mname" readonly/>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-2">
+					Suffix
+					<input class="form-control input-sm" style="text-transform:uppercase" ng-model="personal.suffix" readonly/>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-2">
+					Nickname
+					<input class="form-control input-sm" style="text-transform:uppercase" ng-model="personal.nname" readonly/>
+				</div>
+				
+				
+				<div class="col-xs-12 col-sm-12 col-md-2">
+					Phone
+					<input class="form-control input-sm" style="text-transform:uppercase" ng-model="personal.pphone" readonly/>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-2">
+					Mobile Phone
+					<input class="form-control input-sm" style="text-transform:uppercase" ng-model="personal.handphone" readonly/>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-2">
+					Email Address
+					<input type="text" class="form-control input-sm" ng-model="personal.email" readonly/>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-2">
+					Date of Birth
+					<input type="date" class="form-control input-sm" ng-model="personal.dob" readonly/>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-2">
+					Place of Birth
+					<input type="text" class="form-control input-sm" ng-model="personal.pob" readonly/>
+				</div>
+
+				<div class="col-xs-12 col-sm-12 col-md-2">
+					Religion
+					<input type="text" class="form-control input-sm" ng-model="personal.religion" readonly />
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-2">
+					Nationality
+					<input type="text" class="form-control input-sm" ng-model="personal.nationality" readonly/>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-2">
+					Status
+					<input class="form-control input-sm" ng-model="personal.status" readonly>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-2">
+					Gender
+					<input class="form-control input-sm" ng-model="personal.sex" readonly>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-2">
+					Blood Type
+					<input class="form-control input-sm" ng-model="personal.btype" readonly>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-2">
+					Height
+					<input class="form-control input-sm" ng-model="personal.height" readonly>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-2">
+					Weight
+					<input class="form-control input-sm" ng-model="personal.weight" readonly>
+				</div>
+
+				<div class="col-xs-12 col-sm-12 col-md-2">
+					Driver's License Number
+					<input class="form-control input-sm" style="text-transform:uppercase" ng-model="personal.dlicense" readonly/>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-2">
+					SSS No.
+					<input type="text" class="form-control input-sm" ng-model="personal.sssno" readonly/>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-2">
+					TIN Number
+					<input type="text" class="form-control input-sm" ng-model="personal.tinno" readonly/>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-2">
+					HDMF Number
+					<input type="text" class="form-control input-sm" ng-model="personal.hdmfno" readonly/>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-2">
+					Philhealth
+					<input type="text" class="form-control input-sm" ng-model="personal.phealth" readonly/>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-12">
+					<br/>
+					<h5 style="margin-bottom:0px;">City Address</h5>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-3">
+					House No/Block & Lot No
+					<input class="form-control input-sm" ng-model="personal.chouseno" maxlength="150" readonly />
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-3">
+					Building Name
+					<input class="form-control input-sm" ng-model="personal.cbldngname" maxlength="150" readonly />
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-3">
+					Street
+					<input class="form-control input-sm" ng-model="personal.cstreet" maxlength="150" readonly />
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-3">
+					Subdivision/ Village
+					<input class="form-control input-sm" ng-model="personal.csubd" maxlength="150" readonly />
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-3">
+					Barangay
+					<input class="form-control input-sm" ng-model="personal.cbrngy" maxlength="150" readonly />
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-3">
+					City
+					<input class="form-control input-sm" ng-model="personal.ccity" maxlength="150" readonly />
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-3">
+					Province
+					<input class="form-control input-sm" ng-model="personal.cprov" maxlength="150" readonly />
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-3">
+					Zipcode
+					<input class="form-control input-sm" ng-model="personal.czipcode" maxlength="150" readonly />
+				</div>
+				
+				<div class="col-xs-12 col-sm-12 col-md-12">
+					<br/>
+					<h5 style="margin-bottom:0px;">Permanent Address</h5>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-3">
+					House No/Block & Lot No
+					<input class="form-control input-sm" ng-model="personal.phouseno" maxlength="150" readonly/>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-3">
+					Building Name
+					<input class="form-control input-sm" ng-model="personal.pbldngname" maxlength="150" readonly/>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-3">
+					Street
+					<input class="form-control input-sm" ng-model="personal.pstreet" maxlength="150" readonly/>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-3">
+					Subdivision/ Village
+					<input class="form-control input-sm" ng-model="personal.psubd" maxlength="150" readonly/>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-3">
+					Barangay
+					<input class="form-control input-sm" ng-model="personal.pbrngy" maxlength="150" readonly/>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-3">
+					City
+					<input class="form-control input-sm" ng-model="personal.pcity" maxlength="150" readonly/>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-3">
+					Province
+					<input class="form-control input-sm" ng-model="personal.pprov" maxlength="150" readonly/>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-3">
+					Zipcode
+					<input class="form-control input-sm" ng-model="personal.pzipcode" maxlength="150" readonly/>
+				</div>
+				<!-- <div class="col-xs-12 col-sm-12 col-md-4">
+					Telephone
+					<input class="form-control input-sm" ng-model="personal.pphone" maxlength="20"/>
+				</div> -->
+				<div class="col-xs-12 col-sm-12 col-md-12">
+					<br/>
+					<h5 style="margin-bottom:0px;">Contact Person in case of Emergency</h5>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-4">
+					Name
+					<input type="text" class="form-control input-sm" ng-model="personal.app_e_name" readonly/>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-4">
+					Contact No.
+					<input type="text" class="form-control input-sm" ng-model="personal.app_e_number" readonly/>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-4">
+					Relationship
+					<input type="text" class="form-control input-sm" ng-model="personal.app_e_notes" readonly/>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-4">
+					Name
+					<input type="text" class="form-control input-sm" ng-model="personal.app_e_name2" readonly/>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-4">
+					Contact No.
+					<input type="text" class="form-control input-sm" ng-model="personal.app_e_number2" readonly/>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-4">
+					Relationship
+					<input type="text" class="form-control input-sm" ng-model="personal.app_e_notes2" readonly/>
+				</div>
+
+			</div>
+
+		</div>
+			<div class="col-xs-12 col-sm-12 col-md-12">
+
+				<h4>Family Members</h4><br/>
+
+				<div class="col-xs-12 col-sm-12 col-md-12">
+					<table class="table">
+						<thead>
+								<th>Name</th>
+								<th>Birthday</th>
+								<th>Age</th>
+								<th>Relationship</th>
+								<th>Occupation</th>
+								<th>Phone Number</th>
+								<th>Address</th>
+								<th>Dependent</th>
+								<th></th>
+							</thead>
+							<tr ng-repeat="fam in family">
+								<td><input type="text" class="form-control input-sm" ng-model="fam.name" oninput="this.value = this.value.toUpperCase()" readonly/></td>
+								<td>
+									<input type="date" class="form-control input-sm" ng-model="fam.bday" oninput="this.value = this.value.toUpperCase()" ng-change="computeAge(fam.bday, $index)" readonly/>
+								</td>
+								<td><input type="number" class="form-control input-sm" ng-model="fam.age" readonly/></td>
+								<td>
+									<select class="form-control input-sm" ng-model="fam.relationship" disabled>
+										<option ng-repeat="rel in relationships">{{rel}}</option>
+									</select>
+								</td>
+								<td><input type="text" class="form-control input-sm" ng-model="fam.occ" oninput="this.value = this.value.toUpperCase()" readonly/></td>
+								<td><input type="text" class="form-control input-sm" ng-model="fam.phone" oninput="this.value = this.value.toUpperCase()" readonly/></td>
+								<td><input type="text" class="form-control input-sm" ng-model="fam.address" oninput="this.value = this.value.toUpperCase()" readonly/></td>
+								<td align="center"><input type="checkbox"  ng-model="fam.dependent" readonly/></td>
+							</tr>
+					</table>
+				</div>
+			</div>
+
+			<div class="col-xs-12 col-sm-12 col-md-12">
+				<h4>Educational Background</h4><br/>
+				<table class="table">
+					<tr align="center">
+						<td>Education Level</td>
+						<td>Name of School/University</td>
+						<td>Year Started</td>
+						<td>Year Ended</td>
+						<td>Year Graduated</td>
+						<td>Course</td>
+					</tr>
+					<tr ng-repeat="educ in education">
+						<td>
+							<select class="form-control input-sm" ng-model="educ.level" disabled>
+								<option ng-repeat="educlvl in educationlvls">{{educlvl}}</option>
+							</select>
+						</td>
+						<td><input type="text" class="form-control input-sm" ng-model="educ.name" oninput="this.value = this.value.toUpperCase()" readonly/></td>
+						<td><input type="text" class="form-control input-sm" ng-model="educ.tyear" oninput="this.value = this.value.toUpperCase()" readonly/></td>
+						<td><input type="text" class="form-control input-sm" ng-model="educ.fyear" oninput="this.value = this.value.toUpperCase()" readonly/></td>
+						<td><input type="text" class="form-control input-sm" ng-model="educ.gyear" oninput="this.value = this.value.toUpperCase()" readonly/></td>
+						<td><input type="text" class="form-control input-sm" ng-model="educ.course" oninput="this.value = this.value.toUpperCase()" readonly/></td>
+					</tr>
+				</table>
+			</div>
+			<div class="col-xs-12 col-sm-12 col-md-12">
+
+				<h4>Scholarship / Awards </h4><br/>
+
+				<table class="table">
+					<tr align="center">
+						<td>Name of Scholarship / Awards</td>
+						<td>Year Recieved</td>
+					</tr>
+					<tr ng-repeat = "scho in scholar">
+						<td><input type="text" class="form-control input-sm" ng-model = "scho.scholarname" readonly/></td>
+						<td><input type="text" class="form-control input-sm" ng-model = "scho.scholaryear" readonly/></td>
+					</tr>
+
+				</table>
+				<br/>
+
+				
+
+				<h4>Licensing Examination/s Taken</h4><br/>
+
+				<table class="table">
+					<tr align="center">
+						<td>Name of Examination</td>
+						<td>Rating</td>
+						<td>Date</td>
+						<td>Place</td>
+					</tr>
+					<tr ng-repeat = "lic in license">
+						<td><input type="text" class="form-control input-sm" ng-model="lic.name" readonly/></td>
+						<td><input type="text" class="form-control input-sm" ng-model="lic.rating" readonly/></td>
+						<td><input type="date" class="form-control input-sm" ng-model="lic.date" readonly/></td>
+						<td><input type="text" class="form-control input-sm" ng-model="lic.place" readonly/></td>
+					</tr>
+
+				</table>
+				<br/>
+
+			</div>
+			<div>
+
+				<h4>Languages/ Dialects Spoken</h4>
+
+								
+				<div class="col-xs-12 col-sm-12 col-md-12">
+					<textarea class="form-control input-sm" ng-model="other.dialect" readonly></textarea><br/>
+				</div>
+
+				<h4>Hobbies and other interest</h4>
+
+				<div class="col-xs-12 col-sm-12 col-md-12">
+					<textarea class="form-control input-sm" ng-model="other.hobbies" readonly></textarea><br/>
+				</div>
+
+				<h4>Personality Traits (List 3 Strengths / Weaknesses)</h4>
+
+				<div class="col-xs-12 col-sm-12 col-md-12">
+					<h5>Strengths</h5>
+					<textarea class="form-control input-sm" ng-model="other.strength" readonly></textarea>
+				</div>
+				<div class="col-xs-12 col-sm-12 col-md-12">
+					<h5>Weaknesses</h5>
+					<textarea class="form-control input-sm" ng-model="other.weakness" readonly></textarea><br/>
+				</div>
+
+				<h4>Additional Information</h4>
+
+				<div class="col-xs-12 col-sm-12 col-md-12">
+					<h5>
+						Have you been separated from a company for cause? &nbsp &nbsp
+						<input type="radio" name="cause" value="Yes" ng-model="other.comp" disabled/> Yes &nbsp &nbsp &nbsp<input type="radio" name="cause" value="No" ng-model="other.comp" disabled/> No <br/><br/>
+						If Yes, details <br/>&nbsp <input type="text" class="form-control input-sm" ng-model="other.Ycomp"><br/>
+					</h5>
+				</div>
+
+				<h4>Driving Information</h4>
+
+				<div class="col-xs-12 col-sm-12 col-md-12">
+					<h5>
+						Years of driving experience &nbsp <br/> &nbsp <input type="number" class="form-control input-sm" style="width:10%" ng-model="other.yrDriving"/>
+						<br/>Have you been involved in vehicular accident? &nbsp &nbsp
+						<input type="radio" name="Vcause" value="Yes" ng-model="other.vAcc" disabled/> Yes &nbsp &nbsp &nbsp<input type="radio" name="Vcause" value="No" ng-model="other.vAcc" disabled/> No <br/><br/>
+						If Yes, make a brief description of accident <br/>&nbsp <textarea class="form-control input-sm" ng-model="other.yVAcc"></textarea>
+					</h5>
+				</div>
+
+			</div>
+
+			<div class="col-xs-12 col-sm-12 col-md-12">
+				<br/>
+				<h4>Working Experience (Include vocational jobs)</h4>
+
+				
+				<div class="col-xs-12 col-sm-12 col-md-12">
+					<table class="table">
+						<tr align="center">
+							<td>Employer's Name</td>
+							<td>Last Position Held</td>
+							<td>Employed From</td>
+							<td>Employed To</td>
+							<td>Last Salary Held</td>
+							<td>Responsibilities (briefly)</td>
+						</tr>
+						
+							<tr ng-repeat = "work in workingexp">
+								<td><input type="text" class="form-control input-sm" ng-model = "work.name" readonly/></td>
+								<td><input type="text" class="form-control input-sm" ng-model = "work.position" readonly/></td>
+								<td><input type="date" class="form-control input-sm" ng-model = "work.fdate" readonly/></td>
+								<td><input type="date" class="form-control input-sm" ng-model = "work.tdate" readonly/></td>
+								<td>
+									<div class="col-md-12">
+									<div class="col-md-2" align="right">
+										<p> &#8369;</p>
+									</div>
+									<div class="col-md-10" align="left">
+									<input type="number" class="form-control input-sm" ng-model = "work.salary" placeholder="00.00" readonly/></div>
+								</div></td>
+								<td><textarea ng-model = "work.responsibility" class="form-control input-sm" style="resize:none" cols="2" rows="3" readonly></textarea></td>
+							</tr>
+							
+						
+					</table>
+					<br/>
+				</div>
+
+				<h4>Trainings Attended</h4>
+
+				
+				<div class="col-xs-12 col-sm-12 col-md-12">
+					<table class="table">
+						<tr align="center">
+							<td>Title</td>
+							<td>Conducted By</td>
+							<td>Date</td>
+							<td>Where Held</td>
+
+						</tr>
+						<tr ng-repeat ="train in trainings">
+							<td><input type="text" class="form-control input-sm" ng-model="train.title" readonly/></td>
+							<td><input type="text" class="form-control input-sm" ng-model="train.conduct" readonly/></td>
+							<td><input type="date" class="form-control input-sm" ng-model="train.date" readonly/></td>
+							<td><input type="text" class="form-control input-sm" ng-model="train.held" readonly/></td>
+						</tr>
+					</table>
+					<br/>
+				</div>
+
+				<h4>Personal References</h4>
+
+				
+				<div class="col-xs-12 col-sm-12 col-md-12">
+					<table class="table">
+						<tr align="center">
+							<td>Name</td>
+							<td>Contact No.</td>
+							<td>Address</td>
+							<td>Designation</td>
+						</tr>
+						<tr ng-repeat = "ref in personalRef">
+							<td><input type="text" class="form-control input-sm" ng-model = "ref.name" readonly/></td>
+							<td><input type="text" class="form-control input-sm" ng-model = "ref.contact" readonly/></td>
+							<td><input type="text" class="form-control input-sm" ng-model = "ref.address" readonly/></td>
+							<td><input type="text" class="form-control input-sm" ng-model = "ref.designation" readonly/></td>
+						</tr>
+					</table>
+				</div>
+
+			</div>
+		</div>
+		<div class="col-xs-12 col-sm-12 col-md-12" align="right">
+			<br/><br/>
+			<button class="btn btn-primary" ng-if="currentPage != 1" ng-click="prevPage()"><< Previous</button>
+			<button class="btn btn-primary" ng-if="currentPage < 6" ng-click="nextPage()">Next >></button>
+			<button class="btn btn-primary" ng-if="currentPage == 6" ng-click="nextPage()">Finish >></button>
+			<button class="btn btn-primary" ng-if="currentPage == 7" ng-click="printApp()">Print </button>
+			<button class="btn btn-primary" ng-if="currentPage == 7 && isPrint == true" ng-click="guestSubmit()">Submit</button>
+		</div>
+		</div>
+	</div>
+</div>

@@ -1,0 +1,33 @@
+<div class="row">
+    <div class="col-sm-12">
+    	<br/>
+    	<div class="col-sm-12">
+    		<h3><strong>Administration</strong></h3>
+    		<input class="form-control input-sm" type="date" ng-model="dtr_date" />
+    		<button class="btn btn-primary" ng-click="getEmpAttendancePayroll(dtr_date)">OK</button>
+    		<table class="table table-hover">
+    			<tr>
+    				<td><strong>ID</strong></td>
+    				<td><strong>Name</strong></td>
+    				<td><strong>Date</strong></td>
+    				<td><strong>Payroll IN</strong></td>
+    				<td><strong>First IN</strong></td>
+    				<td><strong>Payroll OUT</strong></td>
+    				<td><strong>Last OUT</strong></td>
+    				<td><strong></strong></td>
+    			</tr>
+    			<tr ng-repeat="log in attendanceLogs">
+    				<td>{{ log.emp_code }}</td>
+    				<td>{{ log.emp_lname + ' ' + log.emp_fname }}</td>
+    				<td>{{ log.dtr_date }}</td>
+    				<td>{{ log.payroll_in }}</td>
+    				<td>{{ log.first_in }}</td>
+    				<td>{{ log.payroll_out }}</td>
+    				<td>{{ log.last_out }}</td>
+    				<td><button ng-show="(log.payroll_in != log.first_in) || (log.payroll_out != log.last_out)" class="btn btn-warning" ng-click="fixAttendance(log.dtr_date, log.emp_code, log.first_in, log.last_out)">Fix</button></td>
+    			</tr>
+    		</table>
+
+    	</div>
+    </div>
+</div>

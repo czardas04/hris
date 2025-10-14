@@ -1,0 +1,79 @@
+<img src="contents/images/companies/aspac.png" width="100%" ng-hide="true"/>
+<img src="contents/images/companies/superhawk.png" width="100%" ng-hide="true"/>
+<img src="contents/images/companies/alkhemy.png" width="100%" ng-hide="true"/>
+<img src="contents/images/companies/awli.png" width="100%" ng-hide="true"/>
+<div align="right">
+     <button ui-sref = "pmes-new-evaluation" class="btn btn-primary btn-sm" ng-if="positionLevel == 'dh' || positionLevel == 'dvh' || positionLevel == 'ch'"><i class="glyphicon glyphicon-file"></i> Create New Evaluation
+     </button>
+</div>
+<div class="row">
+    <div class="col-lg-12">
+            <div class="panel-body">
+                    <div class="col-xs-12 col-sm-12">
+                        <div class="page-header"><h3> &nbsp  PMES - Evaluation</h3></div>
+                        <div class="bs-component">
+                            <div align="right">
+                            <form class="form-inline">
+                                <select class="form-control input-sm" ng-model="status_type" ng-change="getEvaluationList(status_type)" ng-options="c.status_type as c.status_desc for c in status">
+                                </select>
+                            </form>
+                            </div>
+                            
+
+                            <table class="table table-striped table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Date Created</th>
+                                        <th>Employee Name</th>
+                                        <th>Position Title</th>
+                                        <th>Type of Review</th>
+                                        <th>Period Covered</th>
+                                        <th>Rating</th>
+                                        <th>Status</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr dir-paginate="evaluation in evaluationList|orderBy:sortKey:reverse|filter:search.$|itemsPerPage:10">
+                                        <td>{{ evaluation.created_date }}</td>
+                                        <td>{{ evaluation.appraisee_name }}</td>
+                                        <td>{{ evaluation.position_name }}</td>
+                                        <td>
+                                            <p ng-if="evaluation.review_type == 'A'">ANNUAL</p>
+                                            <p ng-if="evaluation.review_type == 'SA'">SEMI-ANNUAL</p>
+                                            <p ng-if="evaluation.review_type == 'O'">OTHERS</p>
+                                        </td>
+                                        <td>
+                                            {{ evaluation.period_from + ' - ' + evaluation.period_to }}
+                                        </td>
+                                        <td>{{ evaluation.weighted_score }}</td>
+                                        <td>
+                                            <p ng-if="evaluation.status == 'A'">DRAFT</p>
+                                            <p ng-if="evaluation.status == 'FA'">FOR APPROVAL</p>
+                                            <p ng-if="evaluation.status == 'X'">DISCUSSED</p>
+                                            <p ng-if="evaluation.status == 'F'">FINALIZED</p>
+                                            <p ng-if="evaluation.status == 'FD'">APROVED - FOR DISCUSSION</p>
+                                        </td>
+                                        <td>
+                                            <button class="btn btn-primary btn-xs" ui-sref="pmes-performance-evaluation({id: evaluation.id})">&nbsp View &nbsp </button>
+                                            <button class="btn btn-danger btn-xs" ng-click="deleteEvaluation(evaluation.id)" ng-if="evaluation.status == 'A'">&nbsp Delete &nbsp </button>
+                                            <x  ng-if="evaluation.status == 'A' && evaluation.remarks != ''"> &nbsp; &nbsp;  <i class="fa fa-comments-o" style="color: red; cursor: pointer;" title="View Approver's comment" ng-click="viewRemarks(evaluation.remarks)"></i></x>
+                                            <button ng-show="evaluation.status == 'X' || evaluation.status == 'F'" class="btn btn-primary btn-xs" ng-click="printReportForm(evaluation.id)">&nbsp Print &nbsp </button>
+                                        </td>
+                                    </tr>
+                                    <tr ng-if="(evaluationList | filter:search.$).length <= 0">
+                                    <td colspan="8">No result (0 found)</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            
+                            <div align="right"> 
+                            <dir-pagination-controls max-size="10" direction-links="true" boundary-links="true" >
+                            </dir-pagination-controls>
+                            </div>
+                        </div>
+                    </div>
+            </div>
+        </div>
+</div>

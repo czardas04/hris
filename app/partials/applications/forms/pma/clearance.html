@@ -1,0 +1,649 @@
+<!-- 
+<style>
+    .pr {   padding:5px;
+            margin-top:5px;
+            margin-bottom:5px;
+            border: dashed 2px black;
+            text-align: justify;
+         }       
+
+         
+    body {
+        font-family: Arial, sans-serif;
+        margin: 20px;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    th, td {
+        border: 1px solid #000;
+        padding: 8px;
+        text-align: left;
+    }
+    th {
+        background-color: #f2f2f2;
+    }
+    .header-table input {
+        width: 100%;
+        border: none;
+        border-bottom: 1px solid #000;
+        outline: none;
+    }
+    .footer {
+        margin-top: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+        gap: 20px; /* Optional: Adjust spacing between columns */
+    }
+    .footer-column {
+        flex: 1; /* Ensures equal column width */
+        text-align: center; /* Centers the content within each column */
+    }
+    .footer-column .name {
+        font-weight: bold; /* Optional: Bold for the name */
+        margin-bottom: 5px; /* Space between name and position */
+    }
+    .footer-column .position {
+        font-style: italic; /* Optional: Italic for position */
+        margin-bottom: 10px; /* Space between position and input */
+    }
+    .footer-column input {
+        border:none;
+        border-bottom: 1px solid black;
+        width: 80%; /* Adjust width of the input field */
+    }
+    /* Underline the department */
+    .underline {
+        text-decoration: underline;
+    }
+    /* Allow text to wrap */
+    .remarks {
+        word-wrap: break-word;
+        max-width: 200px; /* Adjust the max-width as needed */
+        white-space: pre-wrap;
+    }
+</style>
+
+<div class="row" align="center">
+    <div class="col-lg-12" align="center">
+        <div align="center">
+            <div class="panel-body" align ="center">
+                <button align="left" ng-click = "printClearance()">print</button><br>
+
+                <img  ng-if="employee_record.comp201.emp_company == 'SUPERHAWK LOGISTICS INC.'" src="contents/images/companies/SUPERHAWK.png" style="width: 7%;">
+                <img ng-if="employee_record.comp201.emp_company == 'ASPAC INTERNATIONAL INC.'"  src="contents/images/companies/ASPAC.png" style="width: 7%;">
+                <h4>{{employee_record.comp201.emp_company}}</h2>
+                <h4>HR & ADMIN DIVISION</h2>
+                <h4>Employee Clearance Form</h2>
+
+                <table class="header-table">
+                    <tr>
+                        <td>Name: {{employee_record.comp201.emp_name}}  </td>
+                        <td>Date Filed: {{employee_record.comp201.emp_hdate}}  </td>
+                    </tr>
+                    <tr>
+                        <td>Signature: </td>
+                        <td>Date Hired: </td>
+                    </tr>
+                    <tr>
+                        <td>Position: {{employee_record.comp201.emp_position}}  </td>
+                        <td>Date of Resignation: </td>
+                    </tr>
+                    <tr>
+                        <td>Department: {{employee_record.dept_des}}   </td>
+                        <td>Employment Status: </td>
+                    </tr>
+                </table>
+                <div class="pr">
+                    <p>
+                        <strong>To All Concerned Employees:</strong><br>
+                        Please be advised that the above-mentioned employee is resigning / was separated on the said effective date.
+                        Accomplish the details below to identify his/her accountability with your department. If the employee has an outstanding
+                        accountability, please indicate the nature and/or amount of accountability; otherwise, sign on the space provided to
+                        indicate that he/she is cleared.
+                    </p>
+    
+                </div>
+                
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Department</th>
+                            <th>Accountability</th>
+                            <th>Remarks</th>
+                            <th style="white-space: normal;">
+                                Assigned Signatory<br>
+                                <p style="font-weight: normal;">(Printed Name and Signature)</p>
+                            </th>
+                            
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td rowspan="6" class="underline">Assigned Department</td>
+                            <td>Confidential Files</td>
+                            <td class="remarks">Lorem ipsum dolor sit amet, consectetur adipiscing elit.</td>
+                            <td  rowspan="6"></td>
+                        </tr>
+                        <tr>
+                            <td>Keys / Manuals</td>
+                            <td class="remarks">Some keys are pending return.</td>
+                            
+                        </tr>
+                        <tr>
+                            <td>Literatures / References</td>
+                            <td class="remarks">All items have been returned.</td>
+                            
+                        </tr>
+                        <tr>
+                            <td>List of Accountabilities</td>
+                            <td class="remarks">Pending list confirmation from HR.</td>
+                            
+                        </tr>
+                        <tr>
+                            <td>Resignation Letter</td>
+                            <td class="remarks">Resignation letter has been submitted.</td>
+                            
+                        </tr>
+                        <tr>
+                            <td>Others</td>
+                            <td class="remarks">Pending clearance on additional office items.</td>
+                            
+                        </tr>
+                        <tr>
+                            <td  rowspan="5" class="underline">Administration Department</td>
+                            <td>Fixed Asset Movement - BMD</td>
+                            <td class="remarks">Asset confirmation still pending.</td>
+                            <td  rowspan="5"></td>
+                        </tr>
+                        <tr>
+                            
+                            <td>Office Equipment</td>
+                            <td class="remarks">Items returned, awaiting inspection.</td>
+                        
+                        </tr>
+                        <tr>
+                            
+                            <td>Office Furniture</td>
+                            <td class="remarks">No pending items.</td>
+                            
+                        </tr>
+                        <tr>
+                            
+                            <td>Vehicle / Vehicle Repair (if applicable)</td>
+                            <td class="remarks">Vehicle repair pending final approval.</td>
+                            
+                        </tr>
+                        <tr>
+                            
+                            <td>Others</td>
+                            <td class="remarks">No additional items to report.</td>
+                            
+                        </tr>
+
+                        <tr>
+                            <td  rowspan="6" class="underline">Finance & Admin Department</td>
+                            <td>Communication Equipment (Cell Phone/iPad)</td>
+                            <td class="remarks">Cell phone is pending return.</td>
+                            <td  rowspan="6"></td>
+                        </tr>
+                        <tr>
+                            
+                            <td>Company Supplies</td>
+                            <td class="remarks">All supplies have been cleared.</td>
+                            
+                        </tr>
+                        <tr>
+                            
+                            <td>Cooperative Loan</td>
+                            <td class="remarks">Loan pending full settlement.</td>
+                            
+                        </tr>
+                        <tr>
+                            
+                            <td>Salary Loan</td>
+                            <td class="remarks">Salary loan fully paid off.</td>
+                            
+                        </tr>
+                        <tr>
+                            
+                            <td>Unliquidated Cash Advance</td>
+                            <td class="remarks">Cash advance pending liquidation.</td>
+                            
+                        </tr>
+                        <tr>
+                            
+                            <td>Others</td>
+                            <td class="remarks">Pending adjustments on final settlement.</td>
+                            
+                        </tr>
+
+                        <tr>
+                            <td  rowspan="4" class="underline">IT Department</td>
+                            <td>Fixed Asset Movement - IT</td>
+                            <td class="remarks">Pending asset return.</td>
+                            <td  rowspan="4"></td>
+                        </tr>
+                        <tr>
+                        
+                            <td>System(s) Access</td>
+                            <td class="remarks">Access revoked for systems.</td>
+                            
+                        </tr>
+                        <tr>
+                            
+                            <td>Email Address(es)</td>
+                            <td class="remarks">Email deactivated.</td>
+                            
+                        </tr>
+                        <tr>
+                            
+                            <td>Files</td>
+                            <td class="remarks">All files have been cleared.</td>
+                            
+                        </tr>
+                        
+                        <tr>
+                            <td  rowspan="7 "class="underline">HR & Admin Division</td>
+                            <td>Employee's Identification Card</td>
+                            <td class="remarks">Pending return of ID card.</td>
+                            <td  rowspan="7"></td>
+                        </tr>
+                        <tr>
+                        
+                            <td>Training Fees / Training Forms</td>
+                            <td class="remarks">Training fees cleared.</td>
+                            
+                        </tr>
+                        <tr>
+                            
+                            <td>Turn-over of Accountabilities</td>
+                            <td class="remarks">Accountabilities turned over to HR.</td>
+                            
+                        </tr>
+                        <tr>
+                            
+                            <td>Uniform (if applicable)</td>
+                            <td class="remarks">Uniform returned and checked.</td>
+                            
+                        </tr>
+                        <tr>
+                            
+                            <td>HRIS+ Deactivation</td>
+                            <td class="remarks">HRIS+ account deactivated.</td>
+                            
+                        </tr>
+                        <tr>
+                            
+                            <td>HMO</td>
+                            <td class="remarks">HMO deactivated.</td>
+                        
+                        </tr>
+                        <tr>
+                            
+                            <td>Others</td>
+                            <td class="remarks">No further actions required.</td>
+                            
+                        </tr>
+                    </tbody>
+                </table>
+                <div align="left" style="font-style:italic;font-size:12px;margin-top:8px;">
+                    Note: When employee is totally cleared of accountabilities, clearance is signed by the Vice President of Finance and the President.
+                </div>
+                <div align="left" style="font-weight: bold;margin-top:8px;">
+                    Certified Cleared by:
+                </div>
+                
+
+
+<div class="footer">
+    <div class="footer-column">
+        <input type="text" >
+        <div class="name">Vice President - Finance & Admin</div>
+       
+    </div>
+    <div class="footer-column">
+        <input type="text">
+        <div class="name">President</div>
+       
+    </div>
+</div>
+
+            </div>
+        </div>
+    </div>
+</div>
+-->
+
+
+<style>
+    .container {
+        width: 800px;
+        margin: auto;
+        /* border: 1px solid black; */
+        padding: 20px;
+    }
+    .header {
+        text-align: center;
+        font-weight: bold;
+        margin-bottom: 20px;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 20px;
+    }
+
+    .section-header {
+        
+        text-align: left;
+        margin: 10px 0;
+    }
+    .input-box {
+        border: none;
+        border-bottom: 2px solid black;
+        width: 100%;
+        height: 20px;
+    }
+    .input-box:focus{
+        outline: none;
+    }
+    .signature-box {
+        display: flex;
+     
+    }   
+    .signature {
+
+        width: 70%;
+    }
+</style>
+
+
+<div class="container">
+
+    <button ng-click="printClearance()"></button>
+    <div class="header" style="text-align: center;">
+  
+        <img src="contents/images/companies/ASPAC.png" style="width: 10%;">
+        <div style="margin-top:10px;">PERSONNEL MOVEMENT ADVICE</div> 
+      
+      
+    </div>
+    
+    
+    <div>
+        <table style="font-size: 15px;margin: 0px; padding: 0;">
+            <tr>
+                <td style="width: 60%;margin-right:5px;"><strong>Date:</strong> 2025-01-25</td>
+                <td style="width: 40%;margin-right:5px;"><strong>Type of Employment:</strong> Probationary</td>
+            </tr>
+            <tr>
+                <td style="width: 50%;margin-right:5px;"> <strong>Name of Employee:</strong> JOSE TOMMY T. MANDAPAT JR.</td>
+                <td style="width: 50%;margin-right:5px;"> <strong>I.D. No.:</strong> A24026</td>
+            </tr>
+            <tr>
+                <td style="width: 50%;margin-right:5px;"> <strong>Job Level:</strong> Supervisor</td>
+                <td style="width: 50%;margin-right:5px;"> </td>
+            </tr>
+        </table>
+       
+    </div>
+
+
+
+    <div style="font-size: 13px;margin-top:20px;margin-bottom: 20px;">
+        You are hereby notified of the following actions affecting your employment:
+    </div>
+
+
+
+
+    <table>
+        <tr style="border-bottom: solid 2px black ; font-size: 15px;" >
+            <th  style="text-align: center;width: 33%;font-weight: bold;">NATURE OF ACTION</th>
+            <td style="width: 1px;">:</td>
+            <th  style="text-align: center;width: 33%;font-weight: bold;">FROM</th>
+            <td style="width: 1px;">:</td>
+            <th  style="text-align: center;width: 33%;font-weight: bold;">TO</th>
+        </tr>
+
+        <tr style=" font-size: 13px;" >
+            <td   style="text-align: center;width: 33%;font-weight: bold;"> </td>
+            <td style="width: 1px;"></td>
+            <td   style="text-align: center;width: 33%;"> POSITION TITLE</td>
+            <td style="width: 1px;">:</td>
+            <td   style="text-align: center;width: 33%;"> POSITION TITLE</td>
+        </tr>
+
+    </table>
+    <table >
+        <tr style="font-size: 13px;">
+            <td  style="width: 33%;">  
+                <input type="text" class="input-box" style="text-align: center;width:60px;" value="">New Hire/Probationary
+            </td>
+            <td style="width: 1px;">:</td>
+            <td   style="text-align: center;width: 33%;font-weight: bold;"></td>
+            <td style="width: 1px;">:</td>
+            <td   style="text-align: center;width: 33%;font-weight: bold;"></td>
+     
+        </tr>
+        <tr style="font-size: 13px;">
+            <td  style="width: 33%;">  
+                <input type="text" class="input-box" style="text-align: center;width:60px;" value="">Regularization 
+            </td>
+            <td style="width: 1px;">:</td>
+            <td   style="text-align: center;width: 33%;font-weight: bold;"></td>
+            <td style="width: 1px;">:</td>
+            <td   style="text-align: center;width: 33%;font-weight: bold;"></td>
+     
+        </tr>
+        <tr style="font-size: 13px;">
+            <td  style="width: 33%;">  
+                <input type="text" class="input-box" style="text-align: center;width:60px;" value="">Salary Adjustment
+            </td>
+            <td style="width: 1px;">:</td>
+            <td   style="text-align: center;width: 33%;font-weight: bold;"></td>
+            <td style="width: 1px;">:</td>
+            <td   style="text-align: center;width: 33%;font-weight: bold;"></td>
+     
+        </tr>
+        <tr style="font-size: 13px;">
+            <td  style="width: 33%;">  
+                <input type="text" class="input-box" style="text-align: center;width:60px;" value="">Transfer/Promotion
+            </td>
+            <td style="width: 1px;">:</td>
+            <td   style="text-align: center;width: 33%;font-weight: bold;"></td>
+            <td style="width: 1px;">:</td>
+            <td   style="text-align: center;width: 33%;font-weight: bold;"></td>
+     
+        </tr>
+        <tr style="font-size: 13px;">
+            <td  style="width: 33%;">  
+                <input type="text" class="input-box" style="text-align: center;width:60px;" value="">Reclassification/Demotion
+            </td>
+            <td style="width: 1px;">:</td>
+            <td   style="text-align: center;width: 33%;font-weight: bold;"></td>
+            <td style="width: 1px;">:</td>
+            <td   style="text-align: center;width: 33%;font-weight: bold;"></td>
+     
+        </tr>
+        <tr style="font-size: 13px;">
+            <td  style="width: 33%;">  
+                <input type="text" class="input-box" style="text-align: center;width:60px;" value="">Change of Title
+            </td>
+            <td style="width: 1px;">:</td>
+            <td   style="text-align: center;width: 33%;font-weight: bold;"></td>
+            <td style="width: 1px;">:</td>
+            <td   style="text-align: center;width: 33%;font-weight: bold;"></td>
+     
+        </tr>
+        <tr style="font-size: 13px;">
+            <td  style="width: 33%;">  
+                <input type="text" class="input-box" style="text-align: center;width:60px;" value="">Others
+            </td>
+            <td style="width: 1px;">:</td>
+            <td   style="text-align: center;width: 33%;font-weight: bold;font-weight: bold;">Probationary</td>
+            <td style="width: 1px;">:</td>
+            <td   style="text-align: center;width: 33%;font-weight: bold;">Regular</td>
+     
+        </tr>
+       
+    </table>
+    <br>
+    <div style="display: flex; margin-top: 10px;">
+        <div style="width:33%;padding-right:10px;text-align: justify;margin-right: 20px;"> <!-- Left column -->
+            <strong style="font-size: 13px;">Particulars/Justifications</strong>
+            <br>
+            <div style="font-size: 13px;">
+                Using short speeches is useful when the speaker wants to keep it straightforward, succinct, and impactful without detracting from the main event.
+            </div>
+        </div>
+        <div style="width: 67%; text-align: center;"> <!-- Right column -->
+            <table style="width: 100%;">
+                <tr style="font-size: 13px;">
+                    <td  style="text-align: center;width: 49%;"><input type="text" class="input-box" style="text-align: center;font-weight:bold;font-weight: bold;" value="0"></td>
+                    <td  style="text-align: center;width: 49%;"><input type="text" class="input-box" style="text-align: center;font-weight:bold;" value="0"></td>
+                </tr>
+                <tr style="font-size: 13px;">
+                   
+                    <td  style="text-align: center;width: 49%;">Salary</td>
+                    <td  style="text-align: center;width: 49%;">Salary</td>
+                </tr>
+                <tr style="height: 20px;"><td></td></tr>
+                <tr style="font-size: 13px;">
+                    
+                    <td  style="text-align: center;width: 49%;"><input type="text" class="input-box" style="text-align: center;font-weight:bold;" value="0"></td>
+                    <td  style="text-align: center;width: 49%;"><input type="text" class="input-box" style="text-align: center;font-weight:bold;" value="0"></td>
+                </tr>
+                <tr style="font-size: 13px;">
+                   
+                    <td  style="text-align: center;width: 49%;"> Department/Division</td>
+                    <td  style="text-align: center;width: 49%;"> Department/Division</td>
+                </tr>
+               <tr style="height: 20px;"><td></td></tr>
+                <tr style="font-size: 13px;">
+                    
+                    <td  style="text-align: center;width: 49%;"><input type="text" class="input-box" style="text-align: center;font-weight:bold;" value="0"></td>  
+                    <td  style="text-align: center;width: 49%;"><input type="text" class="input-box" style="text-align: center;font-weight:bold;" value="0"></td>
+                </tr>
+                <tr style="font-size: 13px;">
+                   
+                    <td  style="text-align: center;width: 49%;">Cost Center</td>
+                    <td  style="text-align: center;width: 49%;">Cost Center</td>
+                </tr>
+            </table>
+        </div>
+    </div>
+    
+
+
+    <div class="section-header" style="width: 100%;border-bottom:  2px solid black;font-size: 13px; display:flex;">
+       <strong> Date of Effectivity:</strong>  <input type="text" class="input-box" style="width: 100px; border-bottom: none;font-weight:bold;margin-top: -1px;" value="2025/01/23">
+    </div>
+    <div class="section-header" style="width: 100%;border-bottom:  2px solid black; margin-top:-8px;">
+      
+    </div>
+   
+
+
+    <div class="signature-box" style="width: 70%;margin-top: -10px;margin-right: 10px;">
+        <div class="signature" style="padding-right:10px;" >
+            <strong style="font-size: 13px;">Date Hired:</strong>
+            <br>
+            <br>
+            <div style="font-size: 13px;">
+                Recommended by:
+            </div>
+            <br>
+            <input type="text" class="input-box" style="text-align: center;" value="0">
+            <br>
+            <div style="font-size: 13px;text-align: center;">
+                Division/Department Head
+            </div>
+        </div>
+        
+        <div class="signature" style="border-left: 2px solid black;padding-left: 10px;">
+            <strong style="font-size: 12px;"></strong>
+            <br>
+            <br>
+            <div style="font-size: 13px;">
+                Approved by:
+            </div>
+            <br>
+            <input type="text" class="input-box" style="text-align: center;" value="0">
+            <br>
+            <div style="font-size: 13px;text-align: center;">
+                Manager – HR & Admin
+            </div>
+        </div>
+    </div>
+    <br>
+    <br>
+
+    <div class="signature-box" style="width: 70%;margin-top: -10px;margin-right: 10px;">
+        <div class="signature" style="padding-right:10px;" >
+         
+          <table style="font-size: 11px;">
+            <tr>
+                <td>Distribution:</td>
+                <td>(1)</td>
+                <td>Employee Concerned</td>
+            </tr>
+            <tr>
+                <td></td>
+                <td></td>
+                <td style="display: flex; font-size: 11px;margin-right: 5px;margin-top:8px;">
+                    <div style="padding-right: 5px;">
+                        Date   
+                    </div>
+                    <div>
+                        <input type="text"  class="input-box" style="font-size:7px;padding:0;height: 11px;width: 60px;border-bottom: 1px solid black;">
+                    </div> 
+                </td>  
+            </tr>
+          
+          </table>
+         
+        </div>
+        
+        <div class="signature" style="padding-left: 10px;">
+             <table style="font-size: 11px;">
+            <tr>
+                <td  style="width: 20px;">(2)</td>
+                <td style="width: 200px;">201 File</td>
+                <td  style="width: 20px;">(3)</td>
+                <td>Payroll/Accoounting</td>
+                
+            </tr>
+            <tr>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td style="display: flex; font-size: 11px;margin-right: 5px;margin-top:8px;">
+                    <div style="padding-right: 5px;">
+                        Date   
+                    </div>
+                    <div>
+                            <input type="text"  class="input-box" style="font-size:7px;padding:0;height: 11px;width: 60px;border-bottom: 1px solid black;">
+                    </div> 
+                </td>
+            </tr>
+          
+          </table>
+           
+        </div>
+    </div>
+    <br>
+    <br>
+    <br>
+    <br>
+    <br>
+    <br>
+    <div align="right" style="bottom:0;font-size: 12px;">
+        Form No. HRA-AII 027 (Rev 0, Effective 5 July 2024)
+    </div>
+
+</div>

@@ -1,0 +1,77 @@
+<div class="row">
+    <div class="col-lg-12">
+            <div class="panel-body">
+                    <div class="col-xs-12 col-sm-12">
+                        <div class="row page-header">
+                            <div class="col-lg-3">
+                                <h3> &nbsp  Attendance Summary</h3>
+                            </div>
+                            <div class="col-lg-9" align="right">
+                                <br/>
+                                <p style="color: red;"><i>**Generating reports containing huge amounts of data may take a few minutes to complete.**</i></p>
+                            </div>
+                        </div>
+                        <div class="bs-component">
+                            
+                            <div align="right">
+                                <form class="form-inline" ng-submit="searchAttendance(search, company, department, division, section)">
+                                    <div class="form-group">
+                                        From: <input class="form-control" type="date" ng-model="search.fdate" required />
+                                        To: <input class="form-control" type="date" ng-model="search.tdate" required />
+                                    </div>
+
+                                    <select class="form-control" ng-model="company" ng-change="filt(company)" ng-options="c.id as c.comp_name for c in companies" style="width:135px"></select>
+
+                                    <select class="form-control" ng-model="department" ng-change="filt2(department)" ng-options="c.id as c.d_name for c in departments" style="width:135px"></select>
+
+                                    <select class="form-control" ng-model="division" ng-change="filt3(division)" ng-options="c.id as c.d_name for c in divisions" style="width:135px"></select>
+
+                                    <select class="form-control" ng-model="section" ng-options="c.id as c.d_name for c in sections" style="width:135px"></select>
+
+                                    <select class="form-control" ng-model="search.logs" ng-change="filterLogs(search.logs)">
+                                        <option value="ALL">LOGS</option>
+                                        <option value="YES">WITH LOGS</option>
+                                        <option value="NO">WITHOUT LOGS</option>
+                                    </select>
+
+                                    <input class="btn btn-primary btn-sm" type="submit" value="Search"/>
+                                    <button class="btn btn-primary btn-sm" ng-click="exportToExcel('attendance', 'Team`s Attendance')">Export to Excel</button>
+                                </form>
+                            </div>
+                            <div>
+                                <table class="table table-hover table-stripped" id="attendance">
+                                    <thead>
+                                        <th width="10%">ID</th>
+                                        <th width="15%">Name</th>
+                                        <th width="10%">Day</th>
+                                        <th width="10%">Date</th>
+                                        <th width="10%">Time</th>
+                                        <th width="5%">Mode</th>
+                                        <th width="10%">DTR Source</th>
+                                        <th width="30%">Remarks</th>
+                                        
+                                    </thead>
+                                    <tbody>
+                                        <tr ng-repeat="log in filteredLogs" ng-class="{'highlightRow': log.dtr_time == '-'}">
+                                            <td>{{ log.dtr_id }}</td>
+                                            <td>{{ log.dtr_name }}</td>
+                                            <td>{{ log.dtr_day }}</td>
+                                            <td>{{ log.dtr_date }}</td>
+                                            <td>{{ log.dtr_time }}</td>
+                                           
+                                            <td>
+                                                <x ng-if="log.dtr_mode == 'IN'">IN</x>
+                                                <x ng-if="log.dtr_mode == 'OUT'">OUT</x>
+                                            </td>
+                                             <td>{{ log.dtr_source }}</td>
+                                            <td>{{ log.remarks }}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+            </div>
+        </div>
+</div>
+

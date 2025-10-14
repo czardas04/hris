@@ -1,0 +1,281 @@
+<style>
+    .gray1{
+        background-color: #EEEEEE;
+    }
+    .gray2{
+        background-color: #DDDDDD;
+    }
+    .small-bootbox .modal-dialog {
+        max-width: auto; /* Adjust to make it smaller */
+    }
+
+</style>
+<div class="row " >
+    <div class="page-header"><h3><i class="fa fa-sitemap fa-2x"></i> Organizational Structure</h3></div>
+        
+    <div class="col-12 g-5" style="display: flex;">
+       
+        <div class="col-5" style="width: 65%; margin-right:10px">  
+            <!-- <div class="col-md-3">
+            <div class="col-md-6 no-padding">
+                <h4><strong>Companies</strong></h4>
+            </div>
+            <div class="col-md-6 no-padding" align="right">
+                <button ng-click="saveTable()" class="btn btn-primary"><i class="fa fa-save"></i>&nbsp Save</button>
+                <h4></h4>
+            </div>
+            <div align="right">
+                <button ng-click="addRow('company')" class="btn btn-primary btn-sm"><i class="fa fa-plus"></i>&nbsp Add Company</button>
+            </div>
+            	<table class="table table-hover" style="font-size: 12px;">
+            		<tr>
+            			<td><strong>Company Name</strong></td>
+            			<td></td>
+            		</tr>
+            		<tr ng-repeat="company in companies" style="cursor: pointer;" ng-click="getDepartments(company.id)" >
+            			<td>
+                            <input type="text" class="form-control input-sm" ng-model="company.comp_name"/>
+                            <input type="text" class="form-control input-sm" ng-model="company.comp_address"/>
+                        </td>
+            			<td>
+                            <button class="btn btn-primary btn-sm" ng-click="displayPositions('company', company.id)">Positions</button>
+                            <button class="btn btn-danger btn-sm" ng-click="deleteRow('company', company.id)">Delete</button>
+                        </td>
+            		</tr>
+            	</table>
+            </div>
+            
+            <div class="col-md-3">
+            <h4><strong>Departments</strong></h4>
+            <div align="right">
+                <button ng-click="addRow('departments')" class="btn btn-primary btn-sm"><i class="fa fa-plus"></i>&nbsp Add Department</button>
+            </div>
+            	<table class="table table-hover" style="font-size: 12px;">
+            		<tr>
+            			<td><strong>Department Name</strong></td>
+            			<td></td>
+            		</tr>
+            		<tr ng-repeat="department in departments" style="cursor: pointer;" ng-click="getDivisions(department.id)">
+            			<td><input type="text" class="form-control" ng-model="department.d_name"/></td>
+            			<td>
+                            <button class="btn btn-primary btn-sm" ng-click="displayPositions('departments', department.id)">Positions</button>
+                            <button class="btn btn-danger btn-sm" ng-click="deleteRow('departments', department.id)">Delete</button>
+                        </td>
+            		</tr>
+            	</table>
+            </div>
+            
+            <div class="col-md-3">
+            <h4><strong>Divisions</strong></h4>
+            <div align="right">
+                <button ng-click="addRow('divisions')" class="btn btn-primary btn-sm"><i class="fa fa-plus"></i>&nbsp Add Division</button>
+            </div>
+            	<table class="table table-hover" style="font-size: 12px;">
+            		<tr>
+            			<td><strong>Division Name</strong></td>
+            			<td></td>
+            		</tr>
+            		<tr ng-repeat="division in divisions" style="cursor: pointer;" ng-click="getSections(division.id)">
+            			<td><input type="text" class="form-control" ng-model="division.di_name"/></td>
+            			<td>
+                            <button class="btn btn-primary btn-sm" ng-click="displayPositions('divisions', division.id)">Positions</button>
+                            <button class="btn btn-danger btn-sm" ng-click="deleteRow('divisions', division.id)">Delete</button>
+                        </td>
+            		</tr>
+            	</table>
+            </div>
+            
+            <div class="col-md-3">
+            <h4><strong>Sections</strong></h4>
+            <div align="right">
+                <button ng-click="addRow('sections')" class="btn btn-primary btn-sm"><i class="fa fa-plus"></i>&nbsp Add Section</button>
+            </div>
+            	<table class="table table-hover" style="font-size: 12px;">
+            		<tr>
+            			<td><strong>Section Name</strong></td>
+            			<td></td>
+            		</tr>
+            		<tr ng-repeat="section in sections" style="cursor: pointer;" ng-click="getRnf(section.id)">
+            			<td><input type="text" class="form-control" ng-model="section.sect_name"/></td>
+            			<td>
+                            <button class="btn btn-primary btn-sm" ng-click="displayPositions('sections', section.id)">Positions</button>
+                            <button class="btn btn-danger btn-sm" ng-click="deleteRow('sections', section.id)">Delete</button>
+                        </td>
+            		</tr>
+            	</table>
+            </div> -->
+
+
+            <!-- <div id="accordion">
+              <div class="card" ng-repeat="company in companies">
+                <div class="card-header" id="company.comp_prefix">
+                  <h5 class="mb-0">
+                    <button class="btn btn-link collapsed" data-toggle="collapse" data-target="#{{company.comp_prefix}}" aria-expanded="false" aria-controls="{{company.comp_prefix}}">
+                      {{ company.comp_name }}
+                    </button>
+                  </h5>
+                </div>
+                <div id="{{company.comp_prefix}}" class="collapse" aria-labelledby="{{company.comp_prefix}}" data-parent="#accordion">
+                  <div class="card-body">
+                    Anim pariatur cliche reprehenderit, enim eiusmod high life accusamus terry richardson ad squid. 3 wolf moon officia aute, non cupidatat skateboard dolor brunch. Food truck quinoa nesciunt laborum eiusmod. Brunch 3 wolf moon tempor, sunt aliqua put a bird on it squid single-origin coffee nulla assumenda shoreditch et. Nihil anim keffiyeh helvetica, craft beer labore wes anderson cred nesciunt sapiente ea proident. Ad vegan excepteur butcher vice lomo. Leggings occaecat craft beer farm-to-table, raw denim aesthetic synth nesciunt you probably haven't heard of them accusamus labore sustainable VHS.
+                  </div>
+                </div>
+              </div>
+            </div> -->
+            
+          
+          
+            <div ng-repeat="company in companies">
+                
+                <button class="accordion" ng-click="getDepartments(company.id, $index)">
+                    <img src="contents/images/companies/{{company.comp_prefix}}.png" style="width: 3%;"/> &nbsp;
+                    <strong>{{ company.comp_name }}</strong> &nbsp;
+                    <a ng-show="compSelected == company.id" title="Edit" ng-click="editRow('company', compSelected)"><i class="fa fa-edit" style="cursor: pointer;"></i></a> &nbsp; &nbsp;
+                    <a ng-show="compSelected == company.id && (authentication.isAdmin || authentication.userType == 'hr-admin')" title="Delete" ng-click="deleteRow('company', compSelected)"><i class="fa fa-trash" style="cursor: pointer;"></i></a>
+
+                </button>
+                <div class="panel">
+                    <div class="col-sm-4 nopadding" >
+                        <table class="table table-hover" style="font-size: 12px;">
+                          <tr>
+                            <td>
+                                <div class="col-md-8 nopadding" title="Department Head, Director etc...">
+                                    <strong>DEPARTMENTS</strong>
+                                
+                                </div>
+                                <div align="right">
+                                    <a title="Add New Department" ng-click="addRow('departments')"><i class="fa fa-plus" style="cursor: pointer;"></i></a> &nbsp; &nbsp;
+                                    <a title="Save" ng-click="saveTable()"><i class="fa fa-save" style="cursor: pointer;"></i></a> &nbsp; &nbsp;
+                                    <a ng-show="deptSelected != 0 && (authentication.isAdmin || authentication.userType == 'hr-admin')" title="Delete" ng-click="deleteRow('departments', deptSelected)"><i class="fa fa-trash" style="cursor: pointer;"></i></a> &nbsp; &nbsp;
+                                     &nbsp;
+                                </div>
+                            </td>
+                          </tr>
+                          <tr ng-repeat="department in departments" style="cursor: pointer;" ng-click="getDivisions(department.id, $index)" ng-style="deptSelected == department.id && {'background-color':'#EEEEEE'}">
+                              <td><input class="form-control input-sm" type="text" ng-model="department.d_name" style="cursor: pointer;" oninput="this.value = this.value.toUpperCase()"/></td>
+                          </tr>
+                        
+                          
+                        </table>
+                    </div>
+                    <div class="col-sm-4 nopadding">
+                        <table class="table table-hover" style="font-size: 12px;">
+                          <tr>
+                              <td>
+                                <div class="col-md-8 nopadding" title="Divison Head, Manager, Asst. Manager etc...">
+                                    <strong>DIVISIONS</strong>
+                                </div>
+                                <div align="right" ng-show="deptSelected != 0">
+                                    <a title="Add New Division" ng-click="addRow('divisions')"><i class="fa fa-plus" style="cursor: pointer;"></i></a> &nbsp; &nbsp;
+                                    <a title="Save" ng-click="saveTable()"><i class="fa fa-save" style="cursor: pointer;"></i></a> &nbsp; &nbsp;
+                                    <a ng-show="divSelected != 0 && (authentication.isAdmin || authentication.userType == 'hr-admin')" title="Delete" ng-click="deleteRow('divisions', divSelected)"><i class="fa fa-trash" style="cursor: pointer;"></i></a> &nbsp; &nbsp;
+                                     &nbsp;
+                                </div>
+                            </td>
+                          </tr>
+                          <tr ng-repeat="division in divisions" style="cursor: pointer; background-color: #EEEEEE;" ng-click="getSections(division.id, $index)" ng-style="divSelected == division.id && {'background-color':'#DDDDDD'}">
+                              <td><input class="form-control input-sm" type="text" ng-model="division.di_name" style="cursor: pointer; background-color: #EEEEEE;" oninput="this.value = this.value.toUpperCase()"/></td>
+                          </tr>
+                        </table>
+                    </div>
+                    <div class="col-sm-4 nopadding">
+                        <table class="table table-hover" style="font-size: 12px;">
+                          <tr>
+                              <td>
+                                <div class="col-md-8 nopadding" title="Section Head, Supervisor, Jr. Supervisor, Coordinator, Rank&File etc...">
+                                    <strong>SECTIONS</strong>
+                                </div>
+                                <div align="right" ng-show="divSelected != 0">
+                                    <a title="Add New Section" ng-click="addRow('sections')"><i class="fa fa-plus" style="cursor: pointer;"></i></a> &nbsp; &nbsp;
+                                    <a title="Save" ng-click="saveTable()"><i class="fa fa-save" style="cursor: pointer;"></i></a> &nbsp; &nbsp;
+                                    <a ng-show="sectSelected != 0 && (authentication.isAdmin || authentication.userType == 'hr-admin')" title="Delete" ng-click="deleteRow('sections', sectSelected)"><i class="fa fa-trash" style="cursor: pointer;"></i></a> &nbsp; &nbsp;
+                                     &nbsp;
+                                </div>
+                            </td>
+                          </tr>
+                          <tr ng-repeat="section in sections" style="cursor: pointer; background-color: #DDDDDD" ng-click="getRnf(section.id, $index)" ng-style="sectSelected == section.id && {'background-color':'#DDDDDD'}">
+                              <td><input class="form-control input-sm" type="text" ng-model="section.sect_name" style="cursor: pointer; background-color: #DDDDDD;" oninput="this.value = this.value.toUpperCase()"/></td>
+                          </tr>
+                        </table>
+                    </div>
+                    
+                </div>
+            </div>
+
+
+           
+
+        </div>
+        <div class="col-6" align="" style="width: 35%;">
+            <div align="right">
+                <button class="btn btn-primary" ng-click="addRow('company')"><i class="fa fa-plus"></i>&nbsp; Add New Company</button>
+                <button class="btn btn-primary" ng-click="displayTO(compSelected, deptSelected)" ng-show="deptSelected != 0"><i class="fa fa-sitemap"></i>&nbsp; View Departments Table of Organization</button>
+            </div>
+
+           <div class="">
+                <div ng-show="">
+                    <input type="text">
+                </div>
+                <div style="display: block;">
+                    <div class="col-md-16">
+                        <h4><strong>{{ levelSelected }}</strong></h4>
+                    </div>
+                    <div class="col-md-16 d-flex align-items-center" style="margin-bottom:10px;">
+                        <h5 style="font-size: 14px; margin-right: 10px;">
+                            <strong ng-show="lvlHead">{{ headSelected }} :</strong> <label  style="color: goldenrod;margin-right:5px" ng-show="lvlHead">{{lvlHead}} </label><br ng-show="lvlHeadAlt">
+                            <label  ng-show="lvlHeadAlt"  for="">{{andOr}} </label><br  ng-show="lvlHeadAlt">
+                            <strong ng-show="lvlHeadAlt">{{ headSelected }} ALTERNATE :</strong> <label style="color: goldenrod;margin-right:5px" ng-show="lvlHead">{{lvlHeadAlt}}  </label>
+                            <a ng-show="lvlHead" title="Edit" ng-click="addLvlHead(posLvl,1)"><i class="fa fa-edit" style="cursor: pointer;"></i></a> &nbsp; &nbsp;
+                            <a ng-show="lvlHead" title="Delete" ng-click="deleteToHeads(posLvl,editId)"><i class="fa fa-trash" style="cursor: pointer;"></i></a>
+                            <button  class="btn btn-primary btn-sm" ng-click="addLvlHead(posLvl,0)" ng-show="lvlHead==''" style="margin-right: 10px;">
+                                ADD {{ headSelected }}
+                            </button>
+                        </h5>
+                       
+                    </div>
+                    
+                
+                    
+         
+                    <table class="table table-hover" style="vertical-align: middle;">
+                        <tr>
+                            <td width="30%"><strong>Position Name</strong></td>
+                            <td width="15%"><strong>Qty</strong></td>
+                            <td width="10%" title="Approver"><strong>APR</strong></td>
+                            <td width="25%"><strong>Reporting to</strong></td>
+                            <td width="15%" title="Drop Level"><strong>DL</strong></td>
+                            <td width="15%" > <strong>ID</strong></td>
+                            <td width="10%"><a ng-show="levelSelected != ''" title="Add New Position" ng-click="addPosition(posLvl)"><i class="fa fa-plus" style="cursor: pointer;"></i></a> &nbsp; &nbsp;</td>
+                        </tr>
+                        <tr ng-repeat="pos in positions" ng-click="selectPos(pos.id, $index)" ng-style="posSelected == pos.id && {'background-color':'#ddd'}"  style="cursor: pointer;">
+                            <td><input type="text" class="form-control input-sm" ng-model="pos.Post_title"/></td>
+                            <td><input type="text" class="form-control input-sm" ng-model="pos.qty"/></td>
+                            <td>
+                                <label class="switch">
+                                  <input type="checkbox" ng-model="pos.head">
+                                  <span class="slider"></span>
+                                </label>
+                            </td>
+                                                        
+                            <td>
+                                <select class="form-control input-sm" ng-model="pos.head_by">
+                                    <option ng-repeat="head in heads" value="{{head.id}}" ng-selected="pos.head_by == head.id">{{ head.Post_title }}</option>
+                                </select>
+                            </td>
+                            
+                            <td><input type="text" class="form-control input-sm" ng-model="pos.drop_level"/></td>
+                            <td > {{ pos.id }}</td>
+                            <td  > <a ng-show="positions.length > 0 && posSelected > 0 && (authentication.isAdmin || authentication.userType == 'hr-admin')" title="Delete" ng-click="deleteRow('positions', posSelected)"><i class="fa fa-trash" style="cursor: pointer;"></i></a>
+                                <!-- <a ng-show="posSelected == 0" title="Delete" ng-click="deletePos(posIndex)"><i class="fa fa-trash" style="cursor: pointer;"></i></a> &nbsp; &nbsp; --></td>
+                        </tr>
+                    </table>
+                    <div align="right">
+                        <button class="btn btn-primary" ng-click="savePosition(positions)">Save</button>
+                    </div>
+                </div>
+            </div>
+           </div> 
+    </div>
+</div>
+
+

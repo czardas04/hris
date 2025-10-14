@@ -1,0 +1,215 @@
+
+<!-- <script src="scripts/ui-bootstrap-tpls-0.11.2.js"></script> -->
+
+<script>
+  $( function() {
+    $( document ).tooltip();
+  } );
+  </script>
+<style>
+    label {
+    display: inline-block;
+    width: 50em;
+    }
+</style>
+
+<style>
+    .bigstar.ngrateit .ngrateit-star{
+        background-size: 32px;
+    }
+
+    .dialogWide > .modal-dialog {
+         width: 80% !important;
+         height: 90% !important;
+     }
+</style>
+
+
+<script type="text/ng-template" id="customTemplate.html">
+  <a>
+      <img ng-src="contents/images/employees/{{match.model.emp_code}}.jpg" on-error-src="contents/images/face.jpg" width="50">
+      <span bind-html-unsafe="match.label | typeaheadHighlight:query" style="color: black;"></span>
+  </a>
+</script>
+
+<div class="row">
+    <div class="col-lg-12">
+        <br/>
+        <div class="page-header"><h3> &nbsp;  {{ pageTitle }}</h3></div>
+        <div class="col-md-6">
+            <h3>
+                &nbsp; &nbsp; {{ currentStepName }}
+            </h3>
+            
+            <div class="col-md-4" ng-click="changeStep(0)">
+                <img ng-src="{{ currentStepID >= 0 && 'contents/images/loaded.png' || 'contents/images/load.png' }}" style="width: 100%; height: 10px; cursor: pointer;">
+            </div>
+            <div class="col-md-4" ng-click="changeStep(1)">
+                <img ng-src="{{ currentStepID >= 1 && 'contents/images/loaded.png' || 'contents/images/load.png' }}" style="width: 100%; height: 10px; cursor: pointer;">
+            </div>
+            <div class="col-md-4" ng-click="changeStep(2)">
+                <img ng-src="{{ currentStepID >= 2 && 'contents/images/loaded.png' || 'contents/images/load.png' }}" style="width: 100%; height: 10px; cursor: pointer;">
+            </div>
+            
+        </div>
+        <div class="col-md-6" ng-show="evaluation.employee.emp_code != '' && evaluation.position.position_name != ''">
+
+        	<div class="col-md-10" align="right">
+        		<h3><strong>{{ evaluation.employee.emp_name }}</strong></h3>
+                <h4><strong>{{ evaluation.employee.emp_code }}</strong></h4>
+        		<h6><strong>{{ evaluation.position.position_name }}</strong></h6>
+        	</div>
+        	<div class="col-md-2" align="left" ng-show="evaluation.employee.emp_code">
+        		<img class="round_img" src="contents/images/employees/{{evaluation.employee.emp_code}}.jpg" on-error-src="contents/images/face.jpg" width="100px;" height="100px;">
+        	</div>
+        </div>
+
+        <br/>
+
+        <div class="col-md-12">
+            <div class="col-md-12">
+                <!-- Step 1 -->
+                <div class="w3-container w3-animate-left" style="height: {{ formHeight[0].height }}" ng-show="currentStepID == 0">
+                    <!-- <div align="right">
+                        <button class="btn btn-primary" ng-click="printEvaluationForm()" ng-show="evaluation_status == 'F'">Print</button> &nbsp;
+                    </div> -->
+                    <br/><br/>
+                    <label for=""><strong>Employee *</strong></label>
+                    <div style="max-height: 150px; overflow-y: auto;">
+                    	<input type="text" ng-model="evaluation.employee" typeahead="emp as emp.emp_name2 for emp in employees | filter:{emp_name2:$viewValue}" typeahead-template-url="customTemplate.html" typeahead-editable="false" class="form-control form-control50" ng-disabled="evaluation_status != 'A'">
+                    </div>
+                    <br/>
+                    <label for=""><strong>Position Profile *</strong></label>
+                    <div>
+                    	<input type="text" ng-model="evaluation.position" typeahead="profile as profile.positionTitle for profile in positionProfiles | filter:{positionTitle:$viewValue}" typeahead-editable="false" class="form-control form-control50" ng-change="getPositionDetails(evaluation.position_title)" ng-disabled="evaluation_status != 'A'">
+                    </div>
+                    <br/>
+                    <label for=""><strong>Department *</strong></label>
+                    <div>
+                    	<input type="text" ng-model="evaluation.position.dept_name" class="form-control form-control50" ng-disabled="true">
+                    </div>
+                    <br/>
+                    <label for=""><strong>Type of Review *</strong></label>
+                    <div>
+                    	<select class="form-control form-control50" ng-model="evaluation.review_type" ng-disabled="evaluation_status != 'A'">
+                    		<option value="1">Annual</option>
+                    		<option value="0">Semi-Annual</option>
+                            <option value="2">Others</option>
+                    	</select>
+                    </div>
+                    <div ng-show="evaluation.review_type == 2">
+                        <br/>
+                        <input type="text" ng-model="evaluation.others" class="form-control form-control50" ng-disabled="evaluation_status != 'A'">
+                    </div>
+                    <br/>
+                    <label for=""><strong>Purpose</strong></label>
+                    <div>
+                        <input type="text" ng-model="evaluation.purpose" class="form-control form-control50" ng-disabled="evaluation_status != 'A'">
+                    </div>
+                    <br/>
+                    <label for=""><strong>Review Period *</strong></label>
+                    <div>
+                    	<div class="col-md-2" style="padding: 0;">
+                    		<input type="date" ng-model="evaluation.period_from" class="form-control" ng-disabled="evaluation_status != 'A'">
+                            
+                    	</div>
+                    	<div class="col-md-2">
+                    		<input type="date" ng-model="evaluation.period_to" class="form-control" ng-disabled="evaluation_status != 'A'">
+                            
+                    	</div>
+                    </div>
+                    <br/>
+                </div>
+                <!-- Step 2 -->
+                <div class="w3-container w3-animate-left" style="height: {{ formHeight[1].height }}" ng-show="currentStepID == 1">
+                    <br/>
+                    <div align="right">
+                        <button class="btn btn-primary" ng-click="saveEvaluation()" ng-show="enableEditing">Save Evaluation</button> &nbsp;
+                    </div>
+                    <div class="col-md-7" style="max-height: 500px; overflow-y: auto;">
+                    	<div ng-repeat="comp in competencies" ng-click="compSelection($index)" ng-style="selectedComp == $index && {'background-color':'#F1F1F1'}">
+                    		<h5><strong>{{ ($index + 1) + "." + comp.title }}</strong> - {{ comp.remarks }}</h5>
+
+                            <label for=""><strong>RATING:</strong> <input type="number" ng-model="comp.rating2" min="0" max="5" step="0.01" readonly></label>
+
+                            <button class="btn btn-primary btn-sm" style="float: right;" ng-click="vieWorkActivites(comp.competency_id, $index, comp.weight)" ng-show="evaluation_status == 'A'">Rate Work Activities</button>
+                            <button class="btn btn-primary btn-sm" style="float: right;" ng-click="vieWorkActivites(comp.competency_id, $index, comp.weight)" ng-show="evaluation_status != 'A'">View Work Activities</button>
+                            
+                            <div class="col-md-6" style="padding: 0;">
+                                <ng-rate-it ng-model="comp.rating" resetable="false" star-width="32" star-height="32" class="bigstar" step="0.02" read-only="true"></ng-rate-it>
+                            </div>
+                            <div class="col-md-6" style="padding: 0;">
+                                <button class="btn btn-primary btn-sm" style="float: right;" ng-click="concatRemarks($index)" ng-show="enableEditing">Insert Notes as Remarks</button>
+                            </div>
+                            
+
+                    		<label for=""><strong>REMARKS:</strong></label>
+                    		<textarea rows="3" class="form-control" ng-model="comp.comment" ng-disabled="!enableEditing"></textarea><br/>
+                    		
+
+                    		<hr/>
+                    		<!-- ng-change="weightChange($index, comp.rating, comp.weight)" -->
+                    	</div>
+                    </div>
+                    <br/><br/>
+                    <div class="col-md-5" align="center">
+                    	<div id="container">
+                            <canvas id="rateChart"></canvas>
+                        </div>
+                        <div align="center">
+                            <br/><br/><br/>
+                            <h3><strong>Overall Rating</strong></h3>
+                            <h1><strong>{{ evaluation.overAllRating | number: 2 }} </strong></h1>
+                            <h2 style="color: {{ ratingColor }}; cursor: pointer;" title="View rating details" ng-click="viewRatingDetails()"><strong>{{ evaluation.ratingDescription }}</strong></h2>
+                            <br/>
+                        </div>
+                    </div>
+                </div>
+                <!-- Step 3 -->
+                <div class="w3-container w3-animate-left" style="height: {{ formHeight[2].height }}" ng-show="currentStepID == 2">
+                    <br/>
+                    <div align="right">
+                        <button class="btn btn-primary" ng-click="saveEvaluation()" ng-show="enableEditing">Save Evaluation</button> &nbsp;
+                        <button class="btn btn-primary" ng-click="updateEvaluationStatus()" ng-show="evaluation_status == 'FD' && evaluation.appraiser_id == authentication.userAccount">Submit for Certification of Employee</button>
+                        <button class="btn btn-primary" ng-click="submitEvaluation()" ng-show="evaluation_status == 'A'">Submit for Approval</button> &nbsp;
+                        <button class="btn btn-primary" ng-click="approveEvaluation()" ng-show="evaluation_status == 'FA' && (positionLevel == 'dh' || positionLevel == 'ch')">Approve</button> &nbsp;
+                        <button class="btn btn-danger" ng-click="disapproveEvaluation()" ng-show="evaluation_status == 'FA' && (positionLevel == 'dh' || positionLevel == 'ch')">Disapprove</button> &nbsp;
+                        
+                    </div>
+                    <br/>
+                    <div class="col-md-12">
+                        <h5>NOTABLE ACCOMPLISHMENTS DURING THE PAST YEAR</h5>
+                        <label for=""><strong>REMARKS:</strong></label>
+                        <textarea rows="3" class="form-control" ng-model="s3.notable" ng-disabled="!enableEditing"></textarea>
+                        <hr/>
+                        <h5>STRENGTHS</h5>
+                        <label for=""><strong>REMARKS:</strong></label>
+                        <textarea rows="3" class="form-control" ng-model="s3.strength" ng-disabled="!enableEditing"></textarea>
+                        <hr/>
+                        <h5>OPPORTUNITIES FOR IMPROVEMENT</h5>
+                        <label for=""><strong>REMARKS:</strong></label>
+                        <textarea rows="3" class="form-control" ng-model="s3.opportunity" ng-disabled="!enableEditing"></textarea>
+                        <hr/>
+                        <label for=""><strong>OVERALL COMMENTS:</strong></label>
+                        <textarea rows="3" class="form-control" ng-model="s3.overallComments" ng-disabled="!enableEditing"></textarea>
+                        <hr/>
+                    </div>
+                </div>
+                <div class="row" align="right">
+                    <button class="btn btn-primary" style="float: left;" ng-click="previousStep(currentStepID)" ng-show="currentStepID > 0">Previous</button> &nbsp;
+
+                    <button class="btn btn-primary" ng-click="saveProfile(profileID)" ng-show="profileID != 0 && profileStatus == 'A'">Save</button> &nbsp;
+
+                    <button class="btn btn-primary" ng-click="enableEdit()" ng-show="positionLevel == 'dh' && profileID != 0 && edit == false">Edit</button> &nbsp;
+
+                    <button class="btn btn-primary" style="float: right;" ng-hide="currentStepID == 2" ng-click="nextStep(currentStepID)">Next</button> &nbsp;
+
+                    <button class="btn btn-primary" style="float: right;" ng-click="concurEvaluation()" ng-show="evaluation.employee.emp_code == authentication.userAccount && evaluation_status == 'X' && currentStepID == 2">Certify</button> &nbsp;
+                </div>
+            </div>
+            
+        </div>
+
+    </div>
+
+</div>

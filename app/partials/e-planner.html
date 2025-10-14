@@ -1,0 +1,234 @@
+
+<div class="row">
+	<div class="col-lg-12">
+		<div class="panel-body">
+			<div class="col-xs-12 col-sm-12">
+				<div class="page-header"><h3> &nbsp  E-Planner</h3></div>
+				
+			</div>
+
+			<!-- <div class="col-xs-12 col-sm-2" align="center">
+                <br/>
+		    <calendar1 selected="day"></calendar1>
+                <input type="button" class="btn btn-primary btn-sm" value="Print Schedule" ng-click="printSetup()"/>
+                  </div> -->
+            <!-- <div class="col-xs-12 col-sm-10">
+            	<div class="col-xs-12 col-sm-8">
+            		<h3>Room Reservation ({{ selectedDate }})</h3>
+                        <div align ='right'><select class="form-control input-sm" ng-model="listRoom" ng-options="c.id as c.des for c in room" style="width:300px;"></select><br/></div>
+            		<table class="table">
+            			<tr style='background-color:#f2f2f2'><th>Time</th><th>Room</th><th>Type</th><th>Reserved to</th><th></th></tr>
+            			<tr ng-repeat="sched in eListSchedules|filter:{e_room_id:listRoom}">
+            				<td>{{sched.e_time_f + ' - ' + sched.e_time_t}}</td>
+            				<td>{{sched.e_room_des}}</td>
+            				<td>{{sched.e_type}}</td>
+            				<td>{{sched.e_reserve_by}}</td>
+                                    <td><input type="button" value="Cancel" class="btn btn-primary btn-sm" ng-click="updateSched(sched.id, 'C')"></td>
+            			</tr>
+                              <tr ng-if="isHaveData <= 0">
+                                    <td colspan = "4">No reservation found </td>
+                              </tr>
+            		</table>
+            	</div>
+            	<div class="col-xs-12 col-sm-4" align="center">
+            		<h3>Set Room Reservation</h3>
+            		<table width="100%">
+            			<tr align="center" style='background-color:#f2f2f2'><td colspan = '2'>Date</td></tr>
+            			<tr><td colspan = '2'><input type="date" class="form-control input-sm" ng-model="reserveSched.dateReserve"></td></tr>
+            			<tr align="center" style='background-color:#f2f2f2'><td colspan = '2'>Time</td></tr>
+            			<tr><td><input type="time" class="form-control input-sm" ng-model="reserveSched.Stime"/></td><td><input type="time" class="form-control input-sm" ng-model="reserveSched.Etime"/></td></tr>
+            			<tr align="center" style='background-color:#f2f2f2'><td colspan = '2'>Room</td></tr>
+            			<tr><td colspan = '2'><select class="form-control input-sm" ng-model="reserveSched.rooms" ng-options="c.id as c.des for c in room"></select></td></tr>
+            			<tr align="center" style='background-color:#f2f2f2'><td colspan = '2'>Schedule Type</td></tr>
+            			<tr><td colspan = '2'><select class="form-control input-sm", ng-model="reserveSched.etype">
+            				<option value="M">Meeting</option>
+            				<option value="I">Applicant's Interview</option>
+            				<option value="P">Special Ocassion</option>
+            			</select></td></tr>
+            			<tr align="center" style='background-color:#f2f2f2'><td colspan = '2'>Reserved by</td></tr>
+            			<tr><td colspan = '2'>
+                                    <input align="center" class="form-control input-sm" type="text" ng-click="humans()" ng-model="reserveSched.resName" readonly/></td></tr>
+
+                              <tr align="center" style='background-color:#f2f2f2'><td colspan = '2'>Attendees</td></tr>
+                              <tr><td colspan = '2'>
+                                    <textarea class="form-control input-sm" ng-model="reserveSched.eattendees" ng-click="attendees()" readonly></textarea>
+                                    </td></tr>
+                              <tr align="center" style='background-color:#f2f2f2'><td colspan = '2'>Other Attendees</td></tr>
+                              <tr><td colspan = '2'>
+                                    <textarea class="form-control input-sm" ng-model="reserveSched.oeattendees"></textarea>
+                                    </td></tr>
+                              <tr>
+                                    <td colspan = '2'></td>
+                              </tr>
+            			<tr align="center" style='background-color:#f2f2f2'><td colspan = '2'>Remarks</td></tr>
+            			<tr><td colspan = '2'><textarea class="form-control input-sm" ng-model="reserveSched.eremarks" ></textarea></td></tr>
+            			<tr align="center"><td colspan = '2'><br/><input type="button" class="btn btn-primary" value="Submit"
+                                    ng-click="submitSched(reserveSched)"/></td></tr>
+
+            		</table>
+            	</div>
+
+            </div> -->
+
+            <!-- <div class="col-xs-12 col-sm-2" id = "non-printable">
+                  <div id="nav"></div>
+                  
+            </div>
+            <div class="col-xs-12 col-sm-10" id= "printable">
+                  <daypilot-calendar id="dp" daypilot-config="weekConfig" daypilot-events="events" CssOnly="false"></daypilot-calendar>
+            </div> -->
+
+            <div class="col-xs-12 col-sm-12">
+            <div class="col-xs-12 col-sm-3" align="center">
+                  {{ headerTitle() }}
+                        <h3>Set Room Reservation</h3>
+                        <table width="100%">
+                              <tr align="center" style='background-color:#f2f2f2'><td colspan = '2'>Date</td></tr>
+                              <tr><td colspan = '2'><input type="date" class="form-control input-sm" ng-model="reserveSched.dateReserve"></td></tr>
+                              <tr align="center" style='background-color:#f2f2f2'><td colspan = '2'>Time</td></tr>
+                              <tr><td><input type="time" class="form-control input-sm" ng-model="reserveSched.Stime"/></td><td><input type="time" class="form-control input-sm" ng-model="reserveSched.Etime"/></td></tr>
+                              <tr align="center" style='background-color:#f2f2f2'><td colspan = '2'>Room</td></tr>
+                              <tr><td colspan = '2'><select class="form-control input-sm" ng-model="reserveSched.rooms" ng-options="c.id as c.des for c in room" ng-change="changeRoom(reserveSched.rooms)"></select></td></tr>
+                              <tr align="center" style='background-color:#f2f2f2'><td colspan = '2'>Schedule Type</td></tr>
+                              <tr><td colspan = '2'><select class="form-control input-sm", ng-model="reserveSched.etype">
+                                    <option value="M">Meeting</option>
+                                    <option value="I">Applicant's Interview/Exam</option>
+                                    <option value="P">Special Ocassion</option>
+                                    <option value="T">Training</option>
+									<option value="O">Orientation</option>
+                                                      <option value="E">PMES Evaluation</option>
+                              </select></td></tr>
+                              <tr align="center" style='background-color:#f2f2f2'><td colspan = '2'>Reserved by</td></tr>
+                              <tr><td colspan = '2'>
+                                    <input align="center" ng-if="authentication.isReception == true" class="form-control input-sm" type="text" ng-click="humans()" ng-model="reserveSched.resName" readonly/>
+                                    <input align="center" ng-if="authentication.isReception == false" class="form-control input-sm" type="text" ng-model="reserveSched.resName" readonly/></td>
+                              </tr>
+
+                              <tr align="center" style='background-color:#f2f2f2'><td colspan = '2'>Attendees</td></tr>
+                              <tr><td colspan = '2'>
+                                    <textarea class="form-control input-sm" ng-model="reserveSched.eattendees" ng-click="attendees()" readonly></textarea>
+                                    </td></tr>
+                              <tr align="center" style='background-color:#f2f2f2'><td colspan = '2'>Other Attendees</td></tr>
+                              <tr><td colspan = '2'>
+                                    <textarea class="form-control input-sm" ng-model="reserveSched.oeattendees"></textarea>
+                                    </td></tr>
+                              <tr>
+                                    <td colspan = '2'></td>
+                              </tr>
+                              <tr align="center" style='background-color:#f2f2f2'><td colspan = '2'>Remarks</td></tr>
+                              <tr><td colspan = '2'><textarea class="form-control input-sm" ng-model="reserveSched.eremarks" ></textarea></td></tr>
+                              <tr align="center"><td colspan = '2'><br/><input type="button" class="btn btn-primary" value="Submit"
+                                    ng-click="submitSched(reserveSched)"/></td></tr>
+
+                        </table>
+                  </div>
+
+                  <div class="col-xs-12 col-sm-9">
+                  <button id="Btn" class="btn btn-primary pull-right" style="margin-bottom: 10px;">PRINT</button>
+                  <div class="row">
+                        <ej-Schedule style="float: left" id="Schedule1" e-appointmentSettings-datasource="appointments" e-appointmentClick="schedDetails" >
+                        </ej-Schedule>
+
+                  </div>
+                  <div><i><img src="contents/images/green.png" width="15px" height="15px"/> Confirmed &nbsp &nbsp <img src="contents/images/orange.png" width="15px" height="15px"/> Tentative</i></div>
+                </div> 
+                
+          </div>
+                  <script id="apptemplate" type="text/x-jsrender">
+                        <div>
+                        <div style="margin-left: 2px;">{{:Subject}}</div>
+                        <div style="margin-left: 2px;">{{:SchedTime}}</div>
+                        <div style="margin-left: 2px;">Reserved by: {{:Description}}</div>
+                        </div>
+                  </script>
+                  <!-- <div style="margin-left: 2px;">{{:Subject}}</div>
+                        <div style="margin-left: 2px;">{{:SchedTime}}</div>
+                        <div style="margin-left: 2px;">Reserved by: {{:Description}}</div> -->
+                  <!-- <div style="margin-left: 2px;">{{:StartTime}}</div> -->
+                <script type="text/javascript">
+                
+                  $("#Schedule1").ejSchedule({
+                        title:"TEST",
+                        startHour: 7,
+                        endHour: 23,
+                        width: "100%",
+                        height: "525px",
+                        readOnly: true,
+                        showQuickWindow: false,
+                        allowDragAndDrop: false,
+                        appointmentTemplateId: "#apptemplate",
+                        showAppointmentNavigator: false,
+                        showCurrentTimeIndicator: false,
+                        isResponsive: true,
+                        views: ["Week"],
+                        resources: [{
+                              field: "resId",
+                              title: "Reservation Type",
+                               resourceSettings: {
+                                    dataSource: [
+                                      {
+                                          text: "Confirmed",
+                                          id: 1,
+                                          groupId: 1,
+                                          color: "#009933"
+                                      }, {
+                                          text: "Tentative",
+                                          id: 2,
+                                          groupId: 2,
+                                          color: "#cc6600"
+                                      }
+                                    ],
+                                    text: "text",
+                                    id: "id",
+                                    color: "color"
+                               }
+                        }
+                        ],
+                        appointmentSettings: {
+                             resourceFields: "resId" 
+                        }
+                
+                  });
+
+
+                  $("#Btn").ejButton({
+                  width: "70px",
+                  height: "30px",
+                  click: "onClick"
+                  })
+                  $(function () {
+                  $("#Schedule1").find("tr.e-scheduleheader td").first().append("<div class='customText' id='roomTitle'></div>");   //Append the custom text to schedule header
+                  });
+            
+            
+            function onClick(args){
+                  var obj = $("#Schedule1").data("ejSchedule");
+                  obj.print();
+            }
+            var list = [
+            { empid: "day", text: "Day", value: "day" },
+            { empid: "week", text: "Week", value: "week" },
+            { empid: "workweek", text: "Work Week", value: "workweek" },
+            { empid: "month", text: "Month", value: "month" },
+            { empid: "agenda", text: "Agenda", value: "agenda" }
+            ];
+            
+
+            $("#sampleProperties").ejPropertiesPanel();
+
+
+
+                </script>
+
+                <style>
+                    .customText {
+                        float:right;
+                        margin: 10px 10% 0px 0px;
+                        font-weight:regular;
+                              font-family: Segoe UI,Serif;
+                              font-size:20px;
+                    }
+                </style>
+		</div>
+	</div>
+</div>

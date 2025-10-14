@@ -1,0 +1,161 @@
+<div class="row">
+    <div class="col-md-12">
+          <div class="panel-body">
+               <div class="page-header"><h3> &nbsp  Suspension Application Form</h3></div>
+               <div class="col-xs-12 col-sm-12 col-md-12"><br/></div>
+               <div align="right">
+                    <!-- <button class="btn btn-primary btn-sm" ng-click="dispLeaveBalances()">View Leave Balances</button> -->
+               </div>
+               <div class="col-xs-12 col-sm-12 col-md-6">
+                    <div class="col-xs-12 col-sm-12 col-md-12">
+                         Apply for subordinate: 
+                         <input type="checkbox" ng-model="applyOther">
+                         <br/>
+                         <div class="col-xs-12 col-sm-12 col-md-6" style="padding-left: 0px;">
+                              <select class="form-control input-sm" ng-show="applyOther == true" ng-model="leaveEmp">
+                                   <option ng-repeat="emp in myEmps" value="{{$index}}">{{ emp.emp_name }}</option>
+                              </select>
+                         </div>
+                    </div>
+                    <div class="col-xs-12 col-sm-12 col-md-6">
+                         Application Category *
+                         <!-- <select class="form-control input-sm" name="leaveType" ng-model="type" ng-disabled="btnShow == 1" ng-init="type = 'SUSPENSION'"required>
+                              <option value="SUSPENSION">SUSPENSION</option>
+                         </select> -->
+                         <select class="form-control input-sm" name="leaveType" ng-model="type = 'SUS'" ng-disabled="btnShow == 1" required>
+                              <!-- <option ng-repeat="leave_type in leave_types" value="{{ leave_type.leave_code }}">{{ leave_type.leave_description }}</option> -->
+                              <option value="SUS">SUSPENSION</option>
+                         </select>
+                    </div>
+                    <div class="col-xs-12 col-sm-12 col-md-3" ng-hide="type != 'VL'">
+                         Vacation Leave
+                         <select class="form-control input-sm" ng-model="vlCategory" ng-init="vlCategory = 'Y'" ng-disabled="btnShow == 1">
+                              <option value="Y">PLANNED</option>
+                              <option value="N">UNPLANNED</option>
+                         </select>
+                    </div>
+                    <!-- ng-class="(driver.id == 0) ? 'card-body ribbon-wrapper': 'card-body'" -->
+                    <div ng-class="(type == 'VL') ? 'col-xs-12 col-sm-12 col-md-3' : 'col-xs-12 col-sm-12 col-md-6'">
+                         Status
+                         <input type="hidden" ng-model='emp_creator'>
+                         <input type="text" class="form-control input-sm" value="ACTIVE" readonly/>
+                    </div>
+                    <div class="col-xs-12 col-sm-12 col-md-5">
+                         Date From *
+                         <input type="date" class="form-control input-sm" ng-disabled="btnShow == 1" ng-model="from"/>
+                    </div>
+                    <div class="col-xs-12 col-sm-12 col-md-5">
+                         Date To *
+                         <input type="date" class="form-control input-sm" ng-disabled="btnShow == 1" ng-model="to"/>
+                    </div>
+                    <div class="col-xs-12 col-sm-12 col-md-2">
+                         Days
+                         <input type="text" class="form-control input-sm" value="{{ noDays | number:2 }}" readonly/>
+                    </div>
+                    <div class="col-xs-12 col-sm-12 col-md-12"></div>
+                    <div class="col-xs-12 col-sm-12 col-md-12">
+                         Reason *
+                         <textarea class="form-control" ng-model="reason" rows="10"></textarea>
+                    </div>
+                    <div class="col-xs-6 col-sm-6 col-md-6">
+                         Attachment (Optional)
+                         <input type="file" file-model2="uploadfiles" multiple class="form-control input-sm" />
+                    </div>
+                    <div class="col-xs-6 col-sm-6 col-md-6" align="right" ng-if="btnShow == 0"><br/>
+                         <button ng-click="daysBrkdown(from,to, type)" class="btn btn-primary btn-sm">>></button>
+                    </div>
+                    <div class="col-xs-6 col-sm-6 col-md-6" align="right" ng-if="btnShow == 1"><br/>
+                         <button ng-click="removeBrkDown()" class="btn btn-primary btn-sm"><<</button>
+                    </div>
+               </div>
+               <div class="col-xs-12 col-sm-12 col-md-6">
+                    <h4>Suspension Breakdown</h4>
+                    <div style="width: 100%; height: 100%; overflow-y: scroll;">
+                    <table class="table table-striped table-hover">
+                         <thead>
+                              <th>Date</th>
+                              <th>Day</th>
+                              <th>Suspension Type </th>
+                              <!-- <th>With Pay </th> -->
+                         </thead>
+                         <tr ng-repeat="dates in brkDays">
+                              <td>{{ dates.dateHuman }}</td>
+                              <td ng-if="dates.thisDay == 'Sunday' || dates.thisDay == 'Saturday'" class="text-danger">{{ dates.thisDay }}</td>
+                                   <td ng-if="dates.thisDay == 'Monday' || dates.thisDay == 'Tuesday' || dates.thisDay == 'Wednesday' || dates.thisDay == 'Thursday' || dates.thisDay == 'Friday'" class="text-primary">{{ dates.thisDay }}</td>
+                              <td ng-if="dates.dayType == 0">
+                                   <select name="leave" class="form-control input-sm" ng-model="dates.dayType" readonly>
+                                        <option value="0">N/A - Restday/Holiday</option>
+                                   </select>
+                              </td>
+                              <td ng-if="dates.dayType != 0">
+                                   <select name="leave" class="form-control input-sm" ng-model="dates.dayType" ng-click="getCval(dates.dayType)" ng-change="selectedDayType()" disabled>
+                                        <option value="1">Wholeday</option>
+                                        <option value="0.5">Halfday</option>
+                                        <option value="0">N/A - Restday/Holiday</option>
+                                   </select>
+                              </td>
+                              <!-- <td><select ng-model="dates.pay" class="form-control input-sm" disabled="true">
+                                        <option value="Y">YES</option>
+                                        <option value="N">NO</option>
+                                   </select>
+                              </td> -->
+                         </tr>
+                         <!-- <tr ng-if="noDays > 0">
+                              <td></td>
+                              <td colspan='2' align="right">Previous Balance ( {{ type }}): </td>
+                              <td align="center">{{ previousBal | number:2 }}</td>
+                         </tr> -->
+                         <tr ng-if="noDays > 0">
+                              <td></td>
+                              <!-- <td colspan='2' align="right">Applied Leave (w/ Pay: {{ wp | number:2 }} w/o Pay {{ wop | number:2 }}): </td> -->
+                              <td align="right">Applied Days </td>
+                              <td align="center">{{ noDays | number:2 }}</td>
+                         </tr>
+                         <!-- <tr ng-if="noDays > 0">
+                              <td></td>
+                              <td colspan='2' align="right">Remaining Balance : </td>
+                              <td align="center">{{ remainingBal | number:2 }}</td>
+                         </tr> -->
+                    </table>
+
+
+                    <div class="col-xs-12 col-sm-12 col-md-12" align="center" ng-if="noDays > 0">
+                         <div class="col-xs-5 col-sm-5 col-md-5">
+                         </div>
+                         <!-- <div class="col-xs-2 col-sm-2 col-md-2" ng-if="(authentication.isAuth && authentication.position != 'rnkNfile') == true">
+                              Approver:</div> 
+                         <div class="col-xs-5 col-sm-5 col-md-5" ng-if="(authentication.isAuth && authentication.position != 'rnkNfile') == true">
+                              <select class="form-control input-sm" ng-model="approver" ng-options="c.rid as c.rName for c in approvers"></select> -->
+
+                         <div class="col-xs-2 col-sm-2 col-md-2">
+                              Approver:</div> 
+                         <div class="col-xs-5 col-sm-5 col-md-5" >
+                              <div ng-show="!applyOther">
+                                   <select class="form-control input-sm" ng-model="approver" ng-options="c.rid as c.rName for c in approvers" ng-if="(authentication.isAuth && authentication.position != 'rnkNfile') == true"></select>
+                                   <select class="form-control input-sm" ng-model="approver" ng-options="c.rid as c.rName for c in approvers" ng-if="(authentication.isAuth && authentication.position == 'rnkNfile') == true" disabled = "true"></select>
+                              </div>
+                              <div ng-show="applyOther">
+                                   <select class="form-control input-sm" ng-model="approver" ng-options="c.rid as c.rName for c in approvers" ng-if="(authentication.isAuth && authentication.position == 'dvh') == true"></select>
+                                   <!-- <select class="form-control input-sm" ng-model="approver" ng-options="c.rid as c.rName for c in selfApprover" ng-if="(authentication.isAuth && (authentication.position == 'dvh' || authentication.position == 'dh')) == true"></select> -->
+                                   <p ng-if="(authentication.isAuth && authentication.position == 'dh') == true">{{ selfApprover[0].rName }}</p>
+                              </div>
+                         <br/><br/>
+                         <div ng-show="daysHasLoaded">
+                              <button class="btn btn-primary" ng-click="addSuspension(emp_creator, userID, userName, date, department, type, from, to, noDays, reason, deptcode, divcode, statusActive, brkDays, 'Save ', previousBal, approver)"><i class="glyphicon glyphicon-floppy-disk"></i> Save</button>
+                              <button class="btn btn-primary" ng-click="addSuspension(emp_creator, userID, userName, date, department, type, from, to, noDays, reason, deptcode, divcode, statusForApproval, brkDays, 'Submit ', previousBal, approver)"><i class="glyphicon glyphicon-share-alt"></i> Submit</button>
+                         </div>
+                    </div>
+
+                         <!-- <div class="col-xs-5 col-sm-5 col-md-5" ng-if="(authentication.isAuth && authentication.position == 'rnkNfile') == true">
+
+                         <br/><br/>
+                         <button class="btn btn-primary" ng-click="addLeave(userID, userName, date, department, type, from, to, noDays, reason, deptcode, divcode, statusActive, brkDays, 'Save ', previousBal, approver)"><i class="glyphicon glyphicon-floppy-disk"></i> Save</button>
+                         <button class="btn btn-primary" ng-click="addLeave(userID, userName, date, department, type, from, to, noDays, reason, deptcode, divcode, statusForApproval, brkDays, 'Submit ', previousBal, approver)"><i class="glyphicon glyphicon-share-alt"></i> Submit</button></div> -->
+                    </div>
+
+                    <!-- <input type="button" value="Upload" ng-click="testUpload()"> -->
+               </div>
+               </div>
+          </div>
+     </div>         
+</div>

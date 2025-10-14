@@ -1,0 +1,44 @@
+<div align="right">
+     <button ng-click="formAnnouncement()" class="btn btn-primary btn-sm"><i class="glyphicon glyphicon-plus"></i> Add New Announcement
+     </button>
+</div>
+
+<div class="row">
+    <div class="col-lg-12">
+        <div class="panel-body">
+            <div class="col-xs-12 col-sm-12">
+            	<div class="page-header"><h3> &nbsp  Manage Announcements</h3></div>
+            	<div class="bs-component">
+
+            		<div align="right">
+					<form class="form-inline">
+						<div class="form-group">
+							<div class="inner-addon right-addon">
+								<i class="glyphicon glyphicon-search"></i>
+								<input type="text" ng-model="search.$" class="form-control input-sm" placeholder="Search">
+							</div>
+						</div>
+					</form>
+					</div>
+					<table class="table">
+						<thead>
+							<th style="width:15%">Photo</th>
+							<th style="width:25%">Title</th>
+							<th style="width:30%">Description</th>
+							<th style="width:10%">Date Created</th>
+							<th style="width:10%">Actions</th>
+						</thead>
+						<tr ng-repeat="announce in announcements">
+							<td></td>
+							<td></td>
+							<td></td>
+							<td></td>
+							<td></td>
+						</tr>
+					</table>
+				</div>
+			</div>
+        </div>
+    </div>
+</div>
+

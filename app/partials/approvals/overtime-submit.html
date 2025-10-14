@@ -1,0 +1,128 @@
+<div class="row">
+    <div class="col-lg-12">
+        <div class="col-xs-12 col-sm-12">
+        	<div class="page-header"><h3> &nbsp  Final Overtime Submission {{ today }}</h3></div>
+        	<div class="bs-component">
+
+        		<div align="right">
+				<form class="form-inline">
+					
+					<input type="date" date-format ng-model="dateFilt" class="form-control input-sm"/>
+					<!-- <input type="text" class="form-control input-sm" value="Approved" readonly/> -->
+					<select class="form-control input-sm" ng-model="finalOTStatus.statusType" ng-options="c.statusType as c.value for c in finalOTStatus" ng-change="retrieveApproved(dateFilt, finalOTStatus.statusType, 'USER')"></select>
+					<button class="btn btn-primary btn-sm" ng-click="retrieveApproved(dateFilt, finalOTStatus.statusType, 'USER')">Retrieve</button>
+				</form>
+				</div>
+				
+
+			<div>
+				<table class="table table-striped table-hover" >
+					<thead>
+						<tr>
+							<th></th>
+							<th>Name
+								<span class="glyphicon sort-icon" ng-show="sortKey=='awards_received'" ng-class="{'glyphicon-sort-by-attributes-alt':reverse,'glyphicon-sort-by-attributes':!reverse}"></span>
+							</th>
+							<th colspan="2">From</th>
+							<th colspan="2">To</th>
+							<th>Reason</th>
+							<th>OT Hours</th>
+							<th>Remarks</th>
+							
+						</tr>
+						<tr>
+							<th colspan="2"></th>
+							<th>Date</th>
+							<th>Time</th>
+							<th>Date</th>
+							<th>Time</th>
+							<th colspan="2"></th>
+						</tr>
+					</thead>
+					<tbody>
+						<!--tr dir-paginate="app in otApps|orderBy:sortKey:reverse|filter:{ot_ref_no_b: search.$}|itemsPerPage:50"-->
+						<tr dir-paginate="app in otApps|orderBy:'ot_fdate':true|filter:{ot_ref_no_b: search.$}|itemsPerPage:50">
+							<td  width="2%">
+								<input type="checkbox" ng-checked="otSelection.indexOf(app.ot_id) > -1" ng-click="toggleSelection2(app, otSelection)" checked="true" id = "{{app.ot_id}}" ng-if="finalOTStatus.statusType == 'X' && app.ot_block != 'Y'"/>
+								<i class="fa fa-exclamation-triangle" style="color: red; cursor: pointer;" ng-show="app.ot_block == 'Y'" title="Overtime Submission is Blocked"></i>
+							</td>
+							<td  width="15%"><label for="{{app.ot_id}}">{{app.ot_emp_name}}</label></td>
+							<td width="5%">
+								<input type="date" date-format class="form-control input-sm" value="{{ app.ot_fdate }}" style="background-color : #d1d1d1;" onkeydown="event.preventDefault()" readonly/><br/>
+								<input ng-if="finalOTStatus.statusType == 'X' && app.ot_block != 'Y'" type="date" date-format class="form-control input-sm" ng-model="app.ot_afdate" ng-change="updateOTHours(app.ot_afdate, app.ot_atdate, app.ot_aftime,app.ot_attime, app.id)"/>
+								<input ng-if="finalOTStatus.statusType == 'X' && app.ot_block == 'Y'" type="date" date-format class="form-control input-sm" ng-model="app.ot_afdate" ng-change="updateOTHours(app.ot_afdate, app.ot_atdate, app.ot_aftime,app.ot_attime, app.id)" style="background-color : #d1d1d1;" onkeydown="event.preventDefault()" readonly/>
+								<input ng-if="finalOTStatus.statusType != 'X'" type="date" date-format class="form-control input-sm" value="{{ app.ot_afdate }}" style="background-color : #d1d1d1;" onkeydown="event.preventDefault()" readonly/><br/>
+							</td>
+							<td width="5%">
+								<input type="time" date-format class="form-control input-sm" value="{{ app.ot_ftime }}" style="background-color : #d1d1d1;" onkeydown="event.preventDefault()" readonly/><br/>
+								<input ng-if="finalOTStatus.statusType == 'X' && app.ot_block != 'Y'" type="time" date-format class="form-control input-sm" ng-model="app.ot_aftime" ng-change="updateOTHours(app.ot_afdate, app.ot_atdate, app.ot_aftime, app.ot_attime, app.id)"/>
+								<input ng-if="finalOTStatus.statusType == 'X' && app.ot_block == 'Y'" type="time" date-format class="form-control input-sm" ng-model="app.ot_aftime" ng-change="updateOTHours(app.ot_afdate, app.ot_atdate, app.ot_aftime, app.ot_attime, app.id)" style="background-color : #d1d1d1;" onkeydown="event.preventDefault()" readonly/>
+								<input ng-if="finalOTStatus.statusType != 'X'" type="time" date-format class="form-control input-sm" value="{{ app.ot_aftime }}" style="background-color : #d1d1d1;" onkeydown="event.preventDefault()" readonly/><br/>
+
+							</td>
+							<td width="5%">
+								<input type="date" date-format class="form-control input-sm" value="{{ app.ot_tdate }}" style="background-color : #d1d1d1;" onkeydown="event.preventDefault()" readonly/><br/>
+								<input ng-if="finalOTStatus.statusType == 'X' && app.ot_block != 'Y'" type="date" date-format class="form-control input-sm" ng-model="app.ot_atdate" ng-change="updateOTHours(app.ot_afdate, app.ot_atdate, app.ot_aftime,app.ot_attime, app.id)"/>
+								<input ng-if="finalOTStatus.statusType == 'X' && app.ot_block == 'Y'" type="date" date-format class="form-control input-sm" ng-model="app.ot_atdate" ng-change="updateOTHours(app.ot_afdate, app.ot_atdate, app.ot_aftime,app.ot_attime, app.id)" style="background-color : #d1d1d1;" onkeydown="event.preventDefault()" readonly/>
+
+								<input ng-if="finalOTStatus.statusType != 'X'" type="date" date-format class="form-control input-sm" value="{{ app.ot_atdate }}" style="background-color : #d1d1d1;" onkeydown="event.preventDefault()" readonly/><br/>
+							</td>
+							<td width="5%">
+								<input type="time" date-format class="form-control input-sm" value="{{ app.ot_ttime }}" style="background-color : #d1d1d1;" onkeydown="event.preventDefault()" readonly/><br/>
+								<input ng-if="finalOTStatus.statusType == 'X' && app.ot_attime_idn != '' && app.ot_block != 'Y'" type="time" date-format class="form-control input-sm" ng-model="app.ot_attime" ng-change="updateOTHours(app.ot_afdate, app.ot_atdate, app.ot_aftime,app.ot_attime, app.id)"/>
+
+								<input ng-if="finalOTStatus.statusType == 'X' && app.ot_attime_idn == '' && app.ot_block != 'Y'" type="time" date-format class="form-control input-sm" ng-model="app.ot_attime" style="background-color : #ff8080;" ng-change="updateOTHours(app.ot_afdate, app.ot_atdate, app.ot_aftime,app.ot_attime, app.id)"/>
+
+								<input ng-if="finalOTStatus.statusType == 'X' && app.ot_attime_idn != '' && app.ot_block == 'Y'" type="time" date-format class="form-control input-sm" ng-model="app.ot_attime" ng-change="updateOTHours(app.ot_afdate, app.ot_atdate, app.ot_aftime,app.ot_attime, app.id)" style="background-color : #d1d1d1;" onkeydown="event.preventDefault()" readonly/>
+
+								<input ng-if="finalOTStatus.statusType != 'X'" type="time" date-format class="form-control input-sm" value="{{ app.ot_attime }}" style="background-color : #d1d1d1;" onkeydown="event.preventDefault()" readonly/><br/>
+
+							</td>
+							<td><textarea rows='4' class='form-control input-sm' style='resize: none; background-color : #d1d1d1;' readonly>{{ app.ot_purpose }}</textarea></td>
+
+							
+							<td  width="5%" title="Rounded down to the nearest quarter of an hour">
+								<input type="text" class="form-control input-sm" value="{{ app.duration }}" style="background-color : #d1d1d1;" onkeydown="event.preventDefault()" readonly/><br/>
+								<input ng-if="finalOTStatus.statusType == 'X' && app.ot_block != 'Y'" type="text" class="form-control input-sm" ng-model = "app.duration2"/>
+								<input ng-if="finalOTStatus.statusType == 'X' && app.ot_block == 'Y'" type="text" class="form-control input-sm" ng-model = "app.ot_hours" style="background-color : #d1d1d1;" onkeydown="event.preventDefault()" readonly/>
+								<input ng-if="finalOTStatus.statusType != 'X'" type="text" class="form-control input-sm" value="{{ app.ot_hours }}" style="background-color : #d1d1d1;" onkeydown="event.preventDefault()" readonly/>
+							</td>
+							<!-- <td  width="5%" title="Rounded down to the nearest quarter of an hour">
+								<input type="text" class="form-control input-sm" value="{{ app.duration }}" style="background-color : #d1d1d1;" onkeydown="event.preventDefault()" readonly/><br/>
+								<input ng-if="finalOTStatus.statusType == 'X' && app.ot_block != 'Y'" type="text" class="form-control input-sm" ng-model = "app.duration2"/>
+								<input ng-if="finalOTStatus.statusType == 'X' && app.ot_block == 'Y'" type="text" class="form-control input-sm" ng-model = "app.duration2" style="background-color : #d1d1d1;" onkeydown="event.preventDefault()" readonly/>
+								<input ng-if="finalOTStatus.statusType != 'X'" type="text" class="form-control input-sm" value="{{ app.ot_hours }}" style="background-color : #d1d1d1;" onkeydown="event.preventDefault()" readonly/>
+							</td> -->
+							<td  width="15%">
+								<input type="text" class="form-control input-sm" value="{{ app.ot_remarks }}" style="background-color : #d1d1d1;" onkeydown="event.preventDefault()" readonly/><br/>
+								<input ng-if="finalOTStatus.statusType == 'X' && app.ot_block != 'Y'" type="text" class="form-control input-sm" ng-model = "app.ot_remarks2" placeholder="Remarks"/>
+
+								<input ng-if="finalOTStatus.statusType == 'X' && app.ot_block == 'Y'" type="text" class="form-control input-sm" ng-model = "app.ot_remarks2" placeholder="Remarks" style="background-color : #d1d1d1;" onkeydown="event.preventDefault()" readonly/>
+
+								<input ng-if="finalOTStatus.statusType != 'X'" type="text" class="form-control input-sm" value="{{ app.ot_rem }}" style="background-color : #d1d1d1;" onkeydown="event.preventDefault()" readonly/>
+							</td>
+						</tr>
+						
+						<tr ng-if="(otApps | filter:search.$).length <= 0">
+							<td colspan="9">No result (0 found)</td>
+						</tr>
+					</tbody>
+				</table>
+
+				<div align="right"> 
+				<dir-pagination-controls max-size="50" direction-links="true" boundary-links="true" >
+				</dir-pagination-controls>
+
+				<br/>
+
+					<div ng-if="otApps.length != 0 && finalOTStatus.statusType == 'X'">
+						<button ng-click ="submitToPayroll(otApps, 'S')" class="btn btn-primary">Submit to Payroll</button>
+						<button ng-click ="submitToPayroll(otApps, 'C')" class="btn btn-danger">Cancel OT Application</button>
+					</div>
+				</div>
+			</div>
+			</div>
+		</div>
+	</div>
+</div>
+
