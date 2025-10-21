@@ -1,0 +1,340 @@
+<!-- Training Plan Form - 251016 -->
+<style>
+    /* Inline calendar styles */
+    .selected-date {
+        background-color: #5bc0de !important;
+        color: white !important;
+        font-weight: bold;
+    }
+    
+    .selected-date-actual {
+        background-color: #f0ad4e !important;
+        color: white !important;
+        font-weight: bold;
+    }
+    
+    .disabled-date {
+        color: #ccc !important;
+        cursor: not-allowed !important;
+        background-color: #f9f9f9 !important;
+    }
+    
+    .multi-date-calendar td:not(.disabled-date):hover {
+        background-color: #e8f4f8 !important;
+        cursor: pointer;
+    }
+    
+    .multi-date-calendar td {
+        transition: background-color 0.2s ease;
+    }
+</style>
+<div class="row">
+    <div class="col-lg-12">
+        <div class="col-xs-12 col-sm-12">
+            <div class="page-header"><h3><i class="fa fa-calendar-check-o"></i> {{isEditMode ? 'Edit' : 'Create'}} Master Training Plan</h3></div>
+            <div class="bs-component">
+                <div style="border: 1px solid #ddd; padding: 15px; background-color: #fff;">
+                    <div style="border-bottom: 1px solid #ddd; padding-bottom: 10px; margin-bottom: 15px;">
+                        <h4 style="margin: 0;">Master Training Plan Information</h4>
+                    </div>
+                    <div>
+                        <form name="trainingPlanForm" novalidate>
+                            <!-- Year Selection -->
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label>Year <span class="text-danger">*</span></label>
+                                        <select class="form-control" ng-model="currentPlan.tp_year" required>
+                                            <option value="">-- Select Year --</option>
+                                            <option ng-repeat="year in availableYears" value="{{year}}">{{year}}</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label>Status</label>
+                                        <input type="text" class="form-control" ng-model="currentPlan.status" readonly>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Training Details Section -->
+                            <hr>
+                            <div class="row">
+                                <div class="col-md-12">
+                                    <h4>Training Details 
+                                        <button type="button" class="btn btn-success btn-sm pull-right" ng-click="addTrainingToPlan()">
+                                            <i class="fa fa-plus"></i> Add Training
+                                        </button>
+                                    </h4>
+                                </div>
+                            </div>
+                            <br>
+
+                            <!-- Training Items -->
+                            <div ng-repeat="detail in planDetails track by $index" style="border: 2px solid #bce8f1; background-color: #d9edf7; padding: 15px; margin-bottom: 20px; border-radius: 4px;">
+                                <div style="border-bottom: 1px solid #bce8f1; padding-bottom: 10px; margin-bottom: 15px; cursor: pointer;" ng-click="detail.collapsed = !detail.collapsed">
+                                    <strong style="color: #31708f;">
+                                        <i class="fa" ng-class="detail.collapsed ? 'fa-chevron-right' : 'fa-chevron-down'"></i>
+                                        Training #{{$index + 1}}
+                                        <span ng-if="detail.course_title" style="font-weight: normal; font-size: 12px;"> - {{detail.course_title}}</span>
+                                    </strong>
+                                    <button type="button" class="btn btn-danger btn-xs pull-right" ng-click="removeTraining($index); $event.stopPropagation();">
+                                        <i class="fa fa-trash"></i> Remove
+                                    </button>
+                                </div>
+                                <div ng-show="!detail.collapsed">
+                                    <div class="row">
+                                        <!-- Training Course Selection -->
+                                        <div class="col-md-6">
+                                            <div class="form-group">
+                                                <label>Training Course <span class="text-danger">*</span></label>
+                                                <select class="form-control" 
+                                                        ng-model="detail.training_course_id" 
+                                                        ng-options="course.id as (course.code + ' - ' + course.title) for course in trainingCourses"
+                                                        ng-change="onCourseChange(detail)"
+                                                        required>
+                                                    <option value="">-- Select Training Course --</option>
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        <!-- Class Hours (Auto-filled) -->
+                                        <div class="col-md-3">
+                                            <div class="form-group">
+                                                <label>Class Hours</label>
+                                                <input type="number" class="form-control" ng-model="detail.class_hours" step="0.5" readonly style="background-color: #f9f9f9;">
+                                            </div>
+                                        </div>
+
+                                        <!-- Project Classes Count -->
+                                        <div class="col-md-3">
+                                            <div class="form-group">
+                                                <label>Project Classes Count</label>
+                                                <input type="number" class="form-control" ng-model="detail.project_classes_count" min="1">
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="row">
+                                        <!-- Signup Count -->
+                                        <div class="col-md-3">
+                                            <div class="form-group">
+                                                <label>Signup Count (Auto-computed)</label>
+                                                <input type="number" class="form-control" ng-model="detail.signup_count" min="0" readonly style="background-color: #f9f9f9;">
+                                            </div>
+                                        </div>
+
+                                        <!-- Class Time From -->
+                                        <div class="col-md-3">
+                                            <div class="form-group">
+                                                <label>Class Time From</label>
+                                                <input type="time" class="form-control" ng-model="detail.class_time_from">
+                                            </div>
+                                        </div>
+
+                                        <!-- Class Time To -->
+                                        <div class="col-md-3">
+                                            <div class="form-group">
+                                                <label>Class Time To</label>
+                                                <input type="time" class="form-control" ng-model="detail.class_time_to">
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="row">
+                                        <!-- Target Participants -->
+                                        <div class="col-md-12">
+                                            <div class="form-group">
+                                                <label>Target Participants (Employee Codes - comma separated)</label>
+                                                <textarea class="form-control" ng-model="detail.participants" rows="2" 
+                                                          placeholder="e.g., A24026,A24025,A24030"></textarea>
+                                                <small class="text-muted">Enter employee codes separated by commas</small>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="row">
+                                        <!-- Plan Dates -->
+                                        <div class="col-md-12">
+                                            <div class="form-group">
+                                                <label>Plan Dates (Optional)</label>
+                                                <div style="border: 1px solid #ddd; padding: 10px; border-radius: 4px; background-color: #f9f9f9;">
+                                                    <!-- Month selector -->
+                                                    <div class="row" style="margin-bottom: 10px;">
+                                                        <div class="col-md-12">
+                                                            <select class="form-control" ng-model="detail.planCalendarMonth" ng-change="updatePlanCalendar(detail)">
+                                                                <option value="0">January</option>
+                                                                <option value="1">February</option>
+                                                                <option value="2">March</option>
+                                                                <option value="3">April</option>
+                                                                <option value="4">May</option>
+                                                                <option value="5">June</option>
+                                                                <option value="6">July</option>
+                                                                <option value="7">August</option>
+                                                                <option value="8">September</option>
+                                                                <option value="9">October</option>
+                                                                <option value="10">November</option>
+                                                                <option value="11">December</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    
+                                                    <!-- Calendar grid -->
+                                                    <div class="multi-date-calendar">
+                                                        <table class="table table-bordered" style="margin-bottom: 0;">
+                                                            <thead>
+                                                                <tr>
+                                                                    <th style="text-align: center; padding: 5px; font-size: 11px;">Sun</th>
+                                                                    <th style="text-align: center; padding: 5px; font-size: 11px;">Mon</th>
+                                                                    <th style="text-align: center; padding: 5px; font-size: 11px;">Tue</th>
+                                                                    <th style="text-align: center; padding: 5px; font-size: 11px;">Wed</th>
+                                                                    <th style="text-align: center; padding: 5px; font-size: 11px;">Thu</th>
+                                                                    <th style="text-align: center; padding: 5px; font-size: 11px;">Fri</th>
+                                                                    <th style="text-align: center; padding: 5px; font-size: 11px;">Sat</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                <tr ng-repeat="week in detail.planCalendarWeeks">
+                                                                    <td ng-repeat="day in week" 
+                                                                        ng-click="togglePlanDate(detail, day)"
+                                                                        ng-class="{'selected-date': isPlanDateSelected(detail, day), 'disabled-date': !day.isCurrentMonth}"
+                                                                        style="text-align: center; padding: 8px; cursor: pointer; font-size: 12px;">
+                                                                        <span ng-if="day.date">{{day.date}}</span>
+                                                                    </td>
+                                                                </tr>
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                    <small class="text-muted"><i class="fa fa-info-circle"></i> Click dates to select/deselect them. Selected dates will be highlighted in blue.</small>
+                                                </div>
+                                                <br>
+                                                <div ng-if="detail.plan_dates && detail.plan_dates.length > 0">
+                                                    <strong>Selected Dates ({{detail.plan_dates.length}}):</strong><br>
+                                                    <span ng-repeat="date in detail.plan_dates | orderBy track by $index" class="label label-info" style="margin-right: 5px; margin-bottom: 5px; font-size: 12px;">
+                                                        {{date | date:'MM/dd/yyyy'}}
+                                                        <a href="javascript:void(0)" ng-click="removePlanDate(detail, $index)" style="color: white; margin-left: 5px;">
+                                                            <i class="fa fa-times"></i>
+                                                        </a>
+                                                    </span>
+                                                </div>
+                                                <div ng-if="!detail.plan_dates || detail.plan_dates.length === 0" class="text-muted">
+                                                    <small>No dates added yet</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="row">
+                                        <!-- Actual Plan Dates (Optional) -->
+                                        <div class="col-md-12">
+                                            <div class="form-group">
+                                                <label>Actual Plan Dates (Optional)</label>
+                                                <div style="border: 1px solid #ddd; padding: 10px; border-radius: 4px; background-color: #fffef0;">
+                                                    <!-- Month selector -->
+                                                    <div class="row" style="margin-bottom: 10px;">
+                                                        <div class="col-md-12">
+                                                            <select class="form-control" ng-model="detail.actualCalendarMonth" ng-change="updateActualCalendar(detail)">
+                                                                <option value="0">January</option>
+                                                                <option value="1">February</option>
+                                                                <option value="2">March</option>
+                                                                <option value="3">April</option>
+                                                                <option value="4">May</option>
+                                                                <option value="5">June</option>
+                                                                <option value="6">July</option>
+                                                                <option value="7">August</option>
+                                                                <option value="8">September</option>
+                                                                <option value="9">October</option>
+                                                                <option value="10">November</option>
+                                                                <option value="11">December</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    
+                                                    <!-- Calendar grid -->
+                                                    <div class="multi-date-calendar">
+                                                        <table class="table table-bordered" style="margin-bottom: 0;">
+                                                            <thead>
+                                                                <tr>
+                                                                    <th style="text-align: center; padding: 5px; font-size: 11px;">Sun</th>
+                                                                    <th style="text-align: center; padding: 5px; font-size: 11px;">Mon</th>
+                                                                    <th style="text-align: center; padding: 5px; font-size: 11px;">Tue</th>
+                                                                    <th style="text-align: center; padding: 5px; font-size: 11px;">Wed</th>
+                                                                    <th style="text-align: center; padding: 5px; font-size: 11px;">Thu</th>
+                                                                    <th style="text-align: center; padding: 5px; font-size: 11px;">Fri</th>
+                                                                    <th style="text-align: center; padding: 5px; font-size: 11px;">Sat</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                <tr ng-repeat="week in detail.actualCalendarWeeks">
+                                                                    <td ng-repeat="day in week" 
+                                                                        ng-click="toggleActualDate(detail, day)"
+                                                                        ng-class="{'selected-date-actual': isActualDateSelected(detail, day), 'disabled-date': !day.isCurrentMonth}"
+                                                                        style="text-align: center; padding: 8px; cursor: pointer; font-size: 12px;">
+                                                                        <span ng-if="day.date">{{day.date}}</span>
+                                                                    </td>
+                                                                </tr>
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                    <small class="text-muted"><i class="fa fa-info-circle"></i> Click dates to select/deselect them. Selected dates will be highlighted in yellow.</small>
+                                                </div>
+                                                <br>
+                                                <div ng-if="detail.actual_plan_dates && detail.actual_plan_dates.length > 0">
+                                                    <strong>Selected Dates ({{detail.actual_plan_dates.length}}):</strong><br>
+                                                    <span ng-repeat="date in detail.actual_plan_dates | orderBy track by $index" class="label label-warning" style="margin-right: 5px; margin-bottom: 5px; font-size: 12px;">
+                                                        {{date | date:'MM/dd/yyyy'}}
+                                                        <a href="javascript:void(0)" ng-click="removeActualDate(detail, $index)" style="color: white; margin-left: 5px;">
+                                                            <i class="fa fa-times"></i>
+                                                        </a>
+                                                    </span>
+                                                </div>
+                                                <div ng-if="!detail.actual_plan_dates || detail.actual_plan_dates.length === 0" class="text-muted">
+                                                    <small>No actual dates added yet</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Message if no training added -->
+                            <div ng-if="planDetails.length === 0" class="alert alert-info">
+                                <i class="fa fa-info-circle"></i> No training courses added yet. Click "Add Training" to add courses to this plan.
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <hr>
+                            <div class="row">
+                                <div class="col-md-12">
+                                    <button type="button" class="btn btn-primary" ng-click="savePlan()" ng-disabled="!currentPlan.tp_year || planDetails.length === 0">
+                                        <i class="fa fa-save"></i> {{isEditMode ? 'Update' : 'Save'}} Master Training Plan
+                                    </button>
+                                    <button type="button" class="btn btn-default" ng-click="cancel()">
+                                        <i class="fa fa-times"></i> Cancel
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .panel-info {
+        border-color: #bce8f1;
+    }
+    .panel-info > .panel-heading {
+        background-color: #d9edf7;
+        border-color: #bce8f1;
+        color: #31708f;
+    }
+    .label {
+        display: inline-block;
+        padding: 5px 8px;
+        font-size: 12px;
+    }
+</style>

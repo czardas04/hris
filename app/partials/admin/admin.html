@@ -75,6 +75,14 @@
 					</div>
 				</div>
 			</div>
+			<div class="col-sm-3" ng-if="authentication.isAdmin || authentication.isHr">
+				<div class="box box-color box-bordered">
+					<div align="center" style="width: 230px;height:130px;background-color: #2875C7;padding: 25px;margin: 25px;cursor:pointer;" onmouseover="this.style.background = '#1967BE';" onmouseout="this.style.background = '#2875C7';" ui-sref="training-courses">
+						<i class="fa fa-graduation-cap fa-4x" style="color:white;"></i>
+						<h5><font color="white">Training Courses</font></h5>
+					</div>
+				</div>
+			</div>
     	</div>
     </div>
 </div>

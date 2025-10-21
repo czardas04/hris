@@ -1,8 +1,8 @@
 var app = angular.module('hrisApp', ['ngAnimate', 'datepicker', 'ui.router', 'angularUtils.directives.dirPagination', 'LocalStorageModule', 'webcam', 'ejangular', 'chieffancypants.loadingBar', 'ui.bootstrap', 'ngRateIt', 'angularSpinkit', 'ngIdle', 'ngFileUpload']);
 
-if (!window.debugMode) {
-    console.log = function () {};
-  }
+// if (!window.debugMode) {
+//     console.log = function () {};
+//   }
 // UNCOMMENT THIS FOR REMOVING THE CONSOLE.LOG IN LIVE
 
 

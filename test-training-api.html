@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Training API</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<body>
+    <h1>Testing Training Courses API</h1>
+    <button onclick="testGetTrainingCourses()">Test GET Training Courses</button>
+    <button onclick="testGetPositionLevels()">Test GET Position Levels</button>
+    <br><br>
+    <div id="results" style="background: #f0f0f0; padding: 20px; margin-top: 20px;">
+        <pre id="output">Click a button to test the API...</pre>
+    </div>
+
+    <script>
+        function testGetTrainingCourses() {
+            $('#output').text('Loading...');
+            $.ajax({
+                url: 'api/index.php/getTrainingCourses',
+                method: 'GET',
+                dataType: 'json',
+                success: function(data) {
+                    $('#output').text('SUCCESS:\n' + JSON.stringify(data, null, 2));
+                },
+                error: function(xhr, status, error) {
+                    $('#output').text('ERROR:\nStatus: ' + status + '\nError: ' + error + '\nResponse: ' + xhr.responseText);
+                }
+            });
+        }
+
+        function testGetPositionLevels() {
+            $('#output').text('Loading...');
+            $.ajax({
+                url: 'api/index.php/getPositionLevels',
+                method: 'GET',
+                dataType: 'json',
+                success: function(data) {
+                    $('#output').text('SUCCESS:\n' + JSON.stringify(data, null, 2));
+                },
+                error: function(xhr, status, error) {
+                    $('#output').text('ERROR:\nStatus: ' + status + '\nError: ' + error + '\nResponse: ' + xhr.responseText);
+                }
+            });
+        }
+    </script>
+</body>
+</html>

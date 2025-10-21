@@ -5124,6 +5124,286 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
         });
     }
 
+    // Training Courses CRUD - 251014
+    adminFactory.getTrainingCourses = function() {
+        return $http({
+            withCredentials: false,
+            method: 'get',
+            url: urlBase + '/getTrainingCourses',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            }
+        });
+    }
+
+    adminFactory.getPositionLevels = function() {
+        return $http({
+            withCredentials: false,
+            method: 'get',
+            url: urlBase + '/getPositionLevels',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            }
+        });
+    }
+
+    adminFactory.insertTrainingCourse = function(courseData) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/insertTrainingCourse',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: courseData
+        });
+    }
+
+    adminFactory.updateTrainingCourse = function(courseData) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/updateTrainingCourse',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: courseData
+        });
+    }
+
+    adminFactory.deleteTrainingCourse = function(id) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/deleteTrainingCourse',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: {
+                "id": id
+            }
+        });
+    }
+
+    adminFactory.getTrainingCourseById = function(id) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/getTrainingCourseById',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: {
+                "id": id
+            }
+        });
+    }
+
+    // Get Employees by Department and Division for Training Participants
+    adminFactory.getEmployeesByDepartmentDivision = function(empCode) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/getEmployeesByDepartmentDivision',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: {
+                "emp_code": empCode
+            }
+        });
+    }
+
+    // Get Employee Department and Division for Training Module
+    adminFactory.getEmployeeDeptDivForTraining = function(empCode) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/getEmployeeDeptDivForTraining',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: {
+                "emp_code": empCode
+            }
+        });
+    }
+
+    // Check if employee is department head
+    adminFactory.checkDepartmentHead = function(empCode) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/checkDepartmentHead',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: {
+                "emp_code": empCode
+            }
+        });
+    }
+
+    // Get divisions by department
+    adminFactory.getDivisionsByDepartment = function(deptId) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/getDivisionsByDepartment',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: {
+                "dept_id": deptId
+            }
+        });
+    }
+
+    // Get employees by department and division
+    adminFactory.getEmployeesByDeptAndDivision = function(divId) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/getEmployeesByDeptAndDivision',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: {
+                "div_id": divId
+            }
+        });
+    }
+
+    // ADDED: October 21, 2025 - Get employees by division_list.id
+    adminFactory.getEmployeesByDivisionId = function(divisionId) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/getEmployeesByDivisionId',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: {
+                "division_id": divisionId
+            }
+        });
+    }
+
+    // ADDED: October 21, 2025 - Get employee training history from res_training
+    adminFactory.getEmployeeTrainingHistory = function(empCode) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/getEmployeeTrainingHistory',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: {
+                "emp_code": empCode
+            }
+        });
+    }
+
+    // Training Classification CRUD - 251014
+    adminFactory.getTrainingClassifications = function() {
+        return $http({
+            withCredentials: false,
+            method: 'get',
+            url: urlBase + '/getTrainingClassifications',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            }
+        });
+    }
+
+    adminFactory.insertTrainingClassification = function(data) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/insertTrainingClassification',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: data
+        });
+    }
+
+    adminFactory.updateTrainingClassification = function(data) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/updateTrainingClassification',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: data
+        });
+    }
+
+    adminFactory.deleteTrainingClassification = function(id) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/deleteTrainingClassification',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: {
+                "id": id
+            }
+        });
+    }
+
+    // Training Provider CRUD - 251014
+    adminFactory.getTrainingProviders = function() {
+        return $http({
+            withCredentials: false,
+            method: 'get',
+            url: urlBase + '/getTrainingProviders',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            }
+        });
+    }
+
+    adminFactory.insertTrainingProvider = function(data) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/insertTrainingProvider',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: data
+        });
+    }
+
+    adminFactory.updateTrainingProvider = function(data) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/updateTrainingProvider',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: data
+        });
+    }
+
+    adminFactory.deleteTrainingProvider = function(id) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/deleteTrainingProvider',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: {
+                "id": id
+            }
+        });
+    }
+
     /* end  */
 
 
@@ -5444,6 +5724,81 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
             });
         }
 
+        // Training Plan API Methods - 251016
+        adminFactory.getTrainingPlans = function() {
+            return $http({
+                withCredentials: false,
+                method: 'get',
+                url: urlBase + '/getTrainingPlans',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+                }
+            });
+        };
+
+        adminFactory.getTrainingPlanById = function(planId) {
+            return $http({
+                withCredentials: false,
+                method: 'post',
+                url: urlBase + '/getTrainingPlanById',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+                },
+                data: {
+                    'plan_id': planId
+                }
+            });
+        };
+
+        adminFactory.insertTrainingPlan = function(planData) {
+            return $http({
+                withCredentials: false,
+                method: 'post',
+                url: urlBase + '/insertTrainingPlan',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+                },
+                data: planData
+            });
+        };
+
+        adminFactory.updateTrainingPlan = function(planData) {
+            return $http({
+                withCredentials: false,
+                method: 'post',
+                url: urlBase + '/updateTrainingPlan',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+                },
+                data: planData
+            });
+        };
+
+        adminFactory.deleteTrainingPlan = function(planId) {
+            return $http({
+                withCredentials: false,
+                method: 'post',
+                url: urlBase + '/deleteTrainingPlan',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+                },
+                data: {
+                    'plan_id': planId
+                }
+            });
+        };
+
+        adminFactory.getEmployees = function() {
+            return $http({
+                withCredentials: false,
+                method: 'get',
+                url: urlBase + '/getEmployees',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+                }
+            });
+        };
+        // End Training Plan API Methods
 
         //end
 

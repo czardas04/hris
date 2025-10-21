@@ -4664,13 +4664,13 @@ app.controller('pmaReports', function($scope, $rootScope, authService, adminFact
       var tplCrop = `<fieldset>
  
                 <div class="">
-                     <div ng-if="empDetails['status'] !='4'" >
+                     <div ng-if="empDetails['status'] !='5'" >
                         <ul class="step-wizard-list">
                             <li ng-repeat="step in approvalSteps" class="step-wizard-item" ng-class="step.status">
                              <div style="display: inline-block;">
                                 <div>
                                     <!-- Circle with  number inside -->
-                                    <span class="progress-count" ng-class="{'pending': step.status === 'pending', 'current': step.status === 'current', 'completed': step.status === 'completed'}">
+                                    <span class="progress-count" ng-class="{'pending': step.status === 'pending', 'current': step.status === 'current', 'completed': step.status === 'completed', 'disapproved': step.status === 'disapproved'}">
                                     {{ step.stepNumber }}
                                     </span>
                                 </div>
@@ -4687,6 +4687,8 @@ app.controller('pmaReports', function($scope, $rootScope, authService, adminFact
                             </li>
                         </ul>
                     </div>
+                   
+                    <p ng-if="empDetails.status =='4'"> <strong style="color:red;">Reason for Disapproval: </strong> {{empDetails.remarks}} <br> </p>
                     <br>
                     
                    <!-- ID No and Company -->

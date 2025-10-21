@@ -1,5 +1,5 @@
 app.controller('pmesEvaluationController', function($scope, $rootScope, $state, $location, adminFactory, authService, $compile, $stateParams, $timeout) {
-	$scope.pageTitle = "";
+	$scope.pageTitle = ""; 
 	$scope.currentStep = 1;
 	$today = moment().format("YYYY-MM-DD");
 	$scope.evaluationList = [];
@@ -33,6 +33,279 @@ app.controller('pmesEvaluationController', function($scope, $rootScope, $state, 
 	$scope.ratingColor = "";
 	$scope.enableEditing = true;
 	//$scope.overAllRating = 0;
+
+	// New: view mode toggle and activity-first projection
+	$scope.rateBy = 'activity'; // 'activity' | 'competency'
+	$scope.activitiesMap = {}; // key -> { id, work_activity, enabling_output, terminal_output, roles: {}, links: [] }
+	$scope.activitiesList = []; // array of activities for rendering
+	$scope.activityAverages = {}; // key -> average score
+	$scope.roleAverages = {}; // { [activityId]: { individual: num, team: num, supervisory: num } }
+
+	// Helper to (re)build Activity -> Competencies projection from existing competency-first data
+	function rebuildActivitiesView() {
+		try {
+			$scope.activitiesMap = {};
+			$scope.activitiesList = [];
+			$scope.activityAverages = {};
+			$scope.roleAverages = {};
+			if (!$scope.competencies || !$scope.competencies.length) return;
+			for (var cIdx = 0; cIdx < $scope.competencies.length; cIdx++) {
+				var comp = $scope.competencies[cIdx];
+				if (!comp || !comp.work_activities) continue;
+				var groups = [
+					{ key: 'individualRoles', role: 'individual' },
+					{ key: 'teamRoles', role: 'team' },
+					{ key: 'supervisoryRoles', role: 'supervisory' }
+				];
+				for (var g = 0; g < groups.length; g++) {
+					var grp = groups[g];
+					var list = (comp.work_activities && comp.work_activities[grp.key]) || [];
+					for (var i = 0; i < list.length; i++) {
+						var act = list[i] || {};
+						// Prefer stable id if present
+						var key = act.transaction_no || act.id || (act.work_activity + '|' + (act.enabling_output || '') + '|' + (act.terminal_output || ''));
+						if (!$scope.activitiesMap[key]) {
+							$scope.activitiesMap[key] = {
+								id: key,
+								work_activity: act.work_activity || '',
+								enabling_output: act.enabling_output || '',
+								terminal_output: act.terminal_output || '',
+								roles: {},
+								links: []
+							};
+							$scope.activitiesList.push($scope.activitiesMap[key]);
+						}
+						$scope.activitiesMap[key].roles[grp.role] = true;
+						var linkObj = {
+							compIndex: cIdx,
+							compId: comp.competency_id,
+							compTitle: comp.title,
+							compRemarks: (comp.remarks || comp.remarks2 || ''), // competency description for dialog
+							weight: comp.weight,
+							roleType: grp.role,
+							activityId: key,
+							act: act // keep reference; updating here updates original structure
+						};
+						$scope.activitiesMap[key].links.push(linkObj);
+						// set global index within links array for dialog binding
+						linkObj.globalIndex = $scope.activitiesMap[key].links.length - 1;
+
+						// For average calculation per activity
+						if (!$scope.activityAverages[key]) $scope.activityAverages[key] = { sum: 0, count: 0 };
+						var v = parseFloat(act.rating2);
+						if (!isNaN(v)) {
+							$scope.activityAverages[key].sum += v;
+							$scope.activityAverages[key].count++;
+						}
+					}
+				}
+			}
+			// Finalize averages
+			Object.keys($scope.activityAverages).forEach(function(key){
+				var obj = $scope.activityAverages[key];
+				obj.avg = obj.count ? (obj.sum / obj.count).toFixed(2) : '0.00';
+			});
+			// Compute role averages for each activity
+			Object.keys($scope.activitiesMap).forEach(function(key){
+				computeRoleAverages(key);
+			});
+		} catch (e) {
+			console.error('rebuildActivitiesView error', e);
+		}
+	}
+	// Compute and update average per role for a specific activity
+	function computeRoleAverages(activityId) {
+		try {
+			var act = $scope.activitiesMap[activityId];
+			if (!act) return;
+			var sums = { individual: 0, team: 0, supervisory: 0 };
+			var counts = { individual: 0, team: 0, supervisory: 0 };
+			(act.links || []).forEach(function(link){
+				var v = parseFloat(link.act.rating2);
+				if (!isNaN(v)) { sums[link.roleType] += v; counts[link.roleType]++; }
+			});
+			$scope.roleAverages[activityId] = {
+				individual: counts.individual ? (sums.individual / counts.individual) : 0,
+				team: counts.team ? (sums.team / counts.team) : 0,
+				supervisory: counts.supervisory ? (sums.supervisory / counts.supervisory) : 0
+			};
+		} catch (e) {
+			console.error('computeRoleAverages error', e);
+		}
+	}
+
+	// Keep activities view in sync whenever competencies/work_activities change
+	$scope.$watch('competencies', function() { rebuildActivitiesView(); }, true);
+
+	$scope.switchRateView = function(mode) {
+		$scope.rateBy = mode === 'competency' ? 'competency' : 'activity';
+	};
+
+	// Helper to check if any activity applies to a given role
+	$scope.hasActivitiesForRole = function(role) {
+		if (!$scope.activitiesList || !$scope.activitiesList.length) return false;
+		for (var i = 0; i < $scope.activitiesList.length; i++) {
+			var a = $scope.activitiesList[i];
+			if (a && a.roles && a.roles[role]) return true;
+		}
+		return false;
+	};
+
+	// Show dialog for activity details (all competencies/roles for that activity)
+	$scope.showActivityDialog = function(activity) {
+		if (!activity) return;
+		// initialize role averages for this activity
+		computeRoleAverages(activity.id);
+		// Normalize multi-line texts so new lines render properly in HTML
+		var enablingText = (activity.enabling_output || '').replace(/\r\n|\r|\n/g, '\n');
+		var terminalText = (activity.terminal_output || '').replace(/\r\n|\r|\n/g, '\n');
+		var tpl = '<fieldset>' +
+			'<div style="max-height: 70%; overflow-y: auto;">';
+		var roles = { individual: [], team: [], supervisory: [] };
+		activity.links.forEach(function(link){
+			roles[link.roleType] = roles[link.roleType] || [];
+			roles[link.roleType].push(link);
+		});
+		Object.keys(roles).forEach(function(role){
+			if (roles[role] && roles[role].length) {
+				// Sticky header with role title and role average (numeric + stars)
+				tpl += '<div style="position: sticky; top: 0; background: #fff; z-index: 2; border-bottom: 1px solid #eee; padding: 8px 10px;">' +
+					'<div style="display:flex; align-items:center; justify-content: space-between; gap: 12px;">' +
+						'<div><h3 style="margin: 0;"><strong>' + role.charAt(0).toUpperCase() + role.slice(1) + ' Contributor Role</strong></h3></div>' +
+						'<div style="display:flex; align-items:center; gap: 10px;">' +
+							'<span style="font-weight:bold;">Avg:</span>' +
+							'<span>{{ roleAverages[\'' + activity.id + '\'][\'' + role + '\'] | number: 2 }}</span>' +
+							'<ng-rate-it ng-model="roleAverages[\'' + activity.id + '\'][\'' + role + '\']" read-only="true" resetable="false" min="0" max="5" step="0.1" star-width="16" star-height="16"></ng-rate-it>' +
+						'</div>' +
+					'</div>' +
+					// Activity info inside sticky header
+					'<table class="table" style="font-size: 12px; margin: 8px 0 0 0; table-layout: fixed;">' +
+						'<thead><tr>' +
+							'<th width="33%">Work Activity</th>' +
+							'<th width="33%">Enabling Output</th>' +
+							'<th width="34%">Terminal Output</th>' +
+						'</tr></thead>' +
+						'<tbody><tr>' +
+							'<td><strong>' + (activity.work_activity || '') + '</strong></td>' +
+							'<td><div style="white-space: pre-line; word-break: break-word; line-height: 1.3;">' + enablingText + '</div></td>' +
+							'<td><div style="white-space: pre-line; word-break: break-word; line-height: 1.3;">' + terminalText + '</div></td>' +
+						'</tr></tbody>' +
+					'</table>' +
+				'</div>';
+
+				// Details table
+				tpl += '<table class="table" style="font-size: 12px; table-layout: fixed;"><thead><tr>' +
+					'<th width="25%">Competency</th>' +
+					'<th width="35%">Description</th>' +
+					'<th width="20%">Rating</th>' +
+					'<th width="20%">Remarks</th>' +
+				'</tr></thead><tbody>';
+				roles[role].forEach(function(link){
+					var gIdx = (typeof link.globalIndex === 'number') ? link.globalIndex : activity.links.indexOf(link);
+					tpl += '<tr>' +
+						'<td>' + link.compTitle + '</td>' +
+						'<td><div style="white-space: pre-line; word-break: break-word; line-height: 1.3;">' + ((link.compRemarks || '').replace(/\r\n|\r|\n/g, '\n')) + '</div></td>' +
+						'<td>' +
+							'<div class="col-md-6">' +
+								'<input type="number" class="form-control" ng-model="activitiesMap[\'' + activity.id + '\'].links[' + gIdx + '].act.rating2" min="0" max="5" step="0.01" ng-change="updateRatingByActivity(activitiesMap[\'' + activity.id + '\'].links[' + gIdx + '])" ng-disabled="!enableEditing">' +
+							'</div>' +
+							'<div class="col-md-6">' +
+								'<ng-rate-it ng-model="activitiesMap[\'' + activity.id + '\'].links[' + gIdx + '].act.rating" rated="weightChangeByActivity(activitiesMap[\'' + activity.id + '\'].links[' + gIdx + '])" resetable="false" min="0" max="5" step="0.2" read-only="!enableEditing"></ng-rate-it>' +
+							'</div>' +
+						'</td>' +
+						'<td>' +
+							'<textarea rows="2" class="form-control" ng-model="activitiesMap[\'' + activity.id + '\'].links[' + gIdx + '].act.remarks" ng-disabled="!enableEditing"></textarea>' +
+						'</td>' +
+					'</tr>';
+				});
+				tpl += '</tbody></table>';
+			}
+		});
+		tpl += '</div>';
+		tpl += '<div class="col-md-12" style="padding: 0;"><hr/>' +
+			'<button class="btn btn-danger" ng-click="closeModal()">Close</button>' +
+			'<button class="btn btn-primary" ng-click="concatRemarksByActivity(activity.id)" ng-show="false">Insert Notes as Remarks..</button>' +
+		'</div></fieldset>';
+		var template = angular.element(tpl);
+		var linkFn = $compile(template);
+		var html = linkFn($scope);
+		bootbox.dialog({ className: "dialogWide", message: html, onEscape: true });
+	};
+
+	$scope.concatRemarksByActivity = function(activityId) {
+		var activity = $scope.activitiesMap[activityId];
+		if (!activity) return;
+		activity.links.forEach(function(link){
+			if (link.act.remarks) {
+				if (!link.act.remarksSummary) link.act.remarksSummary = '';
+				link.act.remarksSummary += link.act.remarks + '\n';
+			}
+		});
+	};
+
+	// Compute a competency's average and update chart/overall
+	function computeCompetencyAverage(compIndex) {
+		try {
+			var comp = $scope.competencies[compIndex];
+			if (!comp || !comp.work_activities) return;
+			var rawScores = 0, count = 0;
+			['individualRoles','teamRoles','supervisoryRoles'].forEach(function(group){
+				var arr = (comp.work_activities && comp.work_activities[group]) || [];
+				for (var i = 0; i < arr.length; i++) {
+					var v = parseFloat(arr[i].rating2);
+					if (!isNaN(v)) { rawScores += v; count++; }
+				}
+			});
+			var averageRawScore = count ? (rawScores / count) : 0;
+			comp.rating2 = parseFloat(averageRawScore).toFixed(2);
+			comp.rating = parseFloat(averageRawScore).toFixed(2);
+			if (window.myBar && window.myBar.config && window.myBar.config.data && window.myBar.config.data.datasets && window.myBar.config.data.datasets[0]) {
+				var weightedScore = parseFloat(averageRawScore).toFixed(2) * parseFloat(comp.weight || 0).toFixed(2);
+				window.myBar.config.data.datasets[0].data[compIndex] = parseFloat(weightedScore).toFixed(2);
+				window.myBar.update();
+			}
+			updateOverAllRating();
+		} catch (e) {
+			console.error('computeCompetencyAverage error', e);
+		}
+	}
+
+	// Compute and update average for a specific activity across all its competency links
+	function computeActivityAverage(activityId) {
+		try {
+			var act = $scope.activitiesMap[activityId];
+			if (!act) return;
+			var sum = 0, count = 0;
+			(act.links || []).forEach(function(link){
+				var v = parseFloat(link.act.rating2);
+				if (!isNaN(v)) { sum += v; count++; }
+			});
+			$scope.activityAverages[activityId] = $scope.activityAverages[activityId] || { sum: 0, count: 0, avg: '0.00' };
+			$scope.activityAverages[activityId].sum = sum;
+			$scope.activityAverages[activityId].count = count;
+			$scope.activityAverages[activityId].avg = count ? (sum / count).toFixed(2) : '0.00';
+		} catch (e) {
+			console.error('computeActivityAverage error', e);
+		}
+	}
+
+	// Update handlers for activity-first inputs
+	$scope.updateRatingByActivity = function(link) {
+		if (!link || !link.act) return;
+		var v = parseFloat(link.act.rating2);
+		if (!isNaN(v)) link.act.rating = parseFloat(v).toFixed(2);
+		computeCompetencyAverage(link.compIndex);
+		if (link.activityId) computeActivityAverage(link.activityId);
+		if (link.activityId) computeRoleAverages(link.activityId);
+	};
+	$scope.weightChangeByActivity = function(link) {
+		if (!link || !link.act) return;
+		var v = parseFloat(link.act.rating);
+		if (!isNaN(v)) link.act.rating2 = parseFloat(v).toFixed(2);
+		computeCompetencyAverage(link.compIndex);
+		if (link.activityId) computeActivityAverage(link.activityId);
+		if (link.activityId) computeRoleAverages(link.activityId);
+	};
 	init();
 
 	function init() {

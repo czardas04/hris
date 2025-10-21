@@ -116,6 +116,16 @@
 									<li><a ui-sref="pmes-evaluation">Evaluation</a></li>
 								</ul>
 							</li>
+							<!-- Training Menu - 251016 -->
+							<li ng-if="authentication.isAuth && (authentication.isHr || authentication.isAdmin)" class="dropdown">
+								<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-expanded="false" aria-haspopup="true">Training <span class="caret"></span></a>
+								<ul class="dropdown-menu" role="menu">
+									<li><a ui-sref="master-training-plan">Master Training Plan</a></li>
+									<li><a ui-sref="training-plan-list">Training Plan</a></li>
+									<li><a ui-sref="trainings">Training Enrollment</a></li>
+								</ul>
+							</li>
+							<!-- End Training Menu -->
 							<li ng-show="authentication.isAuth"><a ui-sref="employee-information.employee" ui-sref-active="active">Employee Info</a></li>
 							<!-- <li ng-show="authentication.isAuth && (authentication.isAdmin || authentication.isHr || authentication.isPayroll)"><a ui-sref="admin" ui-sref-active="active">Admin</a></li> -->
 							<li ng-show="(authentication.isAuth && (authentication.isPayroll || authentication.isAdmin || authentication.isHr || authentication.userLName == 'ADMIN'))"><a ui-sref="admin" ui-sref-active="active">Admin</a></li>
@@ -261,6 +271,8 @@
 		<script type="text/javascript" src="app/controllers/obController.js?v=1&cache=<?php echo $version['version_no'];?>"></script>
 		<script type="text/javascript" src="app/controllers/otController.js?v=1&cache=<?php echo $version['version_no'];?>"></script>
 		<script type="text/javascript" src="app/controllers/adminController.js?v=1&cache=<?php echo $version['version_no'];?>"></script>
+		<script type="text/javascript" src="app/controllers/trainingCoursesController.js?v=1&cache=<?php echo $version['version_no'];?>"></script>
+		<script type="text/javascript" src="app/controllers/trainingPlanController.js?v=1&cache=<?php echo $version['version_no'];?>"></script>
 		<script type="text/javascript" src="app/controllers/pmesController.js?v=1&cache=<?php echo $version['version_no'];?>"></script>
 		<script type="text/javascript" src="app/controllers/pmesEvaluationController.js?v=1&cache=<?php echo $version['version_no'];?>"></script>
 		<script type="text/javascript" src="app/controllers/applicantController.js?v=1&cache=<?php echo $version['version_no'];?>"></script>

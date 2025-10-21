@@ -135,6 +135,35 @@ app.config(function($stateProvider, $urlRouterProvider){
 			templateUrl : 'app/partials/trainings.html?v=1&cache='+$version,
 			controller : "trainingController"
 		})
+		/* Master Training Plan Routes - 251016 */
+		.state('master-training-plan', {
+			url : '/master-training-plan',
+			templateUrl : 'app/partials/training/master-training-plan.html?v=1&cache='+$version,
+			controller : "trainingPlanController"
+		})
+		.state('master-training-plan-form', {
+			url : '/master-training-plan-form/:planId',
+			templateUrl : 'app/partials/training/master-training-plan-form.html?v=1&cache='+$version,
+			controller : "trainingPlanController"
+		})
+		.state('master-training-plan-view', {
+			url : '/master-training-plan-view/:planId',
+			templateUrl : 'app/partials/training/master-training-plan-view.html?v=1&cache='+$version,
+			controller : "trainingPlanController"
+		})
+		/* End Master Training Plan Routes */
+		/* Training Plan Routes (View Only) - 251020 */
+		.state('training-plan-list', {
+			url : '/training-plan-list',
+			templateUrl : 'app/partials/training/training-plan-list.html?v=1&cache='+$version,
+			controller : "trainingPlanListController"
+		})
+		.state('training-plan-view', {
+			url : '/training-plan-view/:planId',
+			templateUrl : 'app/partials/training/training-plan-view.html?v=1&cache='+$version,
+			controller : "trainingPlanViewController"
+		})
+		/* End Training Plan Routes */
 		.state('employee-information', {
 			url : '/employee-information',
 			templateUrl : 'app/partials/empinfo.html?v=1&cache='+$version,
@@ -471,7 +500,12 @@ app.config(function($stateProvider, $urlRouterProvider){
 			url : '/calendar-management',
 			templateUrl : 'app/partials/admin/calendar-management.html?v=1&cache='+$version,
 			controller : "calendarController"
-		})		
+		})
+		.state('training-courses', {
+			url : '/training-courses',
+			templateUrl : 'app/partials/admin/admin-training-courses.html?v=1&cache='+$version,
+			controller : "trainingCoursesController"
+		})
 		.state('applications-SS', {
 			url : '/applications/suspension',
 			templateUrl : 'app/partials/applications/suspension.html?v=1&cache='+$version,

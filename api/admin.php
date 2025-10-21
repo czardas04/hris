@@ -11411,6 +11411,4 @@ function getAllPositionsLvl(){
 	// echo json_encode(utf8ize($data));
 }
 
-
-
 ?>

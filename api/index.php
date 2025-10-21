@@ -2,6 +2,7 @@
 require 'Slim/Slim.php';
 require 'pmes.php';
 require 'admin.php';
+require 'training.php';
 require 'tab-org.php';
 require 'other_functions.php';
 
@@ -509,6 +510,43 @@ $app->post('/getPositionTitleById', 'getPositionTitleById');
 $app->post('/updateEmpPmaInfo', 'updateEmpPmaInfo');
 $app->post('/getPmaFormNum', 'getPmaFormNum');
 $app->post('/getTrainingListByPosition', 'getTrainingListByPosition');
+
+// Training Courses CRUD API - 251014
+$app->post('/insertTrainingCourse', 'insertTrainingCourse');
+$app->get('/getTrainingCourses', 'getTrainingCourses');
+$app->post('/getTrainingCourseById', 'getTrainingCourseById');
+$app->post('/updateTrainingCourse', 'updateTrainingCourse');
+$app->post('/deleteTrainingCourse', 'deleteTrainingCourse');
+$app->get('/getPositionLevels', 'getPositionLevels');
+
+// Training Classification CRUD API - 251014
+$app->get('/getTrainingClassifications', 'getTrainingClassifications');
+$app->post('/insertTrainingClassification', 'insertTrainingClassification');
+$app->post('/updateTrainingClassification', 'updateTrainingClassification');
+$app->post('/deleteTrainingClassification', 'deleteTrainingClassification');
+
+// Training Provider CRUD API - 251014
+$app->get('/getTrainingProviders', 'getTrainingProviders');
+$app->post('/insertTrainingProvider', 'insertTrainingProvider');
+$app->post('/updateTrainingProvider', 'updateTrainingProvider');
+$app->post('/deleteTrainingProvider', 'deleteTrainingProvider');
+
+// Training Plan API - 251016
+$app->get('/getTrainingPlans', 'getTrainingPlans');
+$app->post('/getTrainingPlanById', 'getTrainingPlanById');
+$app->post('/insertTrainingPlan', 'insertTrainingPlan');
+$app->post('/updateTrainingPlan', 'updateTrainingPlan');
+$app->post('/deleteTrainingPlan', 'deleteTrainingPlan');
+$app->get('/getEmployees', 'getEmployees');
+$app->post('/getEmployeesByDepartmentDivision', 'getEmployeesByDepartmentDivision');
+$app->post('/getEmployeeDeptDivForTraining', 'getEmployeeDeptDivForTraining');
+$app->post('/checkDepartmentHead', 'checkDepartmentHead');
+$app->post('/getDivisionsByDepartment', 'getDivisionsByDepartment');
+$app->post('/getEmployeesByDeptAndDivision', 'getEmployeesByDeptAndDivision');
+// ADDED: October 21, 2025 - Get employees by division_list.id
+$app->post('/getEmployeesByDivisionId', 'getEmployeesByDivisionId');
+// ADDED: October 21, 2025 - Get employee training history from res_training
+$app->post('/getEmployeeTrainingHistory', 'getEmployeeTrainingHistory');
 
 $app->run();
 

@@ -6591,26 +6591,58 @@ $scope.filterByHierarchy = function(item) {
 function getStepper(empDetails){
   
 if (empDetails.status == '4') {
-  let approvalStepsMap = {
-      '4': [
-          { stepNumber: 1, status: 'pending', statusLabel: 'For Department Head Approval', date: null, approver: null },
-          { stepNumber: 2, status: 'pending', statusLabel: 'For HR Review', date: null, approver: null },
-          { stepNumber: 3, status: 'pending', statusLabel: 'For VP-Finance Approval', date: null, approver: null }
-      ]
-  };
+  // NEW HIRE has 4 approval steps (includes Division Head)
+  if (empDetails.type == 'NEW HIRE') {
+    let approvalStepsMap = {
+        '4': [
+            { stepNumber: 1, status: 'pending', statusLabel: 'For Division Head Approval', date: null, approver: null },
+            { stepNumber: 2, status: 'pending', statusLabel: 'For Department Head Approval', date: null, approver: null },
+            { stepNumber: 3, status: 'pending', statusLabel: 'For HR Review', date: null, approver: null },
+            { stepNumber: 4, status: 'pending', statusLabel: 'For VP-Finance Approval', date: null, approver: null }
+        ]
+    };
 
-  if (empDetails.disapproved_by == empDetails.dept_head_approved_by) {
-      approvalStepsMap['4'][0] = { stepNumber: 1, status: 'disapproved', statusLabel: 'Department Head Disapproved', date: empDetails.disapproved_date, approver: empDetails.dept_head_name };
-  } else if (empDetails.disapproved_by == empDetails.hr_reviewed_by) {
-      approvalStepsMap['4'][0] = { stepNumber: 1, status: 'completed', statusLabel: 'Department Head Approved', date: empDetails.dept_head_approved_date, approver: empDetails.dept_head_name };
-      approvalStepsMap['4'][1] = { stepNumber: 2, status: 'disapproved', statusLabel: 'HR Disapproved', date: empDetails.disapproved_date, approver: empDetails.hr_name };
-  } else if (empDetails.disapproved_by == empDetails.vp_finance_approved_by) {
-      approvalStepsMap['4'][0] = { stepNumber: 1, status: 'completed', statusLabel: 'Department Head Approved', date: empDetails.dept_head_approved_date, approver: empDetails.dept_head_name };
-      approvalStepsMap['4'][1] = { stepNumber: 2, status: 'completed', statusLabel: 'HR Reviewed', date: empDetails.hr_reviewed_date, approver: empDetails.hr_name };
-      approvalStepsMap['4'][2] = { stepNumber: 3, status: 'disapproved', statusLabel: 'VP-Finance Disapproved', date: empDetails.disapproved_date, approver: empDetails.vp_name };
+    // Check who disapproved - NEW HIRE includes Division Head
+    if (empDetails.disapproved_by == empDetails.div_head_approved_by) {
+        approvalStepsMap['4'][0] = { stepNumber: 1, status: 'disapproved', statusLabel: 'Division Head Disapproved', date: empDetails.disapproved_date, approver: empDetails.requester_name ? empDetails.requester_name : 'N/A' };
+    } else if (empDetails.disapproved_by == empDetails.dept_head_approved_by) {
+        approvalStepsMap['4'][0] = { stepNumber: 1, status: 'completed', statusLabel: 'Division Head Approved', date: empDetails.div_head_approved_date, approver: empDetails.requester_name ? empDetails.requester_name : 'N/A' };
+        approvalStepsMap['4'][1] = { stepNumber: 2, status: 'disapproved', statusLabel: 'Department Head Disapproved', date: empDetails.disapproved_date, approver: empDetails.dept_head_name };
+    } else if (empDetails.disapproved_by == empDetails.hr_reviewed_by) {
+        approvalStepsMap['4'][0] = { stepNumber: 1, status: 'completed', statusLabel: 'Division Head Approved', date: empDetails.div_head_approved_date, approver: empDetails.requester_name ? empDetails.requester_name : 'N/A' };
+        approvalStepsMap['4'][1] = { stepNumber: 2, status: 'completed', statusLabel: 'Department Head Approved', date: empDetails.dept_head_approved_date, approver: empDetails.dept_head_name };
+        approvalStepsMap['4'][2] = { stepNumber: 3, status: 'disapproved', statusLabel: 'HR Disapproved', date: empDetails.disapproved_date, approver: empDetails.hr_name };
+    } else if (empDetails.disapproved_by == empDetails.vp_finance_approved_by) {
+        approvalStepsMap['4'][0] = { stepNumber: 1, status: 'completed', statusLabel: 'Division Head Approved', date: empDetails.div_head_approved_date, approver: empDetails.requester_name ? empDetails.requester_name : 'N/A' };
+        approvalStepsMap['4'][1] = { stepNumber: 2, status: 'completed', statusLabel: 'Department Head Approved', date: empDetails.dept_head_approved_date, approver: empDetails.dept_head_name };
+        approvalStepsMap['4'][2] = { stepNumber: 3, status: 'completed', statusLabel: 'HR Reviewed', date: empDetails.hr_reviewed_date, approver: empDetails.hr_name };
+        approvalStepsMap['4'][3] = { stepNumber: 4, status: 'disapproved', statusLabel: 'VP-Finance Disapproved', date: empDetails.disapproved_date, approver: empDetails.vp_name };
+    }
+
+    return approvalStepsMap[empDetails['status']];
+  } else {
+    // Regular disapproval flow (3 steps for other types like REGULARIZATION, TRANSFER, etc.)
+    let approvalStepsMap = {
+        '4': [
+            { stepNumber: 1, status: 'pending', statusLabel: 'For Department Head Approval', date: null, approver: null },
+            { stepNumber: 2, status: 'pending', statusLabel: 'For HR Review', date: null, approver: null },
+            { stepNumber: 3, status: 'pending', statusLabel: 'For VP-Finance Approval', date: null, approver: null }
+        ]
+    };
+
+    if (empDetails.disapproved_by == empDetails.dept_head_approved_by) {
+        approvalStepsMap['4'][0] = { stepNumber: 1, status: 'disapproved', statusLabel: 'Department Head Disapproved', date: empDetails.disapproved_date, approver: empDetails.dept_head_name };
+    } else if (empDetails.disapproved_by == empDetails.hr_reviewed_by) {
+        approvalStepsMap['4'][0] = { stepNumber: 1, status: 'completed', statusLabel: 'Department Head Approved', date: empDetails.dept_head_approved_date, approver: empDetails.dept_head_name };
+        approvalStepsMap['4'][1] = { stepNumber: 2, status: 'disapproved', statusLabel: 'HR Disapproved', date: empDetails.disapproved_date, approver: empDetails.hr_name };
+    } else if (empDetails.disapproved_by == empDetails.vp_finance_approved_by) {
+        approvalStepsMap['4'][0] = { stepNumber: 1, status: 'completed', statusLabel: 'Department Head Approved', date: empDetails.dept_head_approved_date, approver: empDetails.dept_head_name };
+        approvalStepsMap['4'][1] = { stepNumber: 2, status: 'completed', statusLabel: 'HR Reviewed', date: empDetails.hr_reviewed_date, approver: empDetails.hr_name };
+        approvalStepsMap['4'][2] = { stepNumber: 3, status: 'disapproved', statusLabel: 'VP-Finance Disapproved', date: empDetails.disapproved_date, approver: empDetails.vp_name };
+    }
+
+    return approvalStepsMap[empDetails['status']];
   }
-
-  return approvalStepsMap[empDetails['status']];
 }else if (empDetails.type == 'NEW HIRE') {
 const approvalStepsMap = {
   '5': [
