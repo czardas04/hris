@@ -548,6 +548,15 @@ $app->post('/getEmployeesByDivisionId', 'getEmployeesByDivisionId');
 // ADDED: October 21, 2025 - Get employee training history from res_training
 $app->post('/getEmployeeTrainingHistory', 'getEmployeeTrainingHistory');
 
+// ADDED: October 22, 2025 - Training Plan Division Management
+$app->post('/getMyTrainingPlanDivisions', 'getMyTrainingPlanDivisions');
+$app->post('/createTrainingPlanDivision', 'createTrainingPlanDivision');
+$app->post('/updateTrainingPlanDivision', 'updateTrainingPlanDivision');
+$app->post('/deleteTrainingPlanDivision', 'deleteTrainingPlanDivision');
+$app->post('/submitTrainingPlanDivision', 'submitTrainingPlanDivision');
+$app->post('/saveTrainingPlanParticipants', 'saveTrainingPlanParticipants');
+$app->post('/getTrainingPlanDivParticipants', 'getTrainingPlanDivParticipants');
+
 $app->run();
 
 /* new code 250115 */

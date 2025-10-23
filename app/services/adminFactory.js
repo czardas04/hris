@@ -5304,6 +5304,103 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
         });
     }
 
+    // ADDED: October 22, 2025 - Training Plan Division Management
+    adminFactory.getMyTrainingPlanDivisions = function(empCode) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/getMyTrainingPlanDivisions',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: {
+                "emp_code": empCode
+            }
+        });
+    }
+
+    adminFactory.createTrainingPlanDivision = function(data) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/createTrainingPlanDivision',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: data
+        });
+    }
+
+    adminFactory.updateTrainingPlanDivision = function(data) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/updateTrainingPlanDivision',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: data
+        });
+    }
+
+    adminFactory.deleteTrainingPlanDivision = function(id) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/deleteTrainingPlanDivision',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: {
+                "id": id
+            }
+        });
+    }
+
+    adminFactory.submitTrainingPlanDivision = function(id) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/submitTrainingPlanDivision',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: {
+                "id": id
+            }
+        });
+    }
+
+    // ADDED: October 22, 2025 - Save training plan participants in bulk
+    adminFactory.saveTrainingPlanParticipants = function(participants) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/saveTrainingPlanParticipants',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: {
+                "participants": participants
+            }
+        });
+    }
+
+    // ADDED: October 22, 2025 - Get participants for a training_plan_div
+    adminFactory.getTrainingPlanDivParticipants = function(training_plan_div_id) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/getTrainingPlanDivParticipants',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: {
+                "training_plan_div_id": training_plan_div_id
+            }
+        });
+    }
+
     // Training Classification CRUD - 251014
     adminFactory.getTrainingClassifications = function() {
         return $http({

@@ -93,7 +93,10 @@ app.controller('CWSApplicationController', function($scope, $filter, authService
 
   function getDate() {
     adminFactory.getDateToday().then(function(result) {
-      date = result.data.replace('"', '');
+      // date1 = result.data.replace('"', '');
+      date = result.data.substring(1, 11);
+
+      // console.log(date, "this is date", date1);
       $scope.today = new Date(moment(date).format("YYYY-MM-DD"));
       $scope.mindate = new Date(moment(date).add(1,'d').format("YYYY-MM-DD"));
       $scope.from = $scope.mindate;

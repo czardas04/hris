@@ -7845,7 +7845,7 @@ app.controller('manualCWSIndivuploadController', function($scope, $filter, authS
         $crr = $scope.noDays;
         $crrDay = $start;
         console.log($scope.noDays);
-        if (($scope.noDays <= 0 || $invalidStart) && authService.authentication.isAdmin == false) {
+        if (($scope.noDays <= 0 || sinvalidStart) && authService.authentication.isAdmin == false) {
             msg = "Invalid input date!";
             CallBootBox(msg);
         } else {

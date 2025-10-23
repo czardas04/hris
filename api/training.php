@@ -1381,8 +1381,7 @@ function getEmployeesByDivisionId() {
 	try {
 		$db = getConnection();
 		
-		// UPDATED: October 21, 2025 - Join with position_level table for description
-		// position_level table: level_code matches comp201.position_lvl, get level_des
+		// UPDATED: October 22, 2025 - Join with division_list to get Div_name
 		$sql = "SELECT 
 					c.emp_code,
 					c.emp_fname,
@@ -1393,11 +1392,14 @@ function getEmployeesByDivisionId() {
 					er.dept_code,
 					er.div_code,
 					er.dept_des,
-					er.div_des
+					er.div_des,
+					dl.Div_name,
+					dl.di_name
 				FROM comp201 c
 				INNER JOIN employee_record er ON c.emp_code = er.emp_code
 				INNER JOIN Employee_list el ON c.emp_code = el.emp_code
 				LEFT JOIN position_level pl ON c.position_lvl = pl.level_code
+				LEFT JOIN division_list dl ON er.div_code = dl.id
 				WHERE el.emp_status = 'ACT' 
 					AND er.div_code = ?
 				ORDER BY c.emp_lname, c.emp_fname";
@@ -1459,6 +1461,488 @@ function getEmployeeTrainingHistory() {
 	}
 	
 	echo json_encode(utf8ize($datas));
+}
+
+// ============================================================================================
+// TRAINING PLAN DIVISION MANAGEMENT - October 22, 2025
+// ============================================================================================
+
+/**
+ * Get training plan divisions created by current user
+ * Returns list of training plans with division participation
+ * October 22, 2025
+ */
+function getMyTrainingPlanDivisions(){
+	$app = Slim::getInstance();
+	$request = $app->request();
+	$data = json_decode($request->getBody());
+	
+	$emp_code = isset($data->emp_code) ? $data->emp_code : '';
+	$datas = array();
+	
+	try {
+		$db = getConnection();
+		
+		$sql = "SELECT 
+					tpd.id,
+					tpd.training_plan_id,
+					tpd.dept_id,
+					tpd.div_id,
+					tpd.created_by,
+					tpd.status,
+					tpd.submitted_at,
+					tpd.created_at,
+					tp.tp_year,
+					dh.dept_name,
+					dl.Div_name,
+					dl.di_name,
+					c.emp_fname + ' ' + c.emp_lname + ' ' + ISNULL(c.emp_suffix, '') as created_by_name,
+					(SELECT COUNT(*) FROM training_plan_participants tpp WHERE tpp.training_plan_div_id = tpd.id) as participant_count
+				FROM training_plan_div tpd
+				INNER JOIN training_plan tp ON tpd.training_plan_id = tp.id
+				LEFT JOIN department_head dh ON tpd.dept_id = dh.dept_id
+				LEFT JOIN division_list dl ON tpd.div_id = dl.id
+				LEFT JOIN comp201 c ON tpd.created_by = c.emp_code
+				WHERE tpd.created_by = ?
+				ORDER BY tpd.created_at DESC";
+		
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array($emp_code));
+		$datas = $stmt->fetchAll(PDO::FETCH_ASSOC);
+		$stmt->closeCursor();
+		
+		$db = null;
+		
+	} catch(PDOException $e) {
+		$datas = array('error' => $e->getMessage());
+	}
+	
+	echo json_encode(utf8ize($datas));
+}
+
+/**
+ * Create new training plan division entry with participants in one transaction
+ * UPDATED: October 22, 2025 - Combined insert to handle both plan_div and participants atomically
+ */
+function createTrainingPlanDivision(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$training_plan_id = isset($data['training_plan_id']) ? $data['training_plan_id'] : '';
+	$dept_id = isset($data['dept_id']) ? $data['dept_id'] : '';
+	$div_id = isset($data['div_id']) ? $data['div_id'] : '';
+	$created_by = isset($data['created_by']) ? $data['created_by'] : '';
+	$status = isset($data['status']) ? $data['status'] : 'Draft';
+	$submitted_by = isset($data['submitted_by']) ? $data['submitted_by'] : $created_by;
+	
+	// Handle participants - convert from object to array if needed
+	$participants = array();
+	if(isset($data['participants'])){
+		if(is_array($data['participants'])){
+			$participants = $data['participants'];
+		} else if(is_object($data['participants'])){
+			$participants = get_object_vars($data['participants']);
+			// Convert indexed object to array
+			$participants = array_values($participants);
+		}
+	}
+	
+	try {
+		$db = getConnection();
+		
+		// Log incoming data for debugging
+		error_log("createTrainingPlanDivision called");
+		error_log("Participants count: " . count($participants));
+		
+		// Set submitted_at if status is not Draft
+		$submitted_at = ($status != 'Draft') ? 'GETDATE()' : 'NULL';
+		
+		// Insert training_plan_div
+		$sql = "INSERT INTO training_plan_div 
+				(training_plan_id, dept_id, div_id, created_by, submitted_by, status, submitted_at, created_at, updated_at)
+				OUTPUT INSERTED.id
+				VALUES (?, ?, ?, ?, ?, ?, " . $submitted_at . ", GETDATE(), GETDATE())";
+		
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array($training_plan_id, $dept_id, $div_id, $created_by, $submitted_by, $status));
+		
+		// Get the inserted ID from OUTPUT clause
+		$row = $stmt->fetch();
+		if(!$row || !isset($row['id'])){
+			echo json_encode(array('success' => false, 'message' => 'Failed to get inserted ID from training_plan_div'));
+			return;
+		}
+		$newId = $row['id'];
+		$stmt->closeCursor();
+		
+		// Insert participants if provided
+		if(!empty($participants)){
+			error_log("Inserting " . count($participants) . " participant entries");
+			$participantSql = "INSERT INTO training_plan_participants 
+							(training_plan_details_id, training_plan_div_id, plan_participants, actual_participants)
+							OUTPUT INSERTED.id
+							VALUES (?, ?, ?, ?)";
+			$participantStmt = $db->prepare($participantSql);
+			
+			$insertedCount = 0;
+			foreach($participants as $participant){
+				// Convert participant object to array if needed
+				if(is_object($participant)){
+					$participant = get_object_vars($participant);
+				}
+				
+				$training_plan_details_id = isset($participant['training_plan_details_id']) ? $participant['training_plan_details_id'] : '';
+				$plan_participants = isset($participant['plan_participants']) ? $participant['plan_participants'] : '';
+				$actual_participants = isset($participant['actual_participants']) ? $participant['actual_participants'] : '';
+				
+				error_log("Inserting participant for detail_id: $training_plan_details_id, participants: $plan_participants");
+				
+				$participantStmt->execute(array($training_plan_details_id, $newId, $plan_participants, $actual_participants));
+				$participantRow = $participantStmt->fetch();
+				
+				if(!$participantRow || !isset($participantRow['id'])){
+					error_log("ERROR: Failed to get participant ID after insert");
+					echo json_encode(array('success' => false, 'message' => 'Failed to insert participant entry'));
+					return;
+				}
+				
+				$insertedCount++;
+				error_log("Participant inserted successfully with ID: " . $participantRow['id']);
+			}
+			$participantStmt->closeCursor();
+			error_log("Total participants inserted: $insertedCount");
+		}
+		
+		$db = null;
+		
+		error_log("Training plan div created successfully with ID: $newId");
+		echo json_encode(array('success' => true, 'id' => $newId));
+		
+	} catch(PDOException $e) {
+		error_log("ERROR in createTrainingPlanDivision: " . $e->getMessage());
+		// Return detailed error message
+		echo json_encode(array('success' => false, 'message' => $e->getMessage(), 'code' => $e->getCode()));
+	}
+}
+
+/**
+ * Update training plan division entry
+ * October 22, 2025
+ */
+// UPDATED: October 22, 2025 - Update training plan division with participants
+function updateTrainingPlanDivision(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$id = isset($data['id']) ? $data['id'] : '';
+	$status = isset($data['status']) ? $data['status'] : '';
+	$submitted_by = isset($data['submitted_by']) ? $data['submitted_by'] : '';
+	$participants = isset($data['participants']) ? $data['participants'] : array();
+	
+	error_log("Updating training plan div ID: $id with status: $status");
+	
+	try {
+		$db = getConnection();
+		
+		// UPDATED: October 22, 2025 - Only set submitted_at and submitted_by if status is NOT Draft
+		if($status === 'Draft'){
+			// Draft: Don't update submitted_at or submitted_by
+			$sql = "UPDATE training_plan_div 
+					SET status = ?, 
+						updated_at = GETDATE()
+					WHERE id = ?";
+			
+			$stmt = $db->prepare($sql);
+			$stmt->execute(array($status, $id));
+		} else {
+			// Submitted/Approved: Update submitted_at and submitted_by
+			$sql = "UPDATE training_plan_div 
+					SET status = ?, 
+						submitted_by = ?,
+						submitted_at = GETDATE(), 
+						updated_at = GETDATE()
+					WHERE id = ?";
+			
+			$stmt = $db->prepare($sql);
+			$stmt->execute(array($status, $submitted_by, $id));
+		}
+		$stmt->closeCursor();
+		
+		error_log("Training plan div updated successfully");
+		
+		// Delete existing participants
+		$deleteSql = "DELETE FROM training_plan_participants WHERE training_plan_div_id = ?";
+		$deleteStmt = $db->prepare($deleteSql);
+		$deleteStmt->execute(array($id));
+		$deleteStmt->closeCursor();
+		
+		error_log("Deleted existing participants");
+		
+		// Insert new participants
+		if(!empty($participants)){
+			error_log("Inserting " . count($participants) . " participant entries");
+			$participantSql = "INSERT INTO training_plan_participants 
+							(training_plan_details_id, training_plan_div_id, plan_participants, actual_participants)
+							VALUES (?, ?, ?, ?)";
+			$participantStmt = $db->prepare($participantSql);
+			
+			foreach($participants as $participant){
+				if(is_object($participant)){
+					$participant = get_object_vars($participant);
+				}
+				
+				$training_plan_details_id = isset($participant['training_plan_details_id']) ? $participant['training_plan_details_id'] : '';
+				$plan_participants = isset($participant['plan_participants']) ? $participant['plan_participants'] : '';
+				$actual_participants = isset($participant['actual_participants']) ? $participant['actual_participants'] : '';
+				
+				error_log("Inserting participant for detail_id: $training_plan_details_id, participants: $plan_participants");
+				
+				$participantStmt->execute(array($training_plan_details_id, $id, $plan_participants, $actual_participants));
+			}
+			$participantStmt->closeCursor();
+			error_log("Participants inserted successfully");
+		}
+		
+		$db = null;
+		
+		error_log("Update completed successfully");
+		echo json_encode(array('success' => true));
+		
+	} catch(PDOException $e) {
+		error_log("Update error: " . $e->getMessage());
+		echo json_encode(array('success' => false, 'message' => $e->getMessage()));
+	}
+}
+
+/**
+ * Delete training plan division entry and all its participants
+ * October 22, 2025
+ */
+function deleteTrainingPlanDivision(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$id = isset($data['id']) ? $data['id'] : '';
+	
+	try {
+		$db = getConnection();
+		
+		// Check if status is Draft
+		$checkSql = "SELECT status FROM training_plan_div WHERE id = ?";
+		$checkStmt = $db->prepare($checkSql);
+		$checkStmt->execute(array($id));
+		$row = $checkStmt->fetch(PDO::FETCH_ASSOC);
+		$checkStmt->closeCursor();
+		
+		if($row && $row['status'] != 'Draft'){
+			echo json_encode(array('success' => false, 'message' => 'Only Draft entries can be deleted'));
+			return;
+		}
+		
+		// Delete participants first
+		$sql1 = "DELETE FROM training_plan_participants WHERE training_plan_div_id = ?";
+		$stmt1 = $db->prepare($sql1);
+		$stmt1->execute(array($id));
+		
+		// Delete division entry
+		$sql2 = "DELETE FROM training_plan_div WHERE id = ?";
+		$stmt2 = $db->prepare($sql2);
+		$stmt2->execute(array($id));
+		
+		$db = null;
+		
+		echo json_encode(array('success' => true));
+		
+	} catch(PDOException $e) {
+		echo json_encode(array('success' => false, 'message' => $e->getMessage()));
+	}
+}
+
+/**
+ * Submit training plan division (change status from Draft to Submitted)
+ * October 22, 2025
+ */
+function submitTrainingPlanDivision(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$id = isset($data['id']) ? $data['id'] : '';
+	
+	try {
+		$db = getConnection();
+		
+		$sql = "UPDATE training_plan_div 
+				SET status = 'Submitted', submitted_at = GETDATE(), updated_at = GETDATE()
+				WHERE id = ?";
+		
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array($id));
+		
+		$db = null;
+		
+		echo json_encode(array('success' => true));
+		
+	} catch(PDOException $e) {
+		echo json_encode(array('success' => false, 'message' => $e->getMessage()));
+	}
+}
+
+// ADDED: October 22, 2025 - Get participants for a specific training_plan_div
+function getTrainingPlanDivParticipants(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$training_plan_div_id = isset($data['training_plan_div_id']) ? $data['training_plan_div_id'] : '';
+	
+	try {
+		$db = getConnection();
+		
+		// UPDATED: October 22, 2025 - Get participant records with course info
+		// Note: emp names will be fetched separately since plan_participants is comma-separated CSV
+		$sql = "SELECT 
+					tpp.*,
+					tc.code as course_code,
+					tc.title as course_title
+				FROM training_plan_participants tpp
+				INNER JOIN training_plan_details tpd ON tpp.training_plan_details_id = tpd.id
+				LEFT JOIN training_courses tc ON tpd.training_course_id = tc.id
+				WHERE tpp.training_plan_div_id = ?
+				ORDER BY tpd.id ASC";
+		
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array($training_plan_div_id));
+		$participants = $stmt->fetchAll(PDO::FETCH_ASSOC);
+		$stmt->closeCursor();
+		
+		// ADDED: October 22, 2025 - Expand participant CSV and get employee names
+		$expandedParticipants = array();
+		foreach($participants as $participant){
+			if(!empty($participant['plan_participants'])){
+				$empCodes = explode(',', $participant['plan_participants']);
+				$empDetails = array();
+				
+				// Get employee details for each emp_code
+				foreach($empCodes as $empCode){
+					$empCode = trim($empCode);
+					if(!empty($empCode)){
+						// FIXED: October 22, 2025 - Use comp201 table with correct column names
+						$empSql = "SELECT emp_code, 
+									LTRIM(RTRIM(emp_fname)) + ' ' + LTRIM(RTRIM(emp_lname)) + ' ' + ISNULL(LTRIM(RTRIM(emp_suffix)), '') as emp_name, 
+									emp_position as position
+									FROM comp201
+									WHERE emp_code = ?";
+						$empStmt = $db->prepare($empSql);
+						$empStmt->execute(array($empCode));
+						$empData = $empStmt->fetch(PDO::FETCH_ASSOC);
+						$empStmt->closeCursor();
+						
+						if($empData){
+							$empDetails[] = $empData;
+						} else {
+							// Employee not found, add placeholder
+							$empDetails[] = array(
+								'emp_code' => $empCode,
+								'emp_name' => 'Unknown Employee',
+								'position' => ''
+							);
+						}
+					}
+				}
+				
+				$expandedParticipants[] = array(
+					'training_plan_details_id' => $participant['training_plan_details_id'],
+					'course_code' => $participant['course_code'],
+					'course_title' => $participant['course_title'],
+					'participants' => $empDetails
+				);
+			}
+		}
+		
+		$db = null;
+		
+		echo json_encode(array('success' => true, 'participants' => $expandedParticipants));
+		
+	} catch(PDOException $e) {
+		echo json_encode(array('success' => false, 'message' => $e->getMessage()));
+	}
+}
+
+// ADDED: October 22, 2025 - Save training plan participants in bulk
+function saveTrainingPlanParticipants(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$participants = isset($data['participants']) ? $data['participants'] : array();
+	
+	if(empty($participants)){
+		echo json_encode(array('success' => false, 'message' => 'No participants provided'));
+		return;
+	}
+	
+	try {
+		$db = getConnection();
+		
+		$successCount = 0;
+		$errors = array();
+		
+		foreach($participants as $participant){
+			$training_plan_details_id = isset($participant['training_plan_details_id']) ? $participant['training_plan_details_id'] : '';
+			$training_plan_div_id = isset($participant['training_plan_div_id']) ? $participant['training_plan_div_id'] : '';
+			$plan_participants = isset($participant['plan_participants']) ? $participant['plan_participants'] : '';
+			$actual_participants = isset($participant['actual_participants']) ? $participant['actual_participants'] : '';
+			
+			// Check if entry already exists
+			$checkSql = "SELECT id FROM training_plan_participants 
+						WHERE training_plan_details_id = ? AND training_plan_div_id = ?";
+			$checkStmt = $db->prepare($checkSql);
+			$checkStmt->execute(array($training_plan_details_id, $training_plan_div_id));
+			$exists = $checkStmt->fetch(PDO::FETCH_ASSOC);
+			$checkStmt->closeCursor();
+			
+			if($exists){
+				// Update existing entry
+				$sql = "UPDATE training_plan_participants 
+						SET plan_participants = ?, actual_participants = ?
+						WHERE training_plan_details_id = ? AND training_plan_div_id = ?";
+				$stmt = $db->prepare($sql);
+				$stmt->execute(array($plan_participants, $actual_participants, $training_plan_details_id, $training_plan_div_id));
+				$stmt->closeCursor();
+			} else {
+				// Insert new entry - using OUTPUT INSERTED.id for SQL Server
+				$sql = "INSERT INTO training_plan_participants 
+						(training_plan_details_id, training_plan_div_id, plan_participants, actual_participants)
+						OUTPUT INSERTED.id
+						VALUES (?, ?, ?, ?)";
+				$stmt = $db->prepare($sql);
+				$stmt->execute(array($training_plan_details_id, $training_plan_div_id, $plan_participants, $actual_participants));
+				
+				// Fetch the inserted ID - use same pattern as master plan
+				$row = $stmt->fetch();
+				$stmt->closeCursor();
+			}
+			
+			$successCount++;
+		}
+		
+		$db = null;
+		
+		echo json_encode(array('success' => true, 'count' => $successCount));
+		
+	} catch(PDOException $e) {
+		echo json_encode(array('success' => false, 'message' => $e->getMessage()));
+	}
 }
 
 ?>

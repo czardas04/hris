@@ -1,5 +1,5 @@
 // Training Plan Controller - 251016
-app.controller('trainingPlanController', function($scope, $rootScope, $state, $stateParams, adminFactory, authService) {
+app.controller('trainingPlanController', function($scope, $rootScope, $state, $stateParams, $window, $timeout, adminFactory, authService) {
     
     // Initialize variables
     $scope.trainingPlans = [];
@@ -1501,40 +1501,178 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
  * No add, edit, or delete functionality - only viewing
  * Uses same API as master-training-plan
  */
-app.controller('trainingPlanListController', ['$scope', '$state', 'adminFactory', 
-    function($scope, $state, adminFactory) {
+app.controller('trainingPlanListController', ['$scope', '$state', 'adminFactory', 'authService', '$timeout',
+    function($scope, $state, adminFactory, authService, $timeout) {
     
-    // Initialize scope variables
-    $scope.trainingPlans = [];
-    $scope.search = {};
+    // UPDATED: October 22, 2025 - Load user's training_plan_div entries instead of master plans
+    $scope.myTrainingPlanDivisions = [];
+    $scope.authentication = authService.authentication;
+    
+    // Status options for dropdown filter
+    $scope.statusOptions = ['Draft', 'Submitted', 'Approved', 'Rejected'];
     
     // Initialize
     $scope.init = function() {
         console.log('Training Plan List Controller initialized');
-        $scope.loadTrainingPlans();
+        console.log('Current user:', $scope.authentication.userAccount);
+        $scope.loadMyTrainingPlanDivisions();
+     
     };
     
-    // Load training plans - Using same API as master-training-plan
-    // API now returns prepared_by_name directly from comp201 table
-    $scope.loadTrainingPlans = function() {
-        console.log('Loading training plans from API...');
-        adminFactory.getTrainingPlans().then(function(result) {
-            console.log('Training plans result:', result);
-            if (result.data && result.data.status === 'success') {
-                $scope.trainingPlans = result.data.data;
-                console.log('Training plans loaded:', $scope.trainingPlans);
-                console.log('Total plans:', $scope.trainingPlans.length);
+    // Load user's training plan divisions
+    $scope.loadMyTrainingPlanDivisions = function() {
+        console.log('Loading my training plan divisions...');
+        adminFactory.getMyTrainingPlanDivisions($scope.authentication.userAccount)
+            .then(function(response) {
+                if (response.data && !response.data.error) {
+                    $scope.myTrainingPlanDivisions = response.data;
+                    console.log('My training plan divisions loaded:', $scope.myTrainingPlanDivisions);
+                } else {
+                    $scope.myTrainingPlanDivisions = [];
+                    console.error('Error loading training plan divisions:', response.data ? response.data.error : 'Unknown error');
+                }
+            }, function(error) {
+                console.error('Error loading training plan divisions:', error);
+                $scope.myTrainingPlanDivisions = [];
+            });
+    };
+    
+    // Add new training plan - Redirect to training-plan-view without planDivId
+    $scope.addNewTrainingPlan = function() {
+        console.log('Adding new training plan');
+        $state.go('training-plan-view', { planDivId: null });
+    };
+    
+    // View training plan division - Redirect to training-plan-view with planDivId
+    $scope.viewTrainingPlanDiv = function(planDiv) {
+        console.log('Viewing training plan division:', planDiv.id);
+        $state.go('training-plan-view', { planDivId: planDiv.id });
+    };
+    
+    // Edit training plan division (same as view for now)
+    $scope.editTrainingPlanDiv = function(planDiv) {
+        if (planDiv.status !== 'Draft') {
+            bootbox.alert({
+                message: '<i class="fa fa-exclamation-triangle" style="color: orange; font-size: 24px;"></i><br><br><strong>Not Allowed</strong><br><br>Only Draft training plans can be edited.',
+                className: 'training-bootbox'
+            });
+            return;
+        }
+        $scope.viewTrainingPlanDiv(planDiv);
+    };
+    
+    // Delete training plan division
+    $scope.deleteTrainingPlanDiv = function(planDiv) {
+        if (planDiv.status !== 'Draft') {
+            bootbox.alert({
+                message: '<i class="fa fa-exclamation-triangle" style="color: orange; font-size: 24px;"></i><br><br><strong>Not Allowed</strong><br><br>Only Draft training plans can be deleted.',
+                className: 'training-bootbox'
+            });
+            return;
+        }
+        
+        bootbox.confirm({
+            message: '<i class="fa fa-trash"></i><br><br><strong>Confirm Deletion</strong><br><br>Are you sure you want to delete this training plan division entry?<br><br>All participants will be removed.',
+            className: 'training-bootbox',
+            buttons: {
+                confirm: {
+                    label: '<i class="fa fa-trash"></i> Delete',
+                    className: 'btn-danger'
+                },
+                cancel: {
+                    label: '<i class="fa fa-times"></i> Cancel',
+                    className: 'btn-default'
+                }
+            },
+            callback: function(result) {
+                if (result) {
+                    adminFactory.deleteTrainingPlanDivision(planDiv.id)
+                        .then(function(response) {
+                            if (response.data && response.data.success) {
+                                bootbox.alert({
+                                    message: 'Training plan division deleted successfully!',
+                                    className: 'training-bootbox',
+                                    callback: function() {
+                                        $scope.$apply(function() {
+                                            $scope.loadMyTrainingPlanDivisions();
+                                        });
+                                        $timeout(function() {
+                                            window.scrollTo(0, 0);
+                                        }, 100);
+                                    }
+                                });
+                            } else {
+                                bootbox.alert({
+                                    message: 'Error: ' + (response.data.message || 'Failed to delete'),
+                                    className: 'training-bootbox'
+                                });
+                            }
+                        }, function(error) {
+                            console.error('Error deleting:', error);
+                            bootbox.alert({
+                                message: 'Error deleting training plan division',
+                                className: 'training-bootbox'
+                            });
+                        });
+                }
             }
-        }, function(error) {
-            console.error('Error loading training plans:', error);
-            bootbox.alert('Error loading training plans. Please try again.');
         });
     };
     
-    // View plan details - Redirect to training-plan-view instead of master-training-plan-view
-    $scope.viewPlan = function(planId) {
-        console.log('Viewing plan:', planId);
-        $state.go('training-plan-view', { planId: planId });
+    // Submit training plan division
+    $scope.submitTrainingPlanDiv = function(planDiv) {
+        if (planDiv.status !== 'Draft') {
+            bootbox.alert({
+                message: '<i class="fa fa-info-circle" style="color: blue; font-size: 24px;"></i><br><br><strong>Already Submitted</strong><br><br>This training plan has already been submitted.',
+                className: 'training-bootbox'
+            });
+            return;
+        }
+        
+        bootbox.confirm({
+            message: '<i class="fa fa-paper-plane"></i><br><br><strong>Submit Training Plan</strong><br><br>Are you sure you want to submit this training plan?<br><br>You will not be able to edit it after submission.',
+            className: 'training-bootbox',
+            buttons: {
+                confirm: {
+                    label: '<i class="fa fa-check"></i> Submit',
+                    className: 'btn-success'
+                },
+                cancel: {
+                    label: '<i class="fa fa-times"></i> Cancel',
+                    className: 'btn-default'
+                }
+            },
+            callback: function(result) {
+                if (result) {
+                    adminFactory.submitTrainingPlanDivision(planDiv.id)
+                        .then(function(response) {
+                            if (response.data && response.data.success) {
+                                bootbox.alert({
+                                    message: '<i class="fa fa-check-circle" style="color: green; font-size: 24px;"></i><br><br><strong>Success!</strong><br><br>Training plan submitted successfully!',
+                                    className: 'training-bootbox',
+                                    callback: function() {
+                                        $scope.loadMyTrainingPlanDivisions();
+                                        $timeout(function() {
+                                            window.scrollTo(0, 0);
+                                        }, 100);
+                                    }
+                                });
+                            } else {
+                                bootbox.alert({
+                                    message: '<i class="fa fa-exclamation-triangle" style="color: red; font-size: 24px;"></i><br><br><strong>Error!</strong><br><br>' + (response.data.message || 'Failed to submit'),
+                                    className: 'training-bootbox'
+                                });
+                            }
+                        }, function(error) {
+                            console.error('Error submitting:', error);
+                            bootbox.alert({
+                                message: '<i class="fa fa-exclamation-triangle" style="color: red; font-size: 24px;"></i><br><br><strong>Error!</strong><br><br>Failed to submit training plan. Please try again.',
+                                className: 'training-bootbox'
+                            });
+                        });
+                }
+            }
+        });
     };
     
     // Get status class for label styling
@@ -1542,11 +1680,11 @@ app.controller('trainingPlanListController', ['$scope', '$state', 'adminFactory'
         switch(status) {
             case 'Draft':
                 return 'label-warning';
-            case 'Active':
-                return 'label-success';
-            case 'Completed':
+            case 'Submitted':
                 return 'label-info';
-            case 'Cancelled':
+            case 'Approved':
+                return 'label-success';
+            case 'Rejected':
                 return 'label-danger';
             default:
                 return 'label-default';
@@ -1559,10 +1697,10 @@ app.controller('trainingPlanListController', ['$scope', '$state', 'adminFactory'
 }]);
 
 /**
- * Training Plan View Controller (View Only)
- * This controller handles the view-only training plan detail view
- * Shows year, prepared by, and courses with add button (placeholder, no function yet)
- * Uses API to fetch actual data from database
+ * Training Plan View Controller
+ * UPDATED: October 22, 2025 - Handles both view and create modes
+ * If planDivId exists: load existing entry and show courses
+ * If planDivId is null: show master plan selector first
  */
 app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams', '$timeout', 'adminFactory', 'authService',
     function($scope, $state, $stateParams, $timeout, adminFactory, authService) {
@@ -1578,23 +1716,49 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
     $scope.isDepartmentHead = false;
     $scope.userDeptId = '';
     $scope.availableDivisions = [];
-    $scope.selectedDivisionId = null; // UPDATED: October 21, 2025 - Use division ID directly
-    $scope.selectedDivisionForParticipants = null; // Keep for reference
     
-    // Get plan ID from route params
-    $scope.planId = $stateParams.planId;
+    // UPDATED: October 22, 2025 - Use object to avoid ng-if scope issues
+    $scope.selection = {
+        division: null,
+        masterPlan: null
+    };
+    
+    // ADDED: October 22, 2025 - New variables for create/view modes
+    $scope.planDivId = $stateParams.planDivId;
+    $scope.isCreateMode = !$scope.planDivId; // true if creating new, false if viewing existing
+    // UPDATED: October 22, 2025 - Initialize to true to prevent button flash, will be set to false if Draft status
+    $scope.isViewMode = !$scope.isCreateMode; // Start as true for existing plans, will update after loading status
+    $scope.showMasterPlanSelector = false;
+    $scope.showCourseSection = false;
+    $scope.coursesLoaded = false; // ADDED: October 23, 2025 - Track if courses are fully loaded
+    $scope.masterTrainingPlans = []; // List of available master plans (2025, 2024, etc.)
+    $scope.selectedMasterPlan = null;
+    $scope.currentPlanDiv = null; // The training_plan_div entry being viewed/created
+    $scope.courseParticipants = []; // Array to hold participants for each course before saving
     
     // Initialize
+    // UPDATED: October 22, 2025 - Check if viewing existing or creating new
     $scope.init = function() {
-        console.log('Training Plan View Controller initialized with planId:', $scope.planId);
+        console.log('Training Plan View Controller initialized');
         console.log('Current user account:', $scope.authentication.userAccount);
-        if ($scope.planId) {
-            $scope.loadUserDepartmentInfo();
-            $scope.loadPlanDetails();
+        console.log('planDivId from route:', $scope.planDivId);
+        console.log('isCreateMode:', $scope.isCreateMode);
+        
+        // Load user info for authorization
+        $scope.loadUserDepartmentInfo();
+        
+        if ($scope.isCreateMode) {
+            // Creating new - show master plan selector
+            console.log('CREATE MODE: Show master plan selector');
+            $scope.showMasterPlanSelector = true;
+            $scope.showCourseSection = false;
+            $scope.loadAvailableMasterPlans();
         } else {
-            console.error('No plan ID provided');
-            bootbox.alert('No training plan ID provided.');
-            $state.go('training-plan-list');
+            // Viewing existing - load the entry and show courses
+            console.log('VIEW MODE: Load existing entry and show courses');
+            $scope.showMasterPlanSelector = false;
+            $scope.showCourseSection = true;
+            $scope.loadExistingPlanDiv();
         }
     };
     
@@ -1625,9 +1789,264 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
         });
     };
     
+    // ADDED: October 22, 2025 - Load available master training plans for selection
+    $scope.loadAvailableMasterPlans = function() {
+        console.log('Loading available master training plans...');
+        adminFactory.getTrainingPlans().then(function(result) {
+            if (result.data && result.data.status === 'success') {
+                $scope.masterTrainingPlans = result.data.data;
+                console.log('Master training plans loaded:', $scope.masterTrainingPlans);
+            } else {
+                $scope.masterTrainingPlans = [];
+                bootbox.alert('Error loading training plans. Please try again.');
+            }
+        }, function(error) {
+            console.error('Error loading master plans:', error);
+            $scope.masterTrainingPlans = [];
+            bootbox.alert('Error loading training plans. Please try again.');
+        });
+    };
+    
+    // ADDED: October 22, 2025 - Load existing training_plan_div entry
+    $scope.loadExistingPlanDiv = function() {
+        console.log('Loading existing training plan division entry:', $scope.planDivId);
+        
+        // Load the training_plan_div details
+        adminFactory.getMyTrainingPlanDivisions($scope.authentication.userAccount)
+            .then(function(response) {
+                if (response.data && !response.data.error) {
+                    // Find the specific entry
+                    var planDiv = response.data.find(function(item) {
+                        return item.id == $scope.planDivId;
+                    });
+                    
+                    if (planDiv) {
+                        $scope.currentPlanDiv = planDiv;
+                        $scope.planId = planDiv.training_plan_id;
+                        
+                        // IMPORTANT: Determine if this is view mode (read-only) or edit mode (Draft)
+                        // View mode: status is 'For Approval' or 'Approved' - read-only
+                        // Edit mode: status is 'Draft' - can edit and update
+                        $scope.isViewMode = (planDiv.status !== 'Draft');
+                        console.log('Status:', planDiv.status, 'isViewMode:', $scope.isViewMode);
+                        
+                        // IMPORTANT: Set the division from the existing planDiv record
+                        $scope.selection.division = {
+                            id: planDiv.div_id,
+                            Div_name: planDiv.Div_name,
+                            di_name: planDiv.di_name,
+                            dept_id: planDiv.dept_id,
+                            dept_name: planDiv.dept_name
+                        };
+                        
+                        console.log('Found plan div entry:', $scope.currentPlanDiv);
+                        console.log('Set division to:', $scope.selection.division);
+                        
+                        // Load the master training plan for reference
+                        adminFactory.getTrainingPlans().then(function(result) {
+                            if (result.data && result.data.status === 'success') {
+                                var masterPlan = result.data.data.find(function(plan) {
+                                    return plan.id == planDiv.training_plan_id;
+                                });
+                                if (masterPlan) {
+                                    $scope.selectedMasterPlan = masterPlan;
+                                    console.log('Set master plan to:', $scope.selectedMasterPlan);
+                                }
+                            }
+                        });
+                        
+                        // Load the training plan details (courses)
+                        $scope.loadPlanDetails();
+                        
+                        // Load existing participants
+                        $scope.loadExistingParticipants();
+                        
+                        // Show course section directly (skip master plan selector)
+                        $scope.showMasterPlanSelector = false;
+                        $scope.showCourseSection = true;
+                    } else {
+                        bootbox.alert({
+                            message: '<i class="fa fa-exclamation-triangle" style="color: orange; font-size: 24px;"></i><br><br><strong>Not Found</strong><br><br>Training plan division entry not found.',
+                            className: 'training-bootbox',
+                            callback: function() {
+                                $state.go('training-plan-list');
+                            }
+                        });
+                    }
+                } else {
+                    bootbox.alert({
+                        message: '<i class="fa fa-exclamation-triangle" style="color: red; font-size: 24px;"></i><br><br><strong>Error</strong><br><br>Error loading training plan division.',
+                        className: 'training-bootbox',
+                        callback: function() {
+                            $state.go('training-plan-list');
+                        }
+                    });
+                }
+            }, function(error) {
+                console.error('Error loading plan div:', error);
+                bootbox.alert({
+                    message: '<i class="fa fa-exclamation-triangle" style="color: red; font-size: 24px;"></i><br><br><strong>Error</strong><br><br>Error loading training plan division.',
+                    className: 'training-bootbox',
+                    callback: function() {
+                        $state.go('training-plan-list');
+                    }
+                });
+            });
+    };
+    
+    // ADDED: October 22, 2025 - Load existing participants from database
+    $scope.loadExistingParticipants = function() {
+        console.log('Loading existing participants for planDivId:', $scope.planDivId);
+        
+        adminFactory.getTrainingPlanDivParticipants($scope.planDivId)
+            .then(function(response) {
+                console.log('=== PARTICIPANTS API RESPONSE ===');
+                console.log('Full response:', response);
+                console.log('Response data:', response.data);
+                
+                if (response.data && response.data.success) {
+                    var participants = response.data.participants || [];
+                    console.log('Loaded participants from database:', participants);
+                    console.log('Number of participant records:', participants.length);
+                    
+                    // UPDATED: October 22, 2025 - API now returns expanded participants with emp names
+                    $scope.courseParticipants = participants.map(function(dbParticipant) {
+                        console.log('Mapping participant:', dbParticipant);
+                        console.log('  - training_plan_details_id:', dbParticipant.training_plan_details_id);
+                        console.log('  - participants:', dbParticipant.participants);
+                        return {
+                            detailId: dbParticipant.training_plan_details_id,
+                            course_title: dbParticipant.course_title,
+                            course_code: dbParticipant.course_code,
+                            participants: dbParticipant.participants // Already expanded with emp_name from API
+                        };
+                    });
+                    
+                    console.log('=== FINAL courseParticipants ARRAY ===');
+                    console.log('courseParticipants:', $scope.courseParticipants);
+                    console.log('Number of courses with participants:', $scope.courseParticipants.length);
+                    
+                    // Log each course participants
+                    $scope.courseParticipants.forEach(function(cp, index) {
+                        console.log('Course ' + index + ':', {
+                            detailId: cp.detailId,
+                            course_title: cp.course_title,
+                            participantCount: cp.participants.length
+                        });
+                    });
+                } else {
+                    console.log('No existing participants found or API returned error');
+                    $scope.courseParticipants = [];
+                }
+            }, function(error) {
+                console.error('Error loading participants:', error);
+                $scope.courseParticipants = [];
+            });
+    };
+    
+    // ADDED: October 22, 2025 - When user selects a master training plan
+    // UPDATED: October 22, 2025 - Show division selector after master plan selected
+    $scope.onMasterPlanSelected = function() {
+        if (!$scope.selectedMasterPlan) {
+            return;
+        }
+        
+        console.log('Master plan selected:', $scope.selectedMasterPlan);
+        
+        // Check if user is department/division head
+        if (!$scope.isDepartmentHead || $scope.availableDivisions.length === 0) {
+            bootbox.alert('You must be a department or division head to create a training plan.');
+            $scope.selectedMasterPlan = null;
+            return;
+        }
+        
+        // Auto-select first division if only one available
+        if ($scope.availableDivisions.length === 1) {
+            $scope.selection.division = $scope.availableDivisions[0];
+            console.log('Auto-selected single division:', $scope.selection.division);
+            // Don't auto-proceed, wait for user to click Proceed button
+        } else {
+            // Multiple divisions - keep selector visible and wait for division selection
+            console.log('Multiple divisions available, waiting for selection');
+            $scope.selection.division = null;
+        }
+    };
+    
+    // ADDED: October 22, 2025 - When user selects a division
+    $scope.onDivisionSelected = function() {
+        console.log('Division selected:', $scope.selection.division);
+        
+        // Force AngularJS to update
+        if (!$scope.$$phase) {
+            $scope.$apply();
+        }
+    };
+    
+    // ADDED: October 22, 2025 - Proceed button clicked - show courses
+    $scope.proceedToShowCourses = function() {
+        if (!$scope.selectedMasterPlan || !$scope.selection.division) {
+            bootbox.alert('Please select both training plan and division.');
+            return;
+        }
+        
+        console.log('Proceeding to show courses...');
+        console.log('Selected plan:', $scope.selectedMasterPlan);
+        console.log('Selected division:', $scope.selection.division);
+        
+        // UPDATED: October 22, 2025 - Set isViewMode BEFORE showing course section to prevent button flash
+        $scope.isViewMode = false;
+        
+        // Hide selector and show courses
+        $scope.showMasterPlanSelector = false;
+        $scope.showCourseSection = true;
+        
+        // Load the training plan courses
+        $scope.planId = $scope.selectedMasterPlan.id;
+        $scope.loadPlanDetails();
+    };
+    
+    // ADDED: October 22, 2025 - Create new training_plan_div entry
+    $scope.createTrainingPlanDiv = function() {
+        if (!$scope.selectedMasterPlan || !$scope.selection.division) {
+            bootbox.alert('Please select both training plan and division.');
+            return;
+        }
+        
+        var data = {
+            training_plan_id: $scope.selectedMasterPlan.id,
+            dept_id: $scope.selection.division.dept_id,
+            div_id: $scope.selection.division.id,
+            created_by: $scope.authentication.userAccount
+        };
+        
+        console.log('Creating training_plan_div entry:', data);
+        
+        adminFactory.createTrainingPlanDivision(data)
+            .then(function(response) {
+                if (response.data && response.data.success) {
+                    $scope.planDivId = response.data.id;
+                    $scope.isCreateMode = false;
+                    $scope.showMasterPlanSelector = false;
+                    $scope.showCourseSection = true;
+                    
+                    // Load the training plan details
+                    $scope.planId = $scope.selectedMasterPlan.id;
+                    $scope.loadPlanDetails();
+                    
+                    bootbox.alert('Training plan created successfully! You can now add participants.');
+                } else {
+                    bootbox.alert('Error: ' + (response.data.message || 'Failed to create training plan'));
+                }
+            }, function(error) {
+                console.error('Error creating training plan div:', error);
+                bootbox.alert('Error creating training plan. Please try again.');
+            });
+    };
+    
     // Load plan details using API
     $scope.loadPlanDetails = function() {
         console.log('Loading plan details for ID:', $scope.planId);
+        $scope.coursesLoaded = false; // Reset loading state
         
         adminFactory.getTrainingPlanById($scope.planId).then(function(result) {
             console.log('Plan details result:', result);
@@ -1657,13 +2076,19 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                 
                 // Update grouped details for view
                 updateGroupedDetails();
+                
+                // ADDED: October 23, 2025 - Mark courses as fully loaded
+                $scope.coursesLoaded = true;
+                console.log('Courses loaded successfully');
             } else {
                 console.error('Error loading plan details:', result.data);
                 bootbox.alert('Error loading training plan details.');
+                $scope.coursesLoaded = false;
             }
         }, function(error) {
             console.error('API Error:', error);
             bootbox.alert('Error loading training plan details. Please try again.');
+            $scope.coursesLoaded = false;
         });
     };
     
@@ -1813,9 +2238,21 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
         
         // Check if user is authorized (department head or division head)
         if (!$scope.isDepartmentHead) {
-            bootbox.alert('<i class="fa fa-exclamation-triangle"></i> <strong>Not Authorized</strong><br><br>You are not allowed to add participants. Only Department Heads and Division Heads can manage training participants.');
+            bootbox.alert({
+                message: '<i class="fa fa-exclamation-triangle" style="color: orange; font-size: 24px;"></i><br><br><strong>Not Authorized</strong><br><br>You are not allowed to add participants. Only Department Heads and Division Heads can manage training participants.',
+                className: 'training-bootbox'
+            });
             return;
         }
+        
+        // UPDATED: October 22, 2025 - Just show modal, don't create entry yet
+        // Entry will be created when user clicks Save in the modal
+        proceedToAddParticipants(detailId, classificationId);
+    };
+    
+    // ADDED: October 22, 2025 - Separated logic for adding participants
+    function proceedToAddParticipants(detailId, classificationId) {
+        console.log('Proceeding to add participants for detail ID:', detailId);
         
         // Find the selected course detail
         var selectedDetail = null;
@@ -1827,7 +2264,10 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
         }
         
         if (!selectedDetail) {
-            bootbox.alert('Course detail not found.');
+            bootbox.alert({
+                message: '<i class="fa fa-exclamation-triangle" style="color: orange; font-size: 24px;"></i><br><br><strong>Error</strong><br><br>Course detail not found.',
+                className: 'training-bootbox'
+            });
             return;
         }
         
@@ -1847,27 +2287,39 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
         $scope.searchAvailable = '';
         $scope.searchSelected = '';
         
-        // UPDATED: October 21, 2025 - Always auto-select and load employees when modal opens
-        if ($scope.availableDivisions.length > 0) {
-            // Auto-select first division ID
-            if (!$scope.selectedDivisionId || $scope.availableDivisions.length === 1) {
-                $scope.selectedDivisionId = $scope.availableDivisions[0].id;
-                $scope.selectedDivisionForParticipants = $scope.availableDivisions[0];
-                console.log('Auto-selected first division ID:', $scope.selectedDivisionId);
-            } else {
-                console.log('Using previously selected division ID:', $scope.selectedDivisionId);
+        // ADDED: October 22, 2025 - Pre-select existing participants for this course
+        var existingCourseEntry = $scope.getCourseParticipants(detailId);
+        var existingParticipantCodes = [];
+        if (existingCourseEntry && existingCourseEntry.participants.length > 0) {
+            for (var i = 0; i < existingCourseEntry.participants.length; i++) {
+                existingParticipantCodes.push(existingCourseEntry.participants[i].emp_code);
             }
+            console.log('Pre-selecting existing participants:', existingParticipantCodes);
+        }
+        
+        // UPDATED: October 22, 2025 - Use division selected from initial selector (consistency)
+        // Division is already set from master plan selector, so we don't change it
+        if ($scope.selection.division) {
+            console.log('Using division from selector:', $scope.selection.division);
+            $scope.selectedDivisionId = $scope.selection.division.id;
             
             // Always load employees when modal opens
             $timeout(function() {
                 console.log('Loading employees after modal opened...');
-                loadEmployeesForTraining();
+                loadEmployeesForTraining(existingParticipantCodes);
             }, 150);
+        } else {
+            console.log('ERROR: No division selected!');
+            bootbox.alert({
+                message: '<i class="fa fa-exclamation-triangle" style="color: orange; font-size: 24px;"></i><br><br><strong>Missing Selection</strong><br><br>Please select a division first.',
+                className: 'training-bootbox'
+            });
+            return;
         }
         
         // Show modal
         $('#addParticipantsModal').modal('show');
-    };
+    }
     
     // When department head selects a division - UPDATED: October 21, 2025
     $scope.onDivisionChange = function(divisionId) {
@@ -1908,12 +2360,14 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
     };
     
     // Load employees for training selection
-    function loadEmployeesForTraining() {
+    // UPDATED: October 22, 2025 - Added parameter to pre-select existing participants
+    function loadEmployeesForTraining(existingParticipantCodes) {
         console.log('Loading employees for training...');
         console.log('Required levels:', $scope.selectedCourse.required_levels);
-        console.log('Selected division:', $scope.selectedDivisionForParticipants);
+        console.log('Selected division:', $scope.selection.division);
+        console.log('Existing participant codes:', existingParticipantCodes);
         
-        if (!$scope.selectedDivisionForParticipants) {
+        if (!$scope.selection.division) {
             console.log('No division selected');
             return;
         }
@@ -1934,13 +2388,13 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                 console.log('Required levels array:', requiredLevels);
             }
             
-            // UPDATED: October 21, 2025 - Use division_list.id to get employees
-            var divisionId = $scope.selectedDivisionForParticipants.id;
+            // UPDATED: October 22, 2025 - Use selection.division.id to get employees
+            var divisionId = $scope.selection.division.id;
             
             console.log('=== LOADING EMPLOYEES ===');
-            console.log('selectedDivisionForParticipants object:', $scope.selectedDivisionForParticipants);
+            console.log('selection.division object:', $scope.selection.division);
             console.log('division_id being sent to API:', divisionId);
-            console.log('Expected division name:', $scope.selectedDivisionForParticipants.di_name);
+            console.log('Expected division name:', $scope.selection.division.di_name);
             
             // Load employees for selected division using new API
             adminFactory.getEmployeesByDivisionId(divisionId).then(function(empResult) {
@@ -1961,30 +2415,63 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                                 });
                             }
                             
-                            // Separate into recommended and other based on position_level
+                            // STEP 1: Separate ALL employees into recommended and other based on position_level
                             allEmployees.forEach(function(emp) {
                                 emp.selected = false;
                                 emp.selectedForRemoval = false;
                                 
+                                // Determine if employee belongs to recommended or other
                                 var empLevel = emp.position_level ? emp.position_level.trim() : '';
+                                var isRecommendedLevel = requiredLevels.length > 0 && empLevel && 
+                                    requiredLevels.indexOf(empLevel) !== -1;
                                 
-                                // Check if employee's position_level matches required levels
-                                if (requiredLevels.length > 0 && empLevel && 
-                                    requiredLevels.indexOf(empLevel) !== -1) {
+                                // Set isRecommended flag for later use by return button
+                                emp.isRecommended = isRecommendedLevel;
+                                
+                                // Add to appropriate list
+                                if (isRecommendedLevel) {
                                     $scope.recommendedEmployees.push(emp);
                                 } else {
                                     $scope.otherEmployees.push(emp);
                                 }
                             });
                             
-                            console.log('Recommended employees:', $scope.recommendedEmployees.length);
-                            console.log('Other employees:', $scope.otherEmployees.length);
+                            console.log('Initial - Recommended employees:', $scope.recommendedEmployees.length);
+                            console.log('Initial - Other employees:', $scope.otherEmployees.length);
+                            
+                            // STEP 2: Move existing participants from recommended/other to selectedParticipants
+                            if (existingParticipantCodes && existingParticipantCodes.length > 0) {
+                                console.log('Moving existing participants to selected:', existingParticipantCodes);
+                                
+                                // Move from recommended list
+                                for (var i = $scope.recommendedEmployees.length - 1; i >= 0; i--) {
+                                    if (existingParticipantCodes.indexOf($scope.recommendedEmployees[i].emp_code) !== -1) {
+                                        var emp = $scope.recommendedEmployees.splice(i, 1)[0];
+                                        $scope.selectedParticipants.push(emp);
+                                    }
+                                }
+                                
+                                // Move from other list
+                                for (var j = $scope.otherEmployees.length - 1; j >= 0; j--) {
+                                    if (existingParticipantCodes.indexOf($scope.otherEmployees[j].emp_code) !== -1) {
+                                        var emp2 = $scope.otherEmployees.splice(j, 1)[0];
+                                        $scope.selectedParticipants.push(emp2);
+                                    }
+                                }
+                            }
+                            
+                            console.log('Final - Recommended employees:', $scope.recommendedEmployees.length);
+                            console.log('Final - Other employees:', $scope.otherEmployees.length);
+                            console.log('Final - Pre-selected participants:', $scope.selectedParticipants.length);
                         } else {
                             console.error('No employees data returned');
                         }
                     }, function(error) {
                         console.error('Error loading employees:', error);
-                        bootbox.alert('Error loading employees. Please try again.');
+                        bootbox.alert({
+                            message: '<i class="fa fa-exclamation-triangle" style="color: red; font-size: 24px;"></i><br><br><strong>Error!</strong><br><br>Failed to load employees. Please try again.',
+                            className: 'training-bootbox'
+                        });
                     });
         }, function(error) {
             console.error('Error loading course details:', error);
@@ -2039,18 +2526,65 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
     // Save participants
     $scope.saveParticipants = function() {
         if ($scope.selectedParticipants.length === 0) {
-            bootbox.alert('Please select at least one participant.');
+            bootbox.alert({
+                message: '<i class="fa fa-exclamation-triangle" style="color: orange; font-size: 24px;"></i><br><br><strong>No Selection</strong><br><br>Please select at least one participant.',
+                className: 'training-bootbox'
+            });
             return;
         }
         
-        console.log('Saving participants:', $scope.selectedParticipants);
+        console.log('Adding participants to course:', $scope.selectedCourse);
+        console.log('Selected participants:', $scope.selectedParticipants);
         
-        // TODO: Implement save to database
-        bootbox.alert('Save participants functionality will be implemented next. Selected: ' + 
-                     $scope.selectedParticipants.length + ' employees.');
+        // UPDATED: October 22, 2025 - Add participants to display list (not save to DB yet)
+        // Find or create course participants entry
+        var courseEntry = null;
+        for (var i = 0; i < $scope.courseParticipants.length; i++) {
+            if ($scope.courseParticipants[i].detailId === $scope.selectedCourse.detailId) {
+                courseEntry = $scope.courseParticipants[i];
+                break;
+            }
+        }
+        
+        if (!courseEntry) {
+            // Create new entry for this course
+            courseEntry = {
+                detailId: $scope.selectedCourse.detailId,
+                course_title: $scope.selectedCourse.course_title,
+                course_code: $scope.selectedCourse.course_code,
+                participants: []
+            };
+            $scope.courseParticipants.push(courseEntry);
+        }
+        
+        // Add new participants (avoid duplicates)
+        for (var j = 0; j < $scope.selectedParticipants.length; j++) {
+            var participant = $scope.selectedParticipants[j];
+            var exists = false;
+            
+            for (var k = 0; k < courseEntry.participants.length; k++) {
+                if (courseEntry.participants[k].emp_code === participant.emp_code) {
+                    exists = true;
+                    break;
+                }
+            }
+            
+            if (!exists) {
+                courseEntry.participants.push({
+                    emp_code: participant.emp_code,
+                    emp_name: participant.emp_fname + ' ' + participant.emp_lname,
+                    position: participant.job_title || participant.position
+                });
+            }
+        }
+        
+        console.log('Course participants updated:', $scope.courseParticipants);
         
         // Close modal
         $('#addParticipantsModal').modal('hide');
+        
+        // Clear selected participants for next time
+        $scope.selectedParticipants = [];
     };
     
     // ADDED: October 21, 2025 - View employee training history
@@ -2098,6 +2632,454 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
         }, 300); // Wait for modal hide animation
     };
     
+    // ADDED: October 22, 2025 - Get participants for a specific course
+    $scope.getCourseParticipants = function(detailId) {
+        for (var i = 0; i < $scope.courseParticipants.length; i++) {
+            if ($scope.courseParticipants[i].detailId === detailId) {
+                return $scope.courseParticipants[i];
+            }
+        }
+        return null;
+    };
+    
+    // ADDED: October 22, 2025 - Remove participant from course
+    $scope.removeParticipant = function(detailId, empCode) {
+        var courseEntry = $scope.getCourseParticipants(detailId);
+        if (courseEntry) {
+            for (var i = courseEntry.participants.length - 1; i >= 0; i--) {
+                if (courseEntry.participants[i].emp_code === empCode) {
+                    courseEntry.participants.splice(i, 1);
+                    break;
+                }
+            }
+            
+            // Remove course entry if no participants left
+            if (courseEntry.participants.length === 0) {
+                for (var j = $scope.courseParticipants.length - 1; j >= 0; j--) {
+                    if ($scope.courseParticipants[j].detailId === detailId) {
+                        $scope.courseParticipants.splice(j, 1);
+                        break;
+                    }
+                }
+            }
+        }
+    };
+    
+    // ADDED: October 22, 2025 - Save as Draft
+    // UPDATED: October 22, 2025 - Save as Draft (Create or Update)
+    $scope.saveDraft = function() {
+      
+        var totalParticipants = 0;
+        for (var i = 0; i < $scope.courseParticipants.length; i++) {
+            totalParticipants += $scope.courseParticipants[i].participants.length;
+        }
+        
+        // Show different message for Create vs Update
+        var message = '';
+        if (!$scope.isCreateMode && $scope.planDivId) {
+            message = '<strong>Update Draft</strong><br><br>Update this training plan draft with ' + totalParticipants + ' participants across ' + $scope.courseParticipants.length + ' courses?';
+        } else {
+            message = '<strong>Save as Draft</strong><br><br>Save this training plan as Draft with ' + totalParticipants + ' participants across ' + $scope.courseParticipants.length + ' courses?';
+        }
+        
+        bootbox.confirm({
+            message: message,
+            className: 'training-bootbox',
+            buttons: {
+                confirm: {
+                    label: '<i class="fa fa-check"></i> Yes',
+                    className: 'btn-primary'
+                },
+                cancel: {
+                    label: '<i class="fa fa-times"></i> Cancel',
+                    className: 'btn-default'
+                }
+            },
+            callback: function(confirmed) {
+                if (confirmed) {
+                    saveTrainingPlanWithStatus('Draft');
+                }
+            }
+        });
+    };
+    
+    // UPDATED: October 22, 2025 - Submit training plan with status based on user role
+    $scope.submitTrainingPlan = function() {
+        if (!$scope.courseParticipants || $scope.courseParticipants.length === 0) {
+            bootbox.alert({
+                message: 'Please add at least one participant before submitting.',
+                className: 'training-bootbox'
+            });
+            return;
+        }
+        
+        console.log('Submitting training plan with participants:', $scope.courseParticipants);
+        console.log('User is department head:', $scope.isDepartmentHead);
+        console.log('User divisions:', $scope.availableDivisions);
+        
+        // Calculate total participants
+        var totalParticipants = 0;
+        for (var i = 0; i < $scope.courseParticipants.length; i++) {
+            totalParticipants += $scope.courseParticipants[i].participants.length;
+        }
+        
+        // Determine status based on user role
+        // If Department Head: status = 'Approved'
+        // If Division Head (not Department Head): status = 'For Approval'
+        var status = 'For Approval'; // Default for division heads
+        
+        // Check if user is a department head by checking if they have dept_id in availableDivisions
+        if ($scope.availableDivisions && $scope.availableDivisions.length > 0) {
+            var firstDiv = $scope.availableDivisions[0];
+            // If user has multiple divisions or is explicitly a department head
+            if ($scope.isDepartmentHead) {
+                status = 'Approved';
+            }
+        }
+        
+        console.log('Determined status:', status);
+        
+        bootbox.confirm({
+            message: '<i class="fa fa-paper-plane"></i> <strong>Submit Training Plan</strong><br><br>Are you sure you want to submit this training plan with <strong>' + totalParticipants + ' participants</strong> across <strong>' + $scope.courseParticipants.length + ' courses</strong>?<br><br><span style="color: #337ab7;"><i class="fa fa-info-circle"></i> Status will be set to: <strong>' + status + '</strong></span>',
+            className: 'training-bootbox',
+            buttons: {
+                confirm: {
+                    label: '<i class="fa fa-check"></i> Submit',
+                    className: 'btn-success'
+                },
+                cancel: {
+                    label: '<i class="fa fa-times"></i> Cancel',
+                    className: 'btn-default'
+                }
+            },
+            callback: function(confirmed) {
+                if (confirmed) {
+                    saveTrainingPlanWithStatus(status);
+                }
+            }
+        });
+    };
+    
+    // UPDATED: October 22, 2025 - Unified function to save training plan with specified status
+    // Now sends BOTH division info AND participants in ONE API call with transaction
+    // UPDATED: October 22, 2025 - Added UPDATE logic when editing existing draft
+    function saveTrainingPlanWithStatus(status) {
+        console.log('Saving training plan with status:', status);
+        console.log('isCreateMode:', $scope.isCreateMode);
+        console.log('planDivId:', $scope.planDivId);
+        
+        if (!$scope.selectedMasterPlan || !$scope.selection.division) {
+            bootbox.alert({
+                message: '<i class="fa fa-exclamation-triangle" style="color: orange; font-size: 24px;"></i><br><br><strong>Missing Information</strong><br><br>Please select both training plan and division.',
+                className: 'training-bootbox'
+            });
+            return;
+        }
+        
+        // Format participants as comma-separated emp_codes for each course
+        var participantsToSave = [];
+        
+        for (var i = 0; i < $scope.courseParticipants.length; i++) {
+            var courseEntry = $scope.courseParticipants[i];
+            var empCodes = [];
+            
+            // Collect emp_codes
+            for (var j = 0; j < courseEntry.participants.length; j++) {
+                empCodes.push(courseEntry.participants[j].emp_code);
+            }
+            
+            // Create entry for this course
+            participantsToSave.push({
+                training_plan_details_id: courseEntry.detailId,
+                plan_participants: empCodes.join(','), // Format: "A24026,A24025"
+                actual_participants: '' // Empty for now, filled during actual training
+            });
+        }
+        
+        // IMPORTANT: Check if this is an UPDATE or CREATE
+        if (!$scope.isCreateMode && $scope.planDivId) {
+            // UPDATE existing training plan div
+            var updateData = {
+                id: $scope.planDivId,
+                status: status,
+                submitted_by: $scope.authentication.userAccount,
+                participants: participantsToSave
+            };
+            
+            console.log('Updating existing training plan div:', updateData);
+            
+            adminFactory.updateTrainingPlanDivision(updateData)
+                .then(function(response) {
+                    if (response.data && response.data.success) {
+                        var totalSaved = 0;
+                        for (var i = 0; i < $scope.courseParticipants.length; i++) {
+                            totalSaved += $scope.courseParticipants[i].participants.length;
+                        }
+                        
+                        var statusMessage = status === 'Draft' ? 'updated as Draft' : 
+                                           status === 'Approved' ? 'submitted and approved' : 
+                                           'submitted for approval';
+                        
+                        bootbox.alert({
+                            message: '<i class="fa fa-check-circle" style="color: green; font-size: 24px;"></i><br><br><strong>Success!</strong><br><br>Training plan ' + statusMessage + ' with <strong>' + totalSaved + ' participants</strong>.<br><br><span style="color: #337ab7;"><i class="fa fa-info-circle"></i> Status: <strong>' + status + '</strong></span><br><br><small>Redirecting to list...</small>',
+                            className: 'training-bootbox',
+                           
+                        });
+                        $state.go('training-plan-list');
+                    } else {
+                        bootbox.alert({
+                            message: '<i class="fa fa-exclamation-triangle" style="color: #d9534f;"></i> <strong>Error</strong><br><br>Error updating training plan: ' + (response.data.message || 'Unknown error'),
+                            className: 'training-bootbox'
+                        });
+                    }
+                }, function(error) {
+                    console.error('Error updating training plan:', error);
+                    bootbox.alert({
+                        message: '<i class="fa fa-exclamation-triangle" style="color: #d9534f;"></i> <strong>Error</strong><br><br>Error updating training plan. Please try again.',
+                        className: 'training-bootbox'
+                    });
+                });
+        } else {
+            // CREATE new training plan div
+            var divData = {
+                training_plan_id: $scope.selectedMasterPlan.id,
+                dept_id: $scope.selection.division.dept_id,
+                div_id: $scope.selection.division.id,
+                created_by: $scope.authentication.userAccount,
+                status: status,
+                submitted_by: $scope.authentication.userAccount,
+                participants: participantsToSave // Include participants in same request
+            };
+            
+            console.log('Creating new training plan div with participants:', divData);
+            
+            // Single API call handles both training_plan_div AND participants in one transaction
+            adminFactory.createTrainingPlanDivision(divData)
+                .then(function(response) {
+                    if (response.data && response.data.success) {
+                        $scope.planDivId = response.data.id;
+                        $scope.isCreateMode = false;
+                        
+                        var totalSaved = 0;
+                        for (var i = 0; i < $scope.courseParticipants.length; i++) {
+                            totalSaved += $scope.courseParticipants[i].participants.length;
+                        }
+                        
+                        var statusMessage = status === 'Draft' ? 'saved as Draft' : 
+                                           status === 'Approved' ? 'submitted and approved' : 
+                                           'submitted for approval';
+                        
+                        bootbox.alert({
+                            message: '<i class="fa fa-check-circle" style="color: green; font-size: 24px;"></i><br><br><strong>Success!</strong><br><br>Training plan ' + statusMessage + ' with <strong>' + totalSaved + ' participants</strong>.<br><br><strong>Status: ' + status + '</strong><br><br>Redirecting to list...',
+                            className: 'training-bootbox',
+                            callback: function() {
+                                $state.go('training-plan-list', {}, {reload: true});
+                            }
+                        });
+                    } else {
+                        bootbox.alert({
+                            message: '<i class="fa fa-exclamation-triangle" style="color: red; font-size: 24px;"></i><br><br><strong>Error!</strong><br><br>Failed to create training plan.<br><br>' + (response.data.message || 'Unknown error'),
+                            className: 'training-bootbox'
+                        });
+                    }
+                }, function(error) {
+                    console.error('Error creating training plan:', error);
+                    bootbox.alert({
+                        message: '<i class="fa fa-exclamation-triangle" style="color: red; font-size: 24px;"></i><br><br><strong>Error!</strong><br><br>Failed to create training plan. Please try again.',
+                        className: 'training-bootbox'
+                    });
+                });
+        }
+    }
+
+    // ============================================================================================
+    // ADDED: October 22, 2025 - Training Plan Division List Management
+    // ============================================================================================
+    
+    // Initialize list view
+    $scope.showListView = true; // Show list by default
+    $scope.showDetailView = false; // Hide detail view initially
+    $scope.myTrainingPlanDivisions = [];
+    $scope.selectedTrainingPlanDiv = null;
+    
+    // Load user's training plan divisions
+    $scope.loadMyTrainingPlanDivisions = function() {
+        adminFactory.getMyTrainingPlanDivisions($scope.authentication.userAccount)
+            .then(function(response) {
+                if (response.data && !response.data.error) {
+                    $scope.myTrainingPlanDivisions = response.data;
+                    console.log('My training plan divisions:', $scope.myTrainingPlanDivisions);
+                } else {
+                    $scope.myTrainingPlanDivisions = [];
+                    console.error('Error loading training plan divisions:', response.data ? response.data.error : 'Unknown error');
+                }
+            }, function(error) {
+                console.error('Error loading training plan divisions:', error);
+                $scope.myTrainingPlanDivisions = [];
+            });
+    };
+    
+    // View training plan courses/details
+    $scope.viewTrainingPlanDiv = function(planDiv) {
+        $scope.selectedTrainingPlanDiv = planDiv;
+        $scope.showListView = false;
+        $scope.showDetailView = true;
+        
+        // Load the training plan details
+        $scope.planId = planDiv.training_plan_id;
+        $scope.loadPlanDetails();
+    };
+    
+    // Add new training plan division
+    $scope.addNewTrainingPlanDiv = function() {
+        // Check if user is department/division head
+        if (!$scope.isDepartmentHead || $scope.availableDivisions.length === 0) {
+            bootbox.alert('You must be a department or division head to add a training plan.');
+            return;
+        }
+        
+        // Show modal to select training plan and division
+        bootbox.dialog({
+            title: '<i class="fa fa-plus"></i> Add New Training Plan',
+            message: '<p>Coming soon: Select training plan and division to add participants.</p>',
+            buttons: {
+                cancel: {
+                    label: '<i class="fa fa-times"></i> Close',
+                    className: 'btn-default'
+                }
+            }
+        });
+    };
+    
+    // Edit training plan division (edit participants)
+    $scope.editTrainingPlanDiv = function(planDiv) {
+        if (planDiv.status !== 'Draft') {
+            bootbox.alert({
+                message: '<i class="fa fa-exclamation-triangle" style="color: orange; font-size: 24px;"></i><br><br><strong>Not Allowed</strong><br><br>Only Draft training plans can be edited.',
+                className: 'training-bootbox'
+            });
+            return;
+        }
+        
+        $scope.viewTrainingPlanDiv(planDiv);
+    };
+    
+    // Delete training plan division
+    $scope.deleteTrainingPlanDiv = function(planDiv) {
+        if (planDiv.status !== 'Draft') {
+            bootbox.alert({
+                message: '<i class="fa fa-exclamation-triangle" style="color: orange; font-size: 24px;"></i><br><br><strong>Not Allowed</strong><br><br>Only Draft training plans can be deleted.',
+                className: 'training-bootbox'
+            });
+            return;
+        }
+        
+        bootbox.confirm({
+            message: '<i class="fa fa-trash"></i><br><br><strong>Confirm Deletion</strong><br><br>Are you sure you want to delete this training plan division entry?<br><br>All participants will be removed.',
+            className: 'training-bootbox',
+            buttons: {
+                confirm: {
+                    label: '<i class="fa fa-trash"></i> Delete',
+                    className: 'btn-danger'
+                },
+                cancel: {
+                    label: '<i class="fa fa-times"></i> Cancel',
+                    className: 'btn-default'
+                }
+            },
+            callback: function(result) {
+                if (result) {
+                    adminFactory.deleteTrainingPlanDivision(planDiv.id)
+                        .then(function(response) {
+                            if (response.data && response.data.success) {
+                                bootbox.alert({
+                                    message: '<i class="fa fa-check-circle" style="color: green; font-size: 24px;"></i><br><br><strong>Success!</strong><br><br>Training plan division deleted successfully!',
+                                    className: 'training-bootbox',
+                                    callback: function() {
+                                        $state.go('training-plan-list', {}, {reload: true});
+                                    }
+                                });
+                            } else {
+                                bootbox.alert({
+                                    message: '<i class="fa fa-exclamation-triangle" style="color: red; font-size: 24px;"></i><br><br><strong>Error!</strong><br><br>' + (response.data.message || 'Failed to delete'),
+                                    className: 'training-bootbox'
+                                });
+                            }
+                        }, function(error) {
+                            console.error('Error deleting:', error);
+                            bootbox.alert({
+                                message: '<i class="fa fa-exclamation-triangle" style="color: red; font-size: 24px;"></i><br><br><strong>Error!</strong><br><br>Failed to delete training plan division. Please try again.',
+                                className: 'training-bootbox'
+                            });
+                        });
+                }
+            }
+        });
+    };
+    
+    // Submit training plan division
+    $scope.submitTrainingPlanDiv = function(planDiv) {
+        if (planDiv.status !== 'Draft') {
+            bootbox.alert({
+                message: '<i class="fa fa-info-circle" style="color: blue; font-size: 24px;"></i><br><br><strong>Already Submitted</strong><br><br>This training plan has already been submitted.',
+                className: 'training-bootbox'
+            });
+            return;
+        }
+        
+        bootbox.confirm({
+            message: '<i class="fa fa-paper-plane"></i><br><br><strong>Submit Training Plan</strong><br><br>Are you sure you want to submit this training plan?<br><br>You will not be able to edit it after submission.',
+            className: 'training-bootbox',
+            buttons: {
+                confirm: {
+                    label: '<i class="fa fa-check"></i> Submit',
+                    className: 'btn-success'
+                },
+                cancel: {
+                    label: '<i class="fa fa-times"></i> Cancel',
+                    className: 'btn-default'
+                }
+            },
+            callback: function(result) {
+                if (result) {
+                    adminFactory.submitTrainingPlanDivision(planDiv.id)
+                        .then(function(response) {
+                            if (response.data && response.data.success) {
+                                bootbox.alert({
+                                    message: '<i class="fa fa-check-circle" style="color: green; font-size: 24px;"></i><br><br><strong>Success!</strong><br><br>Training plan submitted successfully!',
+                                    className: 'training-bootbox',
+                                    callback: function() {
+                                        $scope.loadMyTrainingPlanDivisions();
+                                        $timeout(function() {
+                                            window.scrollTo(0, 0);
+                                        }, 100);
+                                    }
+                                });
+                            } else {
+                                bootbox.alert({
+                                    message: '<i class="fa fa-exclamation-triangle" style="color: red; font-size: 24px;"></i><br><br><strong>Error!</strong><br><br>' + (response.data.message || 'Failed to submit'),
+                                    className: 'training-bootbox'
+                                });
+                            }
+                        }, function(error) {
+                            console.error('Error submitting:', error);
+                            bootbox.alert({
+                                message: '<i class="fa fa-exclamation-triangle" style="color: red; font-size: 24px;"></i><br><br><strong>Error!</strong><br><br>Failed to submit training plan. Please try again.',
+                                className: 'training-bootbox'
+                            });
+                        });
+                }
+            }
+        });
+    };
+    
+    // Back to list view
+    $scope.backToListView = function() {
+        $scope.showListView = true;
+        $scope.showDetailView = false;
+        $scope.selectedTrainingPlanDiv = null;
+    };
+    
     // Export to Excel (placeholder)
     $scope.exportToExcel = function() {
         alert('Export to Excel functionality will be implemented later');
@@ -2105,10 +3087,11 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
     
     // Go back to list
     $scope.cancel = function() {
-        $state.go('training-plan-list');
+        $state.go('training-plan-list', {}, {reload: true});
     };
     
     // Initialize on load
     $scope.init();
     
 }]);
+

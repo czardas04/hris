@@ -21,6 +21,7 @@
 		<link href="contents/css/switchery.min.css?v=1&cache=<?php echo $version['version_no'];?>" rel="stylesheet">
 		<link href="contents/css/fullcalendar.css?v=1&cache=<?php echo $version['version_no'];?>" rel="stylesheet">
 		<link href="contents/css/magnific-popup.css?v=1&cache=<?php echo $version['version_no'];?>" rel="stylesheet">
+		<link href="contents/css/custom-bootbox.css?v=1&cache=<?php echo $version['version_no'];?>" rel="stylesheet">
 		
 		<!-- <link href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/4.5.2/css/bootstrap.css" rel="stylesheet"> -->
 		<link href="https://cdn.datatables.net/1.11.3/css/dataTables.bootstrap4.min.css" rel="stylesheet">

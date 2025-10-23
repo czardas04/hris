@@ -159,7 +159,7 @@ app.config(function($stateProvider, $urlRouterProvider){
 			controller : "trainingPlanListController"
 		})
 		.state('training-plan-view', {
-			url : '/training-plan-view/:planId',
+			url : '/training-plan-view/:planDivId',
 			templateUrl : 'app/partials/training/training-plan-view.html?v=1&cache='+$version,
 			controller : "trainingPlanViewController"
 		})

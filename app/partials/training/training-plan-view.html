@@ -217,47 +217,107 @@
 <div class="">
     <div class="col-lg-12">
         <div class="col-xs-12 col-sm-12">
-            <div class="page-header no-print"><h3><i class="fa fa-calendar-check-o"></i> Training Plan Details</h3></div>
-            <div class="bs-component">
+            <div class="page-header no-print">
+                <h3>
+                    <i class="fa fa-calendar-check-o"></i> 
+                    <span ng-if="isCreateMode">Create Training Plan</span>
+                    <span ng-if="!isCreateMode">Training Plan Details</span>
+                </h3>
+            </div>
+            
+            <!-- ADDED: October 22, 2025 - Master Plan Selector (for create mode) -->
+            <div ng-show="showMasterPlanSelector" class="bs-component">
                 <div style="border: 1px solid #ddd; border-radius: 4px; margin-bottom: 20px;">
                     <div style="background-color: #337ab7; color: white; padding: 10px 15px; border-radius: 4px 4px 0 0;">
                         <h4 style="margin: 0; color: white;">
-                            {{currentPlan.tp_year}} TRAINING PLAN
+                            <i class="fa fa-plus-circle"></i> Select Master Training Plan
                         </h4>
                     </div>
-                    <div style="padding: 15px;">
-          <!-- Plan Information -->
-            <div class="row">
-                <div class="col-md-12">
-                    <h4 style="margin-top: 0;"><strong><i class="fa fa-info-circle"></i> Plan Information</strong></h4>
-                </div>
-            </div>
-            
-            <div class="row" style="margin-bottom: 20px;">
-                <div class="col-md-12">
-                    <div class="">
-                        <div class="panel-body" style="background-color: #f9f9f9;">
-                            <div class="row">
-                                <div class="col-md-6 col-sm-6" style="margin-bottom: 10px;">
-                                    <div style="padding: 10px; background-color: white; border-left: 3px solid #337ab7; border-radius: 3px; height: 70px; display: flex; flex-direction: column; justify-content: center;">
-                                        <small style="color: #999; display: block; margin-bottom: 5px;">YEAR</small>
-                                        <strong style="font-size: 16px;">{{currentPlan.tp_year}}</strong>
-                                    </div>
+                    <div style="padding: 30px;">
+                        <div class="row">
+                            <div class="col-md-8 col-md-offset-2">
+                                <div class="alert alert-info">
+                                    <i class="fa fa-info-circle"></i>
+                                    <strong>Select a Training Plan:</strong> Choose which master training plan your division will participate in.
                                 </div>
-                                <div class="col-md-6 col-sm-6" style="margin-bottom: 10px;">
-                                    <div style="padding: 10px; background-color: white; border-left: 3px solid #5cb85c; border-radius: 3px; height: 70px; display: flex; flex-direction: column; justify-content: center;">
-                                        <small style="color: #999; display: block; margin-bottom: 5px;">STATUS</small>
-                                        <span class="label" ng-class="getStatusClass(currentPlan.status)">{{currentPlan.status}}</span>
-                                    </div>
+                                
+                                <!-- Master Training Plan Selector -->
+                                <div class="form-group">
+                                    <label for="masterPlanSelect" style="font-size: 14px;">
+                                        <i class="fa fa-calendar"></i> Master Training Plan <span class="text-danger">*</span>
+                                    </label>
+                                    <select id="masterPlanSelect" 
+                                            class="form-control" 
+                                            ng-model="selectedMasterPlan" 
+                                            ng-options="plan as (plan.tp_year + ' Training Plan - ' + plan.status) for plan in masterTrainingPlans track by plan.id"
+                                            ng-change="onMasterPlanSelected()"
+                                            style="font-size: 14px; height: 40px;">
+                                        <option value="">-- Select Training Plan --</option>
+                                    </select>
+                                </div>
+                                
+                                <!-- ADDED: October 22, 2025 - Division Selector (shown after master plan selected) -->
+                                <div class="form-group" ng-if="selectedMasterPlan && availableDivisions.length > 1">
+                                    <label for="divisionSelect" style="font-size: 14px;">
+                                        <i class="fa fa-building"></i> Select Division <span class="text-danger">*</span>
+                                    </label>
+                                    <select id="divisionSelect" 
+                                            class="form-control" 
+                                            ng-model="selection.division" 
+                                            ng-options="div as ((div.Div_name || div.di_name) + ' (' + div.dept_name + ')') for div in availableDivisions track by div.id"
+                                            ng-change="onDivisionSelected()"
+                                            style="font-size: 14px; height: 40px;">
+                                        <option value="">-- Select Division --</option>
+                                    </select>
+                                    <p class="help-block">
+                                        <i class="fa fa-info-circle"></i> All participants will be from this division
+                                    </p>
+                                </div>
+                                
+                                <!-- Show selected division if only one available -->
+                                <div class="alert alert-success" ng-if="selectedMasterPlan && availableDivisions.length === 1 && selection.division">
+                                    <i class="fa fa-check-circle"></i>
+                                    <strong>Division:</strong> {{selection.division.Div_name || selection.division.di_name}} ({{selection.division.dept_name}})
+                                </div>
+                                
+                                <!-- UPDATED: October 22, 2025 - Proceed Button (always visible but disabled if no division selected) -->
+                                <div class="text-center" style="margin-top: 20px;" ng-if="selectedMasterPlan">
+                                    <button class="btn btn-primary btn-lg" 
+                                            ng-click="proceedToShowCourses()" 
+                                            ng-disabled="!selection.division">
+                                        <i class="fa fa-arrow-right"></i> Proceed to View Courses
+                                    </button>
+                                    <p class="help-block" ng-if="!selection.division" style="color: #a94442; margin-top: 10px;">
+                                        <i class="fa fa-exclamation-triangle"></i> Please select a division to proceed
+                                    </p>
+                                </div>
+                                
+                                <div class="text-center" style="margin-top: 30px;">
+                                    <button class="btn btn-default" ng-click="cancel()">
+                                        <i class="fa fa-arrow-left"></i> Back to List
+                                    </button>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-
+            
+            <!-- UPDATED: October 22, 2025 - Course Section (hidden until plan selected or loaded) -->
+            <div ng-show="showCourseSection" class="bs-component">
+                <div style="border: 1px solid #ddd; border-radius: 4px; margin-bottom: 20px;">
+                    <div style="background-color: #337ab7; color: white; padding: 10px 15px; border-radius: 4px 4px 0 0; display: flex; justify-content: space-between; align-items: center;">
+                        <h4 style="margin: 0; color: white;">
+                            {{currentPlan.tp_year}} TRAINING PLAN
+                        </h4>
+                        <button class="btn btn-default btn-sm" ng-click="cancel()" style="margin: 0;">
+                            <i class="fa fa-arrow-left"></i> Back to List
+                        </button>
+                    </div>
+                    <div style="padding: 15px;">
           
-
+        
+          
             <!-- Training Details -->
             <div class="row" style="margin-top: 30px;">
                 <div class="col-md-12">
@@ -297,10 +357,26 @@
                                         <td class="text-center">{{detail.cost_per_hour | number:2}}</td>
                                         <td class="text-center">{{detail.training_cost | number:2}}</td>
                                         <td class="text-center">
-                                            <button class="btn btn-primary btn-xs" ng-click="addParticipants(detail.id, detail.classification_id)" title="Add Participants">
-                                                <i class="fa fa-plus"></i> Add
-                                            </button>
-                                        </td>
+                                            <!-- UPDATED: October 22, 2025 - Show/hide buttons based on mode -->
+                                            <div>
+                                                <!-- Show participants if any -->
+                                                <div ng-if="getCourseParticipants(detail.id) && getCourseParticipants(detail.id).participants.length > 0" style="margin-bottom: 8px;">
+                                                    <div ng-repeat="participant in getCourseParticipants(detail.id).participants" style="padding: 4px 8px; background-color: #f5f5f5; margin-bottom: 3px; border-radius: 3px; display: flex; justify-content: space-between; align-items: center;">
+                                                        <span style="font-size: 11px;">
+                                                            <strong>{{participant.emp_code}}</strong> - {{participant.emp_name}}
+                                                        </span>
+                                                        <!-- Remove button - only show in create/edit mode (not in view mode) -->
+                                                        <button ng-if="!isViewMode" class="btn btn-danger btn-xs" ng-click="removeParticipant(detail.id, participant.emp_code)" title="Remove" style="padding: 1px 5px; font-size: 10px;">
+                                                            <i class="fa fa-times"></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                
+                                                <!-- Add button - only show in create/edit mode (not in view mode) -->
+                                                <button ng-if="!isViewMode" class="btn btn-primary btn-xs" ng-click="addParticipants(detail.id, detail.classification_id)" title="Add Participants">
+                                                    <i class="fa fa-plus"></i> Add
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 </tbody>
@@ -315,27 +391,43 @@
                 </div>
             </div>
 
-            <!-- Action Buttons -->
-            <div class="row no-print" style="margin-top: 20px;">
-                <div class="col-md-12">
-                    <button type="button" class="btn btn-warning" ng-click="editPlan(currentPlan.id)" ng-if="currentPlan.status == 'Draft'">
-                        <i class="fa fa-edit"></i> Edit Master Plan
-                    </button>
-                    <button type="button" class="btn btn-default " ng-click="cancel()">
-                        <i class="fa fa-arrow-left"></i> Back to List
-                    </button>
-                    <button type="button" class="btn btn-success pull-right " ng-click="exportToExcel()">
-                        <i class="fa fa-file-excel-o"></i> Export to Excel
-                    </button>
-                    <button type="button" class="btn btn-primary pull-right" style="margin-right: 8px;" onclick="window.print()">
-                        <i class="fa fa-print"></i> Print
-                    </button>
+            <!-- UPDATED: October 23, 2025 - Show loading indicator while courses are loading -->
+            <div class="row" style="margin-top: 30px;" ng-if="!isViewMode && !coursesLoaded">
+                <div class="col-md-12 text-center">
+                    <i class="fa fa-spinner fa-spin fa-3x" style="color: #337ab7;"></i>
+                    <p style="margin-top: 15px; font-size: 16px; color: #666;">
+                        <i class="fa fa-hourglass-half"></i> Loading training courses...
+                    </p>
                 </div>
             </div>
+            
+            <!-- UPDATED: October 23, 2025 - Show buttons only when courses are fully loaded -->
+            <!-- Always show buttons when not in view mode AND courses are loaded -->
+            <div class="row" style="margin-top: 30px;" ng-if="!isViewMode && coursesLoaded">
+                <div class="col-md-12 text-center">
+                    <!-- Show different buttons based on create vs edit mode -->
+                    <button ng-if="isCreateMode" class="btn btn-default btn-lg" ng-click="saveDraft()" style="margin-right: 10px;">
+                        <i class="fa fa-save"></i> Save as Draft
+                    </button>
+                    <button ng-if="!isCreateMode" class="btn btn-default btn-lg" ng-click="saveDraft()" style="margin-right: 10px;">
+                        <i class="fa fa-save"></i> Update Draft
+                    </button>
+                    <button class="btn btn-success btn-lg" ng-click="submitTrainingPlan()">
+                        <i class="fa fa-check"></i> Submit Training Plan
+                    </button>
+                    <p class="text-muted" style="margin-top: 10px; font-size: 12px;">
+                        <i class="fa fa-info-circle"></i> 
+                        <span ng-if="isCreateMode">Draft will save without submitting. Submit will save and send for approval.</span>
+                        <span ng-if="!isCreateMode">Update Draft will save your changes. Submit will send for approval.</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Action Buttons - REMOVED: October 22, 2025 -->
                     
                     </div><!-- End padding div -->
                 </div><!-- End border div -->
-            </div><!-- End bs-component -->
+            </div><!-- End bs-component DETAIL VIEW -->
         </div><!-- End col-xs-12 -->
     </div><!-- End col-lg-12 -->
 </div><!-- End row screen-layout -->
@@ -354,31 +446,15 @@
                 </h4>
             </div>
             <div class="modal-body" style="max-height: 500px; min-height: 500px; overflow-y: auto;">
-                <!-- UPDATED: October 21, 2025 - Added division selector and employee loading by division_list.id -->
-                <!-- Removed DEBUG section - October 21, 2025 -->
-                <!-- Fixed height to 500px for consistent modal size - October 21, 2025 -->
+                <!-- UPDATED: October 22, 2025 - Removed division selector, using pre-selected division from initial selector -->
                 
-                <!-- Division Selector -->
-                <div ng-if="availableDivisions.length > 1" class="row" style="margin-bottom: 15px;">
-                    <div class="col-md-12">
-                        <div class="alert alert-info" style="margin-bottom: 10px;">
-                            <i class="fa fa-info-circle"></i> <strong>Select Division:</strong> Choose which division to manage participants for.
-                        </div>
-                        <div class="form-group">
-                            <label><strong>Division:</strong></label>
-                            <!-- UPDATED: October 21, 2025 - Use exact pattern from reports with parameter -->
-                            <select class="form-control" 
-                                    ng-model="selectedDivisionId" 
-                                    ng-change="onDivisionChange(selectedDivisionId)" 
-                                    ng-options="div.id as (div.Div_name || div.di_name) for div in availableDivisions">
-                                <option value="">-- Select Division --</option>
-                            </select>
-                        </div>
-                    </div>
+                <!-- Show selected division info -->
+                <div class="alert alert-info" style="margin-bottom: 15px;">
+                    <i class="fa fa-building"></i> 
+                    <strong>Division:</strong> {{selection.division.Div_name || selection.division.di_name}} ({{selection.division.dept_name}})
                 </div>
                 
-                <!-- Show employee lists after division is selected -->
-                <div ng-if="selectedDivisionId">
+                <!-- Employee lists - always shown since division is pre-selected -->
                 <div class="row">
                     <!-- Left Column: Available Employees -->
                     <div class="col-md-5">
@@ -488,20 +564,13 @@
                         </div>
                     </div>
                 </div>
-                </div>
-                
-                <!-- Message when no division selected yet (multiple divisions) -->
-                <div ng-if="availableDivisions.length > 1 && !selectedDivisionForParticipants" class="text-center" style="padding: 40px;">
-                    <i class="fa fa-arrow-up" style="font-size: 48px; color: #ccc;"></i>
-                    <p class="text-muted" style="margin-top: 20px; font-size: 16px;">Please select a division from the dropdown above to view available employees.</p>
-                </div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-default" data-dismiss="modal">
                     <i class="fa fa-times"></i> Cancel
                 </button>
                 <button type="button" class="btn btn-primary" ng-click="saveParticipants()" ng-disabled="selectedParticipants.length === 0">
-                    <i class="fa fa-save"></i> Save Participants
+                    <i class="fa fa-plus"></i> Add Participants
                 </button>
             </div>
         </div>
@@ -624,11 +693,8 @@
         }
     }
     
-    /* Ensure navbar is always on top and clickable */
-    .navbar-fixed-top {
-        z-index: 9999 !important;
-        position: fixed !important;
-    }
+    /* Ensure navbar doesn't overlap bootbox dialogs */
+    /* Removed navbar z-index override to allow bootbox dialogs to appear on top */
     
     /* Hide print layout on screen - completely remove from document flow */
     @media screen {
@@ -673,7 +739,8 @@
                     <strong><i class="fa fa-user"></i> Employee:</strong> 
                     {{selectedEmployeeForTraining.emp_code}} - {{selectedEmployeeForTraining.emp_fname}} {{selectedEmployeeForTraining.emp_lname}} {{selectedEmployeeForTraining.emp_suffix}}
                     <br>
-                    <strong><i class="fa fa-sitemap"></i> Division:</strong> {{selectedEmployeeForTraining.div_des}}
+                    <!-- UPDATED: October 22, 2025 - Use Div_name from division_list -->
+                    <strong><i class="fa fa-sitemap"></i> Division:</strong> {{selectedEmployeeForTraining.Div_name || selectedEmployeeForTraining.di_name}}
                     <br>
                     <strong><i class="fa fa-level-up"></i> Position Level:</strong> {{selectedEmployeeForTraining.position_level}}<span ng-if="selectedEmployeeForTraining.position_level_des"> - {{selectedEmployeeForTraining.position_level_des}}</span>
                 </div>
@@ -687,6 +754,12 @@
                 <!-- Training History Table -->
                 <div ng-if="!loadingTrainingHistory && employeeTrainingHistory.length > 0">
                     <h5><strong><i class="fa fa-list"></i> Training Records ({{employeeTrainingHistory.length}})</strong></h5>
+                    
+                    <!-- ADDED: October 22, 2025 - Search box for training courses -->
+                    <div class="form-group" style="margin-bottom: 10px;">
+                        <input type="text" class="form-control input-sm" ng-model="searchTrainingHistory" placeholder="Search training courses...">
+                    </div>
+                    
                     <table class="table table-bordered table-striped table-hover" style="font-size: 12px;">
                         <thead style="background-color: #f5f5f5;">
                             <tr>
@@ -696,13 +769,19 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr ng-repeat="training in employeeTrainingHistory track by training.id">
+                            <!-- UPDATED: October 22, 2025 - Added filter for search -->
+                            <tr ng-repeat="training in employeeTrainingHistory | filter:searchTrainingHistory track by training.id">
                                 <td class="text-center">{{$index + 1}}</td>
                                 <td class="text-center">{{training.train_date | date:'MMM dd, yyyy'}}</td>
                                 <td>{{training.training}}</td>
                             </tr>
                         </tbody>
                     </table>
+                    
+                    <!-- No matching results message -->
+                    <div ng-if="(employeeTrainingHistory | filter:searchTrainingHistory).length === 0" class="text-center text-muted" style="padding: 20px;">
+                        <i class="fa fa-search"></i> No training courses match your search.
+                    </div>
                 </div>
                 
                 <!-- No Records -->
