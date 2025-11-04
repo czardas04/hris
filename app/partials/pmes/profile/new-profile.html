@@ -61,7 +61,7 @@
                     <br/>
                     <label for=""><strong>Division *</strong></label>
                     <select class="form-control form-control50" ng-model="currentDivision" ng-change="selectedDivision(currentDivision)" ng-hide="profileStatus != 'A' || profileID != 0">
-                        <option ng-repeat="division in divisionList" ng-value= "division.id" ng-selected="division.selected" ng-disabled="profileStatus != 'A' || profileID != 0">{{ division.div_name }}</option>
+                        <option ng-repeat="division in divisionList" value="{{ $index }}" ng-selected="division.selected" ng-disabled="profileStatus != 'A' || profileID != 0">{{ division.div_name }}</option>
                     </select>
                     <input ng-show="profileStatus != 'A' || profileID != 0" type="text" ng-model="profile[0].div_name" class="form-control form-control50" readonly>
                     <br/>

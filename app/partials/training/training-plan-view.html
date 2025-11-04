@@ -1,6 +1,92 @@
 <!-- Training Plan View - 251016 -->
 
-<!-- PRINT LAYOUT (Hidden on screen, visible when printing) -->
+<!-- NEW PRINT LAYOUT - Simple format matching image (October 27, 2025) -->
+<div class="print-layout-simple">
+    <div class="print-header-simple">
+        <h2 style="margin: 0; padding: 5px 0; font-size: 16pt; font-weight: bold;">{{currentPlan.tp_year}} {{currentPlan.division_name || 'IT'}} TRAINING PLAN</h2>
+    </div>
+    
+    <!-- Separate table for each classification group -->
+    <div ng-repeat="group in groupByClassification()" style="margin: 0; padding: 0;">
+        <table class="print-table-simple" style="width: 100%; border-collapse: collapse; font-family: Calibri, sans-serif; margin: 0; border-spacing: 0;">
+            <thead>
+                <tr style="background-color: #FFFF00; -webkit-print-color-adjust: exact; print-color-adjust: exact;">
+                    <th style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; font-size: 10pt; width: 8%; vertical-align: middle;">No. of<br/>Training<br/>Course</th>
+                    <th style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; font-size: 10pt; width: 28%; vertical-align: middle;">{{group.name}}</th>
+                    <th style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; font-size: 10pt; width: 10%; vertical-align: middle;">TOTAL NO. OF<br/>CLASS<br/>HOURS</th>
+                    <th style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; font-size: 10pt; width: 10%; vertical-align: middle;">COST PER<br/>HOUR (Php)</th>
+                    <th style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; font-size: 10pt; width: 12%; vertical-align: middle;">TRAINING<br/>COST PER<br/>PAX (Php)</th>
+                    <th style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; font-size: 10pt; width: 32%; vertical-align: middle;">IT Participants</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Training rows for this classification -->
+                <tr ng-repeat="detail in group.details track by $index">
+                    <td style="border: 1px solid #000; padding: 6px; text-align: center; font-size: 9pt; vertical-align: middle; font-weight: normal;">{{getContinuousIndex($parent.$index, $index)}}</td>
+                    <td style="border: 1px solid #000; padding: 6px; font-size: 9pt; vertical-align: middle; font-weight: normal;">{{detail.course_title}}</td>
+                    <td style="border: 1px solid #000; padding: 6px; text-align: center; font-size: 9pt; vertical-align: middle; font-weight: normal;">{{detail.class_hours}}</td>
+                    <td style="border: 1px solid #000; padding: 6px; text-align: center; font-size: 9pt; vertical-align: middle; font-weight: normal;">{{detail.cost_per_hour | number:2}}</td>
+                    <td style="border: 1px solid #000; padding: 6px; text-align: center; font-size: 9pt; vertical-align: middle; font-weight: normal;">{{(detail.training_cost ? detail.training_cost : (detail.cost_per_hour * detail.class_hours)) | number:2}}</td>
+                    <td style="border: 1px solid #000; padding: 6px; font-size: 9pt; vertical-align: middle; text-align: center; font-weight: normal;">
+                        <!-- Show participants WITHOUT emp_code - only names -->
+                        <div ng-if="getCourseParticipants(detail.id) && getCourseParticipants(detail.id).participants.length > 0">
+                            <div ng-repeat="participant in getCourseParticipants(detail.id).participants" style="margin-bottom: 2px;">
+                                {{participant.emp_name}}
+                            </div>
+                        </div>
+                        <div ng-if="!getCourseParticipants(detail.id) || getCourseParticipants(detail.id).participants.length === 0" style="color: #999; font-style: italic;">
+                            
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- Signature Section - UPDATED: October 27, 2025 - Centered signatories -->
+    <div style="margin-top: 50px; page-break-inside: avoid;">
+        <table style="width: 70%; margin: 0 auto; border-collapse: collapse; font-family: Calibri, sans-serif; font-size: 10pt;">
+            <tr>
+                <!-- Left Side: Division Head (submitted_by) -->
+                <td style="width: 50%; vertical-align: bottom; padding: 10px; text-align: center;">
+                    <div style="border-bottom: 1px solid #000; width: 250px; margin: 0 auto 5px auto;"></div>
+                    <div><strong>{{currentPlan.submitted_by_name || '___________________________'}}</strong></div>
+                    <div style="font-size: 8pt; font-style: italic;">{{currentPlan.submitted_at ? (currentPlan.submitted_at | date:'dd MMM yyyy') : '_______________'}}</div>
+                    <div style="font-size: 9pt; margin-top: 5px;">Division Head</div>
+                </td>
+                <!-- Right Side: Department Head (dept_approver) -->
+                <td style="width: 50%; vertical-align: bottom; padding: 10px; text-align: center;">
+                    <div style="border-bottom: 1px solid #000; width: 250px; margin: 0 auto 5px auto;"></div>
+                    <div><strong>{{currentPlan.dept_approver_name || '___________________________'}}</strong></div>
+                    <div style="font-size: 8pt; font-style: italic;">{{currentPlan.dept_approved_date ? (currentPlan.dept_approved_date | date:'dd MMM yyyy') : '_______________'}}</div>
+                    <div style="font-size: 9pt; margin-top: 5px;">Department Head</div>
+                </td>
+            </tr>
+        </table>
+    </div>
+    
+    <!-- Footer Notes Section - Added: October 27, 2025 -->
+    <div style="margin-top: 30px; font-family: Calibri, sans-serif; font-size: 9pt; padding: 0 20px;">
+        <div style="margin-bottom: 8px;">
+            <input type="checkbox" style="margin-right: 5px;"> 
+            <strong>Basic Courses</strong> are required courses necessary for the employee to upgrade their skills necessary for their job.
+        </div>
+        <div style="margin-bottom: 8px;">
+            <input type="checkbox" style="margin-right: 5px;"> 
+            <strong>Advantage Courses</strong> are given to the coordinators and up levels.
+        </div>
+        <div style="margin-bottom: 8px;">
+            <input type="checkbox" style="margin-right: 5px;"> 
+            <strong>Premium Courses</strong> are courses to help the employee develop effectiveness and efficiency to excel in his or her given position.
+        </div>
+        <div style="margin-bottom: 8px;">
+            <input type="checkbox" style="margin-right: 5px;"> 
+            Training materials, cost of the training venue and effectiveness are covered in the training.
+        </div>
+    </div>
+</div>
+
+<!-- DETAILED PRINT LAYOUT (Hidden on screen, visible when printing with Ctrl+P) -->
 <div class="print-layout">
     <div class="print-header">
         <img src="contents/images/aspac-logo.png" style="height: 40px;" onerror="this.style.display='none'">
@@ -361,7 +447,7 @@
                                             <div>
                                                 <!-- Show participants if any -->
                                                 <div ng-if="getCourseParticipants(detail.id) && getCourseParticipants(detail.id).participants.length > 0" style="margin-bottom: 8px;">
-                                                    <div ng-repeat="participant in getCourseParticipants(detail.id).participants" style="padding: 4px 8px; background-color: #f5f5f5; margin-bottom: 3px; border-radius: 3px; display: flex; justify-content: space-between; align-items: center;">
+                                                    <div ng-repeat="participant in getCourseParticipants(detail.id).participants" style="padding: 4px 8px; background-color: #e8f4f8; margin-bottom: 3px; border-radius: 3px; display: flex; justify-content: space-between; align-items: center; border-left: 3px solid #5bc0de;">
                                                         <span style="font-size: 11px;">
                                                             <strong>{{participant.emp_code}}</strong> - {{participant.emp_name}}
                                                         </span>
@@ -420,6 +506,15 @@
                         <span ng-if="isCreateMode">Draft will save without submitting. Submit will save and send for approval.</span>
                         <span ng-if="!isCreateMode">Update Draft will save your changes. Submit will send for approval.</span>
                     </p>
+                </div>
+            </div>
+            
+            <!-- ADDED: October 27, 2025 - Print button in VIEW mode only (after submission) -->
+            <div class="row" style="margin-top: 30px;" ng-if="isViewMode">
+                <div class="col-md-12 text-center">
+                    <button class="btn btn-info btn-lg" onclick="window.print();">
+                        <i class="fa fa-print"></i> Print Training Plan
+                    </button>
                 </div>
             </div>
 
@@ -591,7 +686,10 @@
     
     /* Print Styles */
     @media print {
-        .btn, .page-header, .no-print {
+        /* Hide all non-print elements */
+        .btn, .page-header, .no-print, .modal, .modal-backdrop, 
+        #addParticipantsModal, #employeeTrainingHistoryModal,
+        .screen-layout, .col-lg-12 > div {
             display: none !important;
         }
         .navbar, nav {
@@ -600,13 +698,12 @@
         
         body {
             margin: 0;
-            padding: 
-10px;
+            padding: 10px;
             font-family: Calibri, sans-serif;
         }
         
-        /* Show print layout and override screen hiding */
-        .print-layout {
+        /* Show SIMPLE print layout by default */
+        .print-layout-simple {
             display: block !important;
             visibility: visible !important;
             position: static !important;
@@ -622,10 +719,33 @@
             font-family: Calibri, sans-serif;
         }
         
-        .screen-layout, .col-lg-12 > div {
+        /* Hide detailed print layout by default */
+        .print-layout {
             display: none !important;
         }
         
+        /* Simple print table styles */
+        .print-table-simple {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: Calibri, sans-serif;
+        }
+        
+        .print-table-simple th,
+        .print-table-simple td {
+            border: 1px solid #000;
+            padding: 6px;
+            vertical-align: top;
+            font-family: Calibri, sans-serif;
+        }
+        
+        .print-header-simple {
+            text-align: center;
+            margin-bottom: 20px;
+            font-family: Calibri, sans-serif;
+        }
+        
+        /* Detailed print layout styles (if needed in future) */
         .print-table {
             width: 100%;
             border-collapse: collapse;
@@ -688,16 +808,41 @@
         }
         
         @page {
-            size: landscape;
+            size: portrait;
             margin: 0.5cm;
+        }
+        
+        /* Hide everything after the print layout */
+        .print-layout-simple ~ * {
+            display: none !important;
+        }
+        
+        /* Ensure modals are hidden */
+        div[id$="Modal"] {
+            display: none !important;
         }
     }
     
     /* Ensure navbar doesn't overlap bootbox dialogs */
     /* Removed navbar z-index override to allow bootbox dialogs to appear on top */
     
-    /* Hide print layout on screen - completely remove from document flow */
+    /* Hide print layouts on screen - completely remove from document flow */
     @media screen {
+        .print-layout-simple {
+            display: none !important;
+            visibility: hidden !important;
+            position: absolute !important;
+            top: -99999px !important;
+            left: -99999px !important;
+            width: 1px !important;
+            height: 1px !important;
+            overflow: hidden !important;
+            pointer-events: none !important;
+            z-index: -99999 !important;
+            opacity: 0 !important;
+            clip: rect(0, 0, 0, 0) !important;
+        }
+        
         .print-layout {
             display: none !important;
             visibility: hidden !important;

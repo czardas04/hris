@@ -121,7 +121,7 @@
 							<li ng-if="authentication.isAuth && (authentication.isHr || authentication.isAdmin)" class="dropdown">
 								<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-expanded="false" aria-haspopup="true">Training <span class="caret"></span></a>
 								<ul class="dropdown-menu" role="menu">
-									<li><a ui-sref="master-training-plan">Master Training Plan</a></li>
+									<li ng-if="authentication.isHr || authentication.isAdmin"><a ui-sref="master-training-plan">Master Training Plan</a></li>
 									<li><a ui-sref="training-plan-list">Training Plan</a></li>
 									<li><a ui-sref="trainings">Training Enrollment</a></li>
 								</ul>

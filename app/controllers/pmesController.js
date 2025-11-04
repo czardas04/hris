@@ -372,8 +372,9 @@ app.controller('pmesController', function($window, $scope, $http, adminFactory, 
 					$scope.positionList = filteredPositions;
 
 					if (filteredPositions.length > 0) {
-						$scope.profile[0].dept_id = $scope.departmentList[0].id;
-						$scope.profile[0].dept_name = $scope.departmentList[0].dept_name;
+						$scope.currentPosition = "0";
+						$scope.profile[0].dept_id = $scope.departmentList[index].id;
+						$scope.profile[0].dept_name = $scope.departmentList[index].dept_name;
 						$scope.profile[0].div_id = $scope.divisionList[0].id;
 						$scope.profile[0].div_name = $scope.divisionList[0].div_name;
 						$scope.profile[0].pos_id = filteredPositions[0].id;
@@ -388,8 +389,8 @@ app.controller('pmesController', function($window, $scope, $http, adminFactory, 
 							$scope.positionList = result3.data;
 							$scope.currentPosition = "0";
 
-							$scope.profile[0].dept_id = $scope.departmentList[0].id;
-							$scope.profile[0].dept_name = $scope.departmentList[0].dept_name;
+							$scope.profile[0].dept_id = $scope.departmentList[index].id;
+							$scope.profile[0].dept_name = $scope.departmentList[index].dept_name;
 							$scope.profile[0].div_id = $scope.divisionList[0].id;
 							$scope.profile[0].div_name = $scope.divisionList[0].div_name;
 							$scope.profile[0].pos_id = $scope.positionList[0].id;
@@ -402,10 +403,12 @@ app.controller('pmesController', function($window, $scope, $http, adminFactory, 
 			)
 	}
 
-	$scope.selectedDivision = function(divId) {
+	$scope.selectedDivision = function(divIndex) {
+		divId = $scope.divisionList[divIndex].id;
+		deptId = $scope.departmentList[$scope.currentDepartment].id;
 		if($stateParams.cloneLevel ){
-			adminFactory.getPositionList2(id,divId, 0).then(function(result3) {
-						id,divId, 0
+			adminFactory.getPositionList2(deptId,divId, 0).then(function(result3) {
+						
 			// Filter positions by cloneLevel
 			const filteredPositions = result3.data.filter(function(pos) {
 				return parseInt(pos.level) === $cloneLevel;
@@ -415,10 +418,11 @@ app.controller('pmesController', function($window, $scope, $http, adminFactory, 
 			$scope.positionList = filteredPositions;
 
 			if (filteredPositions.length > 0) {
-				$scope.profile[0].dept_id = $scope.departmentList[0].id;
-				$scope.profile[0].dept_name = $scope.departmentList[0].dept_name;
-				$scope.profile[0].div_id = $scope.divisionList[0].id;
-				$scope.profile[0].div_name = $scope.divisionList[0].div_name;
+				$scope.currentPosition = "0";
+				$scope.profile[0].dept_id = $scope.departmentList[$scope.currentDepartment].id;
+				$scope.profile[0].dept_name = $scope.departmentList[$scope.currentDepartment].dept_name;
+				$scope.profile[0].div_id = $scope.divisionList[divIndex].id;
+				$scope.profile[0].div_name = $scope.divisionList[divIndex].div_name;
 				$scope.profile[0].pos_id = filteredPositions[0].id;
 				$scope.profile[0].pos_title = filteredPositions[0].pos_title;
 				$scope.profile[0].level = filteredPositions[0].level;
@@ -427,14 +431,14 @@ app.controller('pmesController', function($window, $scope, $http, adminFactory, 
 			}
 			});
 			}else{
-				adminFactory.getPositionList2(id,divId, 0).then(function(result3) {
+				adminFactory.getPositionList2(deptId,divId, 0).then(function(result3) {
 					$scope.positionList = result3.data;
 					$scope.currentPosition = "0";
 
-					$scope.profile[0].dept_id = $scope.departmentList[0].id;
-					$scope.profile[0].dept_name = $scope.departmentList[0].dept_name;
-					$scope.profile[0].div_id = $scope.divisionList[0].id;
-					$scope.profile[0].div_name = $scope.divisionList[0].div_name;
+					$scope.profile[0].dept_id = $scope.departmentList[$scope.currentDepartment].id;
+					$scope.profile[0].dept_name = $scope.departmentList[$scope.currentDepartment].dept_name;
+					$scope.profile[0].div_id = $scope.divisionList[divIndex].id;
+					$scope.profile[0].div_name = $scope.divisionList[divIndex].div_name;
 					$scope.profile[0].pos_id = $scope.positionList[0].id;
 					$scope.profile[0].pos_title = $scope.positionList[0].pos_title;
 					$scope.profile[0].level = $scope.positionList[0].level;

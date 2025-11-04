@@ -3610,7 +3610,14 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
         });
     }
     
-    adminFactory.getEmpDetailsFromPayroll = function(emp_code, database) {
+    adminFactory.getEmpDetailsFromPayroll = function(emp_code, database,pma) {
+
+        if(pma){
+           pmaData = 1;
+        }else{
+           pmaData = 0;
+        }
+
         return $http({
             withCredentials: false,
             method: 'post',
@@ -3620,7 +3627,8 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
             },
             data: {
                 "emp_code": emp_code,
-                "database": database
+                "database": database,
+                "pmaData": pmaData
             }
         });
     }

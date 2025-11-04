@@ -7,6 +7,7 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
     $scope.employees = [];
     $scope.currentPlan = {};
     $scope.planDetails = [];
+    $scope.groupedPlanDetails = []; // Trainings grouped by classification
     $scope.selectedYear = new Date().getFullYear();
     $scope.availableYears = [];
     $scope.isEditMode = false;
@@ -16,10 +17,15 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
     init();
 
     function init() {
-        // Generate available years (current year + 2 years)
+        // Generate available years (current year + next 3 years, no previous years)
         var currentYear = new Date().getFullYear();
-        for (var i = -1; i <= 2; i++) {
+        for (var i = 0; i <= 3; i++) {
             $scope.availableYears.push(currentYear + i);
+        }
+        
+        // ALWAYS set default year to next year (2026) for new plans
+        if (!$scope.isEditMode) {
+            $scope.currentPlan.tp_year = String(currentYear + 1); // Convert to string for consistency
         }
 
         // Check which view we're on
@@ -46,13 +52,15 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
 
     // Initialize new plan
     function initializeNewPlan() {
+        var nextYear = new Date().getFullYear() + 1; // NEXT YEAR, not current
         $scope.currentPlan = {
-            tp_year: new Date().getFullYear(),
+            tp_year: String(nextYear), // Convert to string and use NEXT year
             status: 'Draft',
             prepared_by: authService.authentication.userAccount
         };
         $scope.planDetails = [];
-        console.log('New plan initialized:', $scope.currentPlan);
+        console.log('New plan initialized with NEXT YEAR:', $scope.currentPlan);
+        console.log('Year set to:', $scope.currentPlan.tp_year);
         console.log('Status set to:', $scope.currentPlan.status);
         console.log('Prepared by:', $scope.currentPlan.prepared_by);
     }
@@ -158,6 +166,93 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
         return parts.join(' & ');
     }
 
+    // Format dates for individual schedule display
+    $scope.formatScheduleDates = function(dateString) {
+        if (!dateString) {
+            return 'No dates';
+        }
+        
+        var monthNames = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE',
+                          'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
+        
+        var dates = dateString.split(',').map(function(d) {
+            return d.trim();
+        }).filter(function(d) {
+            return d.length > 0;
+        });
+        
+        if (dates.length === 0) {
+            return 'No dates';
+        }
+        
+        // Group dates by month
+        var monthMap = {};
+        dates.forEach(function(dateStr) {
+            var dateObj = new Date(dateStr);
+            if (isNaN(dateObj.getTime())) return;
+            var m = dateObj.getMonth();
+            var day = dateObj.getDate();
+            monthMap[m] = monthMap[m] || [];
+            if (monthMap[m].indexOf(day) === -1) {
+                monthMap[m].push(day);
+            }
+        });
+        
+        var months = Object.keys(monthMap).map(function(k) { return parseInt(k, 10); });
+        if (months.length === 0) return 'No dates';
+        
+        months.sort(function(a, b) { return a - b; });
+        
+        var parts = months.map(function(m) {
+            var days = monthMap[m];
+            days.sort(function(a, b) { return a - b; });
+            return monthNames[m] + ' ' + days.join(',');
+        });
+        
+        return parts.join(' & ');
+    };
+
+    // View schedule details modal
+    $scope.viewScheduleDetails = function(detail, scheduleIndex) {
+        var schedule = detail.schedules[scheduleIndex];
+        
+        // Format dates using the same function as the table display
+        var formattedPlanDates = schedule.plan_dates ? $scope.formatScheduleDates(schedule.plan_dates) : '-';
+        var formattedActualDates = schedule.actual_dates ? $scope.formatScheduleDates(schedule.actual_dates) : '-';
+        
+        var modalContent = '<div style="padding: 15px;">';
+        modalContent += '<h4 style="margin-top: 0; color: #337ab7;"><i class="fa fa-calendar"></i> Schedule Details</h4>';
+        modalContent += '<hr>';
+        
+        // Training Info
+        modalContent += '<div style="margin-bottom: 20px;">';
+        modalContent += '<p><strong>Training Course:</strong> ' + detail.course_title + '</p>';
+        modalContent += '</div>';
+        
+        // Schedule Information
+        modalContent += '<table class="table table-bordered" style="margin-bottom: 0;">';
+        modalContent += '<tr><td style="width: 40%; background-color: #f5f5f5;"><strong>Plan Dates</strong></td><td><span style="color: #337ab7; font-weight: 500;">' + formattedPlanDates + '</span></td></tr>';
+        modalContent += '<tr><td style="background-color: #f5f5f5;"><strong>Actual Dates</strong></td><td><span style="color: #f0ad4e; font-weight: 500;">' + formattedActualDates + '</span></td></tr>';
+        modalContent += '<tr><td style="background-color: #f5f5f5;"><strong>Time From</strong></td><td>' + (schedule.class_time_from || '-') + '</td></tr>';
+        modalContent += '<tr><td style="background-color: #f5f5f5;"><strong>Time To</strong></td><td>' + (schedule.class_time_to || '-') + '</td></tr>';
+        modalContent += '<tr><td style="background-color: #f5f5f5;"><strong>Number of Participants</strong></td><td>' + (schedule.participants || '0') + '</td></tr>';
+        modalContent += '<tr><td style="background-color: #f5f5f5;"><strong>Enrolled Count</strong></td><td>' + (schedule.enrolled_count || '0') + '</td></tr>';
+        modalContent += '</table>';
+        modalContent += '</div>';
+        
+        bootbox.dialog({
+            title: '<i class="fa fa-info-circle"></i> Schedule Information',
+            message: modalContent,
+            size: 'large',
+            buttons: {
+                ok: {
+                    label: '<i class="fa fa-times"></i> Close',
+                    className: 'btn-primary'
+                }
+            }
+        });
+    };
+
     // Load plan for editing
     function loadPlanForEdit(planId) {
         adminFactory.getTrainingPlanById(planId).then(function(result) {
@@ -170,6 +265,22 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                 }
                 
                 $scope.planDetails = result.data.details;
+                
+                console.log('===== LOADING PLAN FOR EDIT =====');
+                console.log('Full API response:', result.data);
+                console.log('Plan details count:', $scope.planDetails.length);
+                
+                // Log each detail's schedules
+                $scope.planDetails.forEach(function(detail, index) {
+                    console.log('Detail ' + index + ' (ID: ' + detail.id + '):');
+                    console.log('  - Course:', detail.course_title);
+                    console.log('  - Schedules type:', typeof detail.schedules);
+                    console.log('  - Schedules value:', detail.schedules);
+                    console.log('  - Is array?', Array.isArray(detail.schedules));
+                    if (Array.isArray(detail.schedules)) {
+                        console.log('  - Schedules count:', detail.schedules.length);
+                    }
+                });
                 
                 console.log('Raw planDetails from API:', $scope.planDetails.map(function(d) {
                     return { id: d.id, title: d.course_title };
@@ -223,15 +334,15 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                         detail.participants = detail.participants;
                     }
                     
-                    // Ensure class_time_from and class_time_to are set
+                    // Keep class_time_from and class_time_to as strings (HH:MM format for HTML5 time input)
+                    // HTML5 time inputs expect "HH:MM" format, not Date objects
                     if (detail.class_time_from) {
-                        // Convert SQL time to datetime for HTML5 time input
-                        var today = new Date().toISOString().split('T')[0];
-                        detail.class_time_from = new Date(today + 'T' + detail.class_time_from);
+                        // Ensure it's in HH:MM format (remove seconds if present)
+                        detail.class_time_from = detail.class_time_from.substring(0, 5);
                     }
                     if (detail.class_time_to) {
-                        var today = new Date().toISOString().split('T')[0];
-                        detail.class_time_to = new Date(today + 'T' + detail.class_time_to);
+                        // Ensure it's in HH:MM format (remove seconds if present)
+                        detail.class_time_to = detail.class_time_to.substring(0, 5);
                     }
                     
                     // Convert training_course_id to string for dropdown binding
@@ -246,9 +357,63 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                         detail.classification_id = String(detail.classification_id);
                     }
                     
-                    // Initialize calendars for editing
-                    $scope.initializePlanCalendar(detail);
-                    $scope.initializeActualCalendar(detail);
+                    // Initialize schedules array if not present
+                    if (!detail.schedules) {
+                        detail.schedules = [];
+                    } else if (typeof detail.schedules === 'string') {
+                        // Parse JSON string with automatic cleaning of NULL bytes and control characters
+                        try {
+                            // Optimized: Single regex pass to remove all problematic characters
+                            // Removes: NULL bytes, control chars (0x00-0x08, 0x0B-0x0C, 0x0E-0x1F, 0x7F)
+                            // Preserves: tab(0x09), newline(0x0A), carriage return(0x0D) for valid JSON
+                            var cleanedJSON = detail.schedules.replace(/[\x00-\x08\x0B-\x0C\x0E-\x1F\x7F]/g, '');
+                            detail.schedules = JSON.parse(cleanedJSON);
+                        } catch(e) {
+                            console.error('Detail ' + detail.id + ' - JSON parse error:', e.message);
+                            detail.schedules = [];
+                        }
+                    }
+                    
+                    // Ensure it's an array and process schedule times/dates
+                    if (!Array.isArray(detail.schedules)) {
+                        detail.schedules = [];
+                    } else if (detail.schedules.length > 0) {
+                        // Clean up schedule times and dates
+                        detail.schedules.forEach(function(schedule) {
+                            // Convert datetime strings to HH:MM format
+                            if (schedule.class_time_from) {
+                                schedule.class_time_from = extractTimeFromDateTime(schedule.class_time_from);
+                            }
+                            if (schedule.class_time_to) {
+                                schedule.class_time_to = extractTimeFromDateTime(schedule.class_time_to);
+                            }
+                            
+                            // Sort dates within each schedule (earliest to latest)
+                            if (schedule.plan_dates) {
+                                schedule.plan_dates = sortDatesInSchedule(schedule.plan_dates);
+                            }
+                            if (schedule.actual_dates) {
+                                schedule.actual_dates = sortDatesInSchedule(schedule.actual_dates);
+                            }
+                            
+                            // Convert date arrays to comma-separated strings
+                            if (Array.isArray(schedule.plan_dates)) {
+                                schedule.plan_dates = schedule.plan_dates.join(',');
+                            }
+                            if (Array.isArray(schedule.actual_dates)) {
+                                schedule.actual_dates = schedule.actual_dates.join(',');
+                            }
+                        });
+                        
+                        // Sort all schedules by earliest date (chronological order)
+                        detail.schedules = sortSchedulesByDate(detail.schedules);
+                    }
+                    
+                    // Initialize schedule form state for inline calendars
+                    detail.showScheduleForm = false;
+                    detail.planDates = [];
+                    detail.actualDates = [];
+                    detail.collapsed = true;
                 });
                 
                 console.log('Plan loaded for editing:', $scope.currentPlan);
@@ -279,32 +444,67 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                     return (parseInt(a.id) || 0) - (parseInt(b.id) || 0);
                 });
                 
-                // Parse JSON fields in details
+                // Parse schedules and aggregate dates for view
                 $scope.planDetails.forEach(function(detail) {
-                    if (detail.plan_dates && typeof detail.plan_dates === 'string') {
+                    // Parse schedules JSON
+                    if (detail.schedules && typeof detail.schedules === 'string') {
                         try {
-                            detail.plan_dates = JSON.parse(detail.plan_dates);
+                            var cleanedJSON = detail.schedules.replace(/[\x00-\x08\x0B-\x0C\x0E-\x1F\x7F]/g, '');
+                            detail.schedules = JSON.parse(cleanedJSON);
                         } catch(e) {
-                            detail.plan_dates = detail.plan_dates.split(',').filter(function(d) { return d.trim() !== ''; });
+                            console.error('Error parsing schedules for detail', detail.id, ':', e);
+                            detail.schedules = [];
                         }
                     }
-                    if (!detail.plan_dates) {
-                        detail.plan_dates = [];
+                    
+                    if (!Array.isArray(detail.schedules)) {
+                        detail.schedules = [];
                     }
                     
-                    if (detail.actual_plan_dates && typeof detail.actual_plan_dates === 'string') {
-                        try {
-                            detail.actual_plan_dates = JSON.parse(detail.actual_plan_dates);
-                        } catch(e) {
-                            detail.actual_plan_dates = detail.actual_plan_dates.split(',').filter(function(d) { return d.trim() !== ''; });
+                    // Aggregate all plan_dates and actual_dates from schedules
+                    var allPlanDates = [];
+                    var allActualDates = [];
+                    
+                    detail.schedules.forEach(function(schedule) {
+                        // Collect plan dates
+                        if (schedule.plan_dates) {
+                            var planDates = schedule.plan_dates.split(',').map(function(d) {
+                                return d.trim();
+                            }).filter(function(d) {
+                                return d.length > 0;
+                            });
+                            allPlanDates = allPlanDates.concat(planDates);
                         }
-                    }
-                    if (!detail.actual_plan_dates) {
-                        detail.actual_plan_dates = [];
-                    }
+                        
+                        // Collect actual dates
+                        if (schedule.actual_dates) {
+                            var actualDates = schedule.actual_dates.split(',').map(function(d) {
+                                return d.trim();
+                            }).filter(function(d) {
+                                return d.length > 0;
+                            });
+                            allActualDates = allActualDates.concat(actualDates);
+                        }
+                    });
                     
+                    // Remove duplicates and sort
+                    allPlanDates = allPlanDates.filter(function(date, index, self) {
+                        return self.indexOf(date) === index;
+                    }).sort();
+                    
+                    allActualDates = allActualDates.filter(function(date, index, self) {
+                        return self.indexOf(date) === index;
+                    }).sort();
+                    
+                    // Set aggregated dates for view display
+                    detail.plan_dates = allPlanDates;
+                    detail.actual_plan_dates = allActualDates;
+                    
+                    // Parse participants list
                     if (detail.participants && typeof detail.participants === 'string') {
-                        detail.participantsList = detail.participants.split(',');
+                        detail.participantsList = detail.participants.split(',').map(function(p) {
+                            return p.trim();
+                        });
                     }
                     
                     // Format dates for display (group same-months with &)
@@ -312,7 +512,10 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                     detail.actualDatesFormatted = formatDatesWithAmpersand(detail.actual_plan_dates);
 
                     // Dev helper: log formatted dates for quick verification
-                    console.log('Formatted PlanDates:', detail.planDatesFormatted, 'ActualDates:', detail.actualDatesFormatted);
+                    console.log('Detail', detail.id, '- Schedules count:', detail.schedules.length);
+                    console.log('Detail', detail.id, '- Plan dates:', allPlanDates.length, 'Actual dates:', allActualDates.length);
+                    console.log('Detail', detail.id, '- Formatted PlanDates:', detail.planDatesFormatted);
+                    console.log('Detail', detail.id, '- Formatted ActualDates:', detail.actualDatesFormatted);
                 });
                 
                 // Update grouped details for print layout
@@ -372,6 +575,1086 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
             }
         });
     };
+
+    // ADDED: October 24, 2025 - Open course selection modal
+    // Group courses for Angular-based selection
+    function groupCoursesForSelection() {
+        var groupedCourses = {};
+        var classifications = [];
+        
+        $scope.trainingCourses.forEach(function(course) {
+            var classId = course.classification_id || 'Other';
+            var className = course.classification || 'Other';
+            
+            if (!groupedCourses[classId]) {
+                groupedCourses[classId] = {
+                    id: classId,
+                    name: className,
+                    courses: [],
+                    allSelected: false,
+                    expanded: false
+                };
+                classifications.push(groupedCourses[classId]);
+            }
+            
+            // Reset selection state
+            course.isSelected = false;
+            groupedCourses[classId].courses.push(course);
+        });
+        
+        // Sort by classification ID
+        classifications.sort(function(a, b) {
+            var aId = parseInt(a.id) || 999999;
+            var bId = parseInt(b.id) || 999999;
+            return aId - bId;
+        });
+        
+        return classifications;
+    }
+    
+    // Watch for training courses changes and update grouped courses
+    $scope.$watch('trainingCourses', function(newVal) {
+        if (newVal && newVal.length > 0) {
+            $scope.groupedCourses = groupCoursesForSelection();
+            // Expand first classification by default
+            if ($scope.groupedCourses.length > 0) {
+                $scope.groupedCourses[0].expanded = true;
+            }
+        }
+    });
+    
+    // Toggle all courses in a classification (Select All button)
+    $scope.toggleAllCoursesInClassification = function(classification) {
+        console.log('Select All clicked for:', classification.name);
+        console.log('Number of courses:', classification.courses.length);
+        
+        // Set all to true (Select All)
+        classification.allSelected = true;
+        
+        // Use $timeout to ensure Angular digest cycle processes this
+        $timeout(function() {
+            classification.courses.forEach(function(course) {
+                course.isSelected = true;
+            });
+            console.log('All courses selected:', classification.courses.filter(function(c) { return c.isSelected; }).length);
+        }, 0);
+    };
+    
+    // Update classification "Select All" checkbox based on individual course selections
+    $scope.updateClassificationSelectAll = function(classification) {
+        var allSelected = classification.courses.every(function(course) {
+            return course.isSelected;
+        });
+        classification.allSelected = allSelected;
+    };
+    
+    // Uncheck all courses in a classification
+    $scope.uncheckAllInClassification = function(classification) {
+        console.log('Uncheck All clicked for:', classification.name);
+        
+        classification.allSelected = false;
+        
+        // Use $timeout to ensure Angular digest cycle processes this
+        $timeout(function() {
+            classification.courses.forEach(function(course) {
+                course.isSelected = false;
+            });
+            console.log('All courses unchecked');
+        }, 0);
+    };
+    
+    // Cancel course selection and reset
+    $scope.cancelCourseSelection = function() {
+        // Reset all selections
+        $scope.groupedCourses.forEach(function(classification) {
+            classification.allSelected = false;
+            classification.courses.forEach(function(course) {
+                course.isSelected = false;
+            });
+        });
+        $scope.showCourseSelection = false;
+    };
+    
+    // Add selected courses to plan
+    $scope.addSelectedCourses = function() {
+        var selectedCourses = [];
+        
+        $scope.groupedCourses.forEach(function(classification) {
+            classification.courses.forEach(function(course) {
+                if (course.isSelected) {
+                    selectedCourses.push(course);
+                }
+            });
+        });
+        
+        if (selectedCourses.length === 0) {
+            bootbox.alert('Please select at least one course.');
+            return;
+        }
+        
+        // Add courses to planDetails
+        selectedCourses.forEach(function(course) {
+            // Check if course already exists
+            var exists = $scope.planDetails.some(function(detail) {
+                return detail.training_course_id == course.id;
+            });
+            
+            if (!exists) {
+                var newDetail = {
+                    training_course_id: course.id,
+                    course_title: course.title,
+                    course_code: course.code,
+                    classification_id: course.classification_id,
+                    classification_name: course.classification,
+                    class_hours: course.class_hours || 0,
+                    project_classes_count: 1,
+                    signup_count: 0,
+                    participant_count: null,
+                    class_time_from: '',
+                    class_time_to: '',
+                    participants: '',
+                    plan_dates: [],
+                    actual_plan_dates: [],
+                    schedules: [],
+                    collapsed: true,
+                    // Initialize schedule form state
+                    showScheduleForm: false,
+                    planDates: [],
+                    actualDates: []
+                };
+                
+                $scope.planDetails.push(newDetail);
+            }
+        });
+        
+        // Reset selections and close panel
+        $scope.groupedCourses.forEach(function(classification) {
+            classification.allSelected = false;
+            classification.courses.forEach(function(course) {
+                course.isSelected = false;
+            });
+        });
+        
+        $scope.showCourseSelection = false;
+        
+        bootbox.alert({
+            message: selectedCourses.length + ' course(s) added to the training plan.',
+            size: 'small'
+        });
+    };
+    
+    // Open course selection (toggles Angular panel)
+    $scope.openCourseSelectionModal = function() {
+        // Reinitialize grouped courses to ensure clean state
+        $scope.groupedCourses = groupCoursesForSelection();
+        // Expand first classification by default
+        if ($scope.groupedCourses.length > 0) {
+            $scope.groupedCourses[0].expanded = true;
+        }
+        $scope.showCourseSelection = true;
+    };
+
+    // ADDED: October 24, 2025 - Group trainings by classification
+    function updateGroupedPlanDetails() {
+        if (!$scope.planDetails || $scope.planDetails.length === 0) {
+            $scope.groupedPlanDetails = [];
+            return;
+        }
+
+        var groupMap = {};
+        var displayIndex = 1;
+
+        $scope.planDetails.forEach(function(detail) {
+            var classId = detail.classification_id || 'other';
+            var className = detail.classification_name || 'Other';
+
+            if (!groupMap[classId]) {
+                groupMap[classId] = {
+                    classification_id: classId,
+                    classification_name: className,
+                    details: [],
+                    collapsed: true
+                };
+            }
+
+            detail.displayIndex = displayIndex++;
+            groupMap[classId].details.push(detail);
+        });
+
+        // Convert map to array and sort by classification ID
+        $scope.groupedPlanDetails = Object.values(groupMap).sort(function(a, b) {
+            var aId = parseInt(a.classification_id) || 999999;
+            var bId = parseInt(b.classification_id) || 999999;
+            return aId - bId;
+        });
+
+        console.log('Grouped plan details:', $scope.groupedPlanDetails);
+    }
+
+    // Helper function to sort schedules by earliest date (chronological order)
+    function sortSchedulesByDate(schedules) {
+        if (!schedules || !Array.isArray(schedules) || schedules.length === 0) {
+            return schedules;
+        }
+        
+        return schedules.sort(function(a, b) {
+            // Get the earliest date from plan_dates or actual_dates
+            var getEarliestDate = function(schedule) {
+                var dates = [];
+                
+                // Parse plan_dates
+                if (schedule.plan_dates) {
+                    var planDates = schedule.plan_dates.split(',').map(function(d) {
+                        return new Date(d.trim());
+                    }).filter(function(d) {
+                        return !isNaN(d.getTime());
+                    });
+                    dates = dates.concat(planDates);
+                }
+                
+                // Parse actual_dates
+                if (schedule.actual_dates) {
+                    var actualDates = schedule.actual_dates.split(',').map(function(d) {
+                        return new Date(d.trim());
+                    }).filter(function(d) {
+                        return !isNaN(d.getTime());
+                    });
+                    dates = dates.concat(actualDates);
+                }
+                
+                // Return earliest date or null
+                if (dates.length === 0) {
+                    return null;
+                }
+                
+                return new Date(Math.min.apply(null, dates));
+            };
+            
+            var dateA = getEarliestDate(a);
+            var dateB = getEarliestDate(b);
+            
+            // Handle null dates (schedules without dates go to the end)
+            if (!dateA && !dateB) return 0;
+            if (!dateA) return 1;
+            if (!dateB) return -1;
+            
+            // Sort by earliest date (ascending - earliest first)
+            return dateA - dateB;
+        });
+    }
+
+    // Helper function to sort dates within a schedule and return earliest to latest
+    function sortDatesInSchedule(dateString) {
+        if (!dateString) return dateString;
+        
+        var dates = dateString.split(',').map(function(d) {
+            return d.trim();
+        }).filter(function(d) {
+            return d.length > 0;
+        });
+        
+        // Sort dates chronologically
+        dates.sort(function(a, b) {
+            return new Date(a) - new Date(b);
+        });
+        
+        return dates.join(',');
+    }
+
+    // Watch planDetails and update grouped version
+    $scope.$watch('planDetails', function(newVal, oldVal) {
+        if (newVal !== oldVal) {
+            updateGroupedPlanDetails();
+        }
+    }, true);
+
+    // Remove training from grouped display
+    $scope.removeTrainingFromGroup = function(group, index) {
+        bootbox.confirm('Are you sure you want to remove this training?', function(result) {
+            if (result) {
+                $scope.$apply(function() {
+                    var detail = group.details[index];
+                    // Find in planDetails and remove
+                    var planIndex = $scope.planDetails.indexOf(detail);
+                    if (planIndex > -1) {
+                        $scope.planDetails.splice(planIndex, 1);
+                    }
+                });
+            }
+        });
+    };
+
+    // Initialize schedules array for each training detail
+    function ensureSchedulesArray(detail) {
+        if (!detail.schedules) {
+            detail.schedules = [];
+        }
+    }
+
+    // Add Schedule function
+    $scope.addSchedule = function(detail) {
+        ensureSchedulesArray(detail);
+        
+        // Create modal content with calendars
+        var modalContent = '<div class="container-fluid">';
+        
+        // Plan Dates Section
+        modalContent += '<div class="row"><div class="col-md-12">';
+        modalContent += '<h5>Plan Dates</h5>';
+        modalContent += '<div id="planDatesCalendar"></div>';
+        modalContent += '<div id="selectedPlanDates" style="margin-top: 10px;"></div>';
+        modalContent += '</div></div>';
+        
+        // Actual Dates Section
+        modalContent += '<div class="row" style="margin-top: 20px;"><div class="col-md-12">';
+        modalContent += '<h5>Actual Dates</h5>';
+        modalContent += '<div id="actualDatesCalendar"></div>';
+        modalContent += '<div id="selectedActualDates" style="margin-top: 10px;"></div>';
+        modalContent += '</div></div>';
+        
+        // Time Section
+        modalContent += '<div class="row" style="margin-top: 20px;">';
+        modalContent += '<div class="col-md-6">';
+        modalContent += '<label>Time From</label>';
+        modalContent += '<input type="time" id="timeFrom" class="form-control" value="08:00">';
+        modalContent += '</div>';
+        modalContent += '<div class="col-md-6">';
+        modalContent += '<label>Time To</label>';
+        modalContent += '<input type="time" id="timeTo" class="form-control" value="17:00">';
+        modalContent += '</div>';
+        modalContent += '</div>';
+        
+        modalContent += '</div>';
+        
+        var selectedPlanDates = [];
+        var selectedActualDates = [];
+        
+        var dialog = bootbox.dialog({
+            title: '<i class="fa fa-calendar-plus-o"></i> Add Schedule for ' + (detail.course_title || 'Training'),
+            message: modalContent,
+            size: 'large',
+            buttons: {
+                cancel: {
+                    label: '<i class="fa fa-times"></i> Cancel',
+                    className: 'btn-default'
+                },
+                ok: {
+                    label: '<i class="fa fa-save"></i> Save Schedule',
+                    className: 'btn-primary',
+                    callback: function() {
+                        var timeFrom = document.getElementById('timeFrom').value;
+                        var timeTo = document.getElementById('timeTo').value;
+                        
+                        // Create schedule object
+                        var newSchedule = {
+                            id: 'sched_' + new Date().getTime(),
+                            plan_dates: selectedPlanDates.map(function(d) { 
+                                return d.toISOString().split('T')[0]; 
+                            }).join(','),
+                            actual_dates: selectedActualDates.map(function(d) { 
+                                return d.toISOString().split('T')[0]; 
+                            }).join(','),
+                            class_time_from: timeFrom,
+                            class_time_to: timeTo,
+                            enrolled_participants: '',
+                            enrolled_count: 0
+                        };
+                        
+                        $scope.$apply(function() {
+                            // Sort dates within the schedule before adding
+                            newSchedule.plan_dates = sortDatesInSchedule(newSchedule.plan_dates);
+                            newSchedule.actual_dates = sortDatesInSchedule(newSchedule.actual_dates);
+                            
+                            detail.schedules.push(newSchedule);
+                            
+                            // Sort all schedules by earliest date
+                            detail.schedules = sortSchedulesByDate(detail.schedules);
+                            
+                            // Update project_classes_count
+                            detail.project_classes_count = detail.schedules.length;
+                        });
+                        
+                        return true;
+                    }
+                }
+            }
+        });
+        
+        // Initialize calendars after modal is shown
+        dialog.on('shown.bs.modal', function() {
+            createDatePicker('planDatesCalendar', 'selectedPlanDates', selectedPlanDates, 'Plan');
+            createDatePicker('actualDatesCalendar', 'selectedActualDates', selectedActualDates, 'Actual');
+        });
+    };
+
+    // Edit Schedule function
+    $scope.editSchedule = function(detail, index) {
+        ensureSchedulesArray(detail);
+        var schedule = detail.schedules[index];
+        
+        // Parse existing dates
+        var existingPlanDates = schedule.plan_dates ? schedule.plan_dates.split(',').map(function(d) {
+            return new Date(d.trim());
+        }) : [];
+        
+        var existingActualDates = schedule.actual_dates ? schedule.actual_dates.split(',').map(function(d) {
+            return new Date(d.trim());
+        }) : [];
+        
+        // Find the earliest date from both plan and actual dates to show in calendar
+        var earliestDate = null;
+        var allDates = existingPlanDates.concat(existingActualDates).filter(function(d) {
+            return d && !isNaN(d.getTime());
+        });
+        
+        if (allDates.length > 0) {
+            earliestDate = new Date(Math.min.apply(null, allDates));
+            console.log('Edit Schedule - All dates:', allDates);
+            console.log('Edit Schedule - Earliest date found:', earliestDate);
+            console.log('Edit Schedule - Earliest month:', earliestDate.getMonth(), 'year:', earliestDate.getFullYear());
+        } else {
+            console.log('Edit Schedule - No dates found, will use current month');
+        }
+        
+        // Create modal content
+        var modalContent = '<div class="container-fluid">';
+        
+        modalContent += '<div class="row"><div class="col-md-12">';
+        modalContent += '<h5>Plan Dates</h5>';
+        modalContent += '<div id="planDatesCalendar"></div>';
+        modalContent += '<div id="selectedPlanDates" style="margin-top: 10px;"></div>';
+        modalContent += '</div></div>';
+        
+        modalContent += '<div class="row" style="margin-top: 20px;"><div class="col-md-12">';
+        modalContent += '<h5>Actual Dates</h5>';
+        modalContent += '<div id="actualDatesCalendar"></div>';
+        modalContent += '<div id="selectedActualDates" style="margin-top: 10px;"></div>';
+        modalContent += '</div></div>';
+        
+        modalContent += '<div class="row" style="margin-top: 20px;">';
+        modalContent += '<div class="col-md-6">';
+        modalContent += '<label>Time From</label>';
+        modalContent += '<input type="time" id="timeFrom" class="form-control" value="' + (schedule.class_time_from || '08:00') + '">';
+        modalContent += '</div>';
+        modalContent += '<div class="col-md-6">';
+        modalContent += '<label>Time To</label>';
+        modalContent += '<input type="time" id="timeTo" class="form-control" value="' + (schedule.class_time_to || '17:00') + '">';
+        modalContent += '</div>';
+        modalContent += '</div>';
+        
+        modalContent += '</div>';
+        
+        var selectedPlanDates = existingPlanDates.slice();
+        var selectedActualDates = existingActualDates.slice();
+        
+        var dialog = bootbox.dialog({
+            title: '<i class="fa fa-edit"></i> Edit Schedule for ' + (detail.course_title || 'Training'),
+            message: modalContent,
+            size: 'large',
+            buttons: {
+                cancel: {
+                    label: '<i class="fa fa-times"></i> Cancel',
+                    className: 'btn-default'
+                },
+                ok: {
+                    label: '<i class="fa fa-save"></i> Save Changes',
+                    className: 'btn-primary',
+                    callback: function() {
+                        var timeFrom = document.getElementById('timeFrom').value;
+                        var timeTo = document.getElementById('timeTo').value;
+                        
+                        $scope.$apply(function() {
+                            // Convert dates to ISO format strings
+                            var planDatesStr = selectedPlanDates.map(function(d) { 
+                                return d.toISOString().split('T')[0]; 
+                            }).join(',');
+                            var actualDatesStr = selectedActualDates.map(function(d) { 
+                                return d.toISOString().split('T')[0]; 
+                            }).join(',');
+                            
+                            // Sort dates within the schedule (earliest to latest)
+                            schedule.plan_dates = sortDatesInSchedule(planDatesStr);
+                            schedule.actual_dates = sortDatesInSchedule(actualDatesStr);
+                            schedule.class_time_from = timeFrom;
+                            schedule.class_time_to = timeTo;
+                            
+                            // Sort all schedules by earliest date
+                            detail.schedules = sortSchedulesByDate(detail.schedules);
+                        });
+                        
+                        return true;
+                    }
+                }
+            }
+        });
+        
+        dialog.on('shown.bs.modal', function() {
+            // Show calendar at the month of the earliest selected date
+            createDatePicker('planDatesCalendar', 'selectedPlanDates', selectedPlanDates, 'Plan', earliestDate);
+            createDatePicker('actualDatesCalendar', 'selectedActualDates', selectedActualDates, 'Actual', earliestDate);
+        });
+    };
+
+    // Delete Schedule function
+    // Inline Calendar Functions
+    var monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
+                      'July', 'August', 'September', 'October', 'November', 'December'];
+    
+    // Helper function to convert time string to Date object for AngularJS time input
+    function timeStringToDate(timeStr) {
+        if (!timeStr) return null;
+        
+        // Extract HH:MM first
+        var cleanTime = extractTimeFromDateTime(timeStr);
+        if (!cleanTime || cleanTime.length < 5) return null;
+        
+        // Create a date object with today's date and the specified time
+        var today = new Date();
+        var parts = cleanTime.split(':');
+        var hours = parseInt(parts[0], 10);
+        var minutes = parseInt(parts[1], 10);
+        
+        var dateObj = new Date(today.getFullYear(), today.getMonth(), today.getDate(), hours, minutes, 0, 0);
+        return dateObj;
+    }
+    
+    // Helper function to extract HH:MM from datetime string or Date object
+    function extractTimeFromDateTime(timeValue) {
+        if (!timeValue) return '';
+        
+        // If it's already in HH:MM format (5 characters), return as-is
+        if (typeof timeValue === 'string' && timeValue.length === 5 && timeValue.includes(':')) {
+            return timeValue;
+        }
+        
+        // If it's a datetime string like "1970-01-01T08:00:00.000Z"
+        if (typeof timeValue === 'string' && timeValue.includes('T')) {
+            var timePart = timeValue.split('T')[1]; // Get "08:00:00.000Z"
+            return timePart.substring(0, 5); // Return "08:00"
+        }
+        
+        // If it's a Date object
+        if (timeValue instanceof Date) {
+            var hours = String(timeValue.getHours()).padStart(2, '0');
+            var minutes = String(timeValue.getMinutes()).padStart(2, '0');
+            return hours + ':' + minutes;
+        }
+        
+        // If it's a time string with seconds like "08:00:00"
+        if (typeof timeValue === 'string' && timeValue.length >= 5) {
+            return timeValue.substring(0, 5);
+        }
+        
+        return timeValue;
+    }
+    
+    // Expose formatTime for use in templates
+    $scope.formatTime = function(timeValue) {
+        var formatted = extractTimeFromDateTime(timeValue);
+        return formatted || '-';
+    };
+    
+    // Show schedule form for add/edit
+    $scope.showScheduleForm = function(detail) {
+        console.log('=== showScheduleForm called ===');
+        console.log('Detail:', detail.course_title);
+        console.log('$scope.currentPlan:', $scope.currentPlan);
+        console.log('$scope.currentPlan.tp_year:', $scope.currentPlan.tp_year);
+        console.log('Type of tp_year:', typeof $scope.currentPlan.tp_year);
+        
+        detail.showScheduleForm = true;
+        detail.editingScheduleIndex = null;
+        detail.scheduleTimeFrom = '';
+        detail.scheduleTimeTo = '';
+        detail.scheduleParticipants = '';
+        
+        // IMPORTANT: Initialize as arrays
+        detail.planDates = [];
+        detail.actualDates = [];
+        
+        // Initialize calendars to current month BUT use the FORM'S YEAR
+        var today = new Date();
+        var formYear = parseInt($scope.currentPlan.tp_year);
+        
+        console.log('Parsed form year:', formYear);
+        console.log('Is formYear valid?', !isNaN(formYear));
+        
+        // Fallback to next year if parsing fails
+        if (isNaN(formYear) || !formYear) {
+            formYear = today.getFullYear() + 1;
+            console.warn('Form year was invalid, using next year:', formYear);
+        }
+        
+        detail.planCalendarMonth = monthNames[today.getMonth()];
+        detail.planCalendarYear = formYear; // Use form's year, not current year
+        detail.actualCalendarMonth = monthNames[today.getMonth()];
+        detail.actualCalendarYear = formYear; // Use form's year, not current year
+        
+        console.log('SET detail.planCalendarYear to:', detail.planCalendarYear);
+        console.log('SET detail.actualCalendarYear to:', detail.actualCalendarYear);
+        
+        // Render both calendars after a brief delay to ensure DOM is ready
+        $timeout(function() {
+            console.log('=== Rendering calendars ===');
+            console.log('About to render with year:', detail.planCalendarYear);
+            renderPlanCalendar(detail);
+            renderActualCalendar(detail);
+            console.log('Finished rendering calendars');
+        }, 100);
+    };
+    
+    // Edit existing schedule
+    $scope.editSchedule = function(detail, index) {
+        var schedule = detail.schedules[index];
+        console.log('=== Edit Schedule ===');
+        console.log('Raw schedule data:', schedule);
+        console.log('Raw class_time_from:', schedule.class_time_from);
+        console.log('Raw class_time_to:', schedule.class_time_to);
+        
+        detail.showScheduleForm = true;
+        detail.editingScheduleIndex = index;
+        
+        // Convert times to Date objects for AngularJS time input binding
+        detail.scheduleTimeFrom = timeStringToDate(schedule.class_time_from);
+        detail.scheduleTimeTo = timeStringToDate(schedule.class_time_to);
+        detail.scheduleParticipants = schedule.participants || '';
+        
+        console.log('Converted scheduleTimeFrom to Date:', detail.scheduleTimeFrom);
+        console.log('Converted scheduleTimeTo to Date:', detail.scheduleTimeTo);
+        
+        // Parse existing dates
+        detail.planDates = schedule.plan_dates ? schedule.plan_dates.split(',').map(function(d) { return d.trim(); }) : [];
+        detail.actualDates = schedule.actual_dates ? schedule.actual_dates.split(',').map(function(d) { return d.trim(); }) : [];
+        
+        // Initialize calendars to current month BUT use the FORM'S YEAR
+        var today = new Date();
+        var formYear = parseInt($scope.currentPlan.tp_year) || today.getFullYear();
+        
+        detail.planCalendarMonth = monthNames[today.getMonth()];
+        detail.planCalendarYear = formYear; // Use form's year, not current year
+        detail.actualCalendarMonth = monthNames[today.getMonth()];
+        detail.actualCalendarYear = formYear; // Use form's year, not current year
+        
+        // Render both calendars after a brief delay to ensure DOM is ready
+        $timeout(function() {
+            console.log('After timeout - detail.scheduleTimeFrom:', detail.scheduleTimeFrom);
+            console.log('After timeout - detail.scheduleTimeTo:', detail.scheduleTimeTo);
+            renderPlanCalendar(detail);
+            renderActualCalendar(detail);
+        }, 100);
+    };
+    
+    // Cancel schedule form
+    $scope.cancelScheduleForm = function(detail) {
+        detail.showScheduleForm = false;
+        detail.editingScheduleIndex = null;
+        detail.scheduleTimeFrom = '';
+        detail.scheduleTimeTo = '';
+        detail.scheduleParticipants = '';
+        detail.planDates = [];
+        detail.actualDates = [];
+    };
+    
+    // Save schedule
+    $scope.saveSchedule = function(detail) {
+        // NO VALIDATION - Allow saving with empty values
+        // Users can add schedules with partial information
+        
+        // Extract times - handle both Date objects (from input) and strings
+        var timeFrom = null;
+        var timeTo = null;
+        
+        if (detail.scheduleTimeFrom) {
+            if (detail.scheduleTimeFrom instanceof Date) {
+                var hours = String(detail.scheduleTimeFrom.getHours()).padStart(2, '0');
+                var minutes = String(detail.scheduleTimeFrom.getMinutes()).padStart(2, '0');
+                timeFrom = hours + ':' + minutes;
+            } else {
+                timeFrom = extractTimeFromDateTime(detail.scheduleTimeFrom);
+            }
+        }
+        
+        if (detail.scheduleTimeTo) {
+            if (detail.scheduleTimeTo instanceof Date) {
+                var hours = String(detail.scheduleTimeTo.getHours()).padStart(2, '0');
+                var minutes = String(detail.scheduleTimeTo.getMinutes()).padStart(2, '0');
+                timeTo = hours + ':' + minutes;
+            } else {
+                timeTo = extractTimeFromDateTime(detail.scheduleTimeTo);
+            }
+        }
+        
+        console.log('Saving schedule with times:', timeFrom, 'to', timeTo);
+        
+        var schedule = {
+            id: detail.editingScheduleIndex !== null ? detail.schedules[detail.editingScheduleIndex].id : 'new_' + Date.now(),
+            class_time_from: timeFrom || null,
+            class_time_to: timeTo || null,
+            participants: parseInt(detail.scheduleParticipants) || 0,
+            plan_dates: detail.planDates.join(','),
+            actual_dates: detail.actualDates.join(','),
+            enrolled_count: detail.editingScheduleIndex !== null ? detail.schedules[detail.editingScheduleIndex].enrolled_count : 0
+        };
+        
+        if (detail.editingScheduleIndex !== null) {
+            // Update existing
+            detail.schedules[detail.editingScheduleIndex] = schedule;
+        } else {
+            // Add new
+            if (!detail.schedules) {
+                detail.schedules = [];
+            }
+            detail.schedules.push(schedule);
+        }
+        
+        // Update count
+        detail.project_classes_count = detail.schedules.length;
+        
+        // Close form
+        $scope.cancelScheduleForm(detail);
+    };
+    
+    // Plan Calendar Navigation
+    $scope.prevPlanMonth = function(detail) {
+        var monthIndex = monthNames.indexOf(detail.planCalendarMonth);
+        if (monthIndex === 0) {
+            detail.planCalendarMonth = monthNames[11];
+            detail.planCalendarYear--;
+        } else {
+            detail.planCalendarMonth = monthNames[monthIndex - 1];
+        }
+        renderPlanCalendar(detail);
+    };
+    
+    $scope.nextPlanMonth = function(detail) {
+        var monthIndex = monthNames.indexOf(detail.planCalendarMonth);
+        if (monthIndex === 11) {
+            detail.planCalendarMonth = monthNames[0];
+            detail.planCalendarYear++;
+        } else {
+            detail.planCalendarMonth = monthNames[monthIndex + 1];
+        }
+        renderPlanCalendar(detail);
+    };
+    
+    // Actual Calendar Navigation
+    $scope.prevActualMonth = function(detail) {
+        var monthIndex = monthNames.indexOf(detail.actualCalendarMonth);
+        if (monthIndex === 0) {
+            detail.actualCalendarMonth = monthNames[11];
+            detail.actualCalendarYear--;
+        } else {
+            detail.actualCalendarMonth = monthNames[monthIndex - 1];
+        }
+        renderActualCalendar(detail);
+    };
+    
+    $scope.nextActualMonth = function(detail) {
+        var monthIndex = monthNames.indexOf(detail.actualCalendarMonth);
+        if (monthIndex === 11) {
+            detail.actualCalendarMonth = monthNames[0];
+            detail.actualCalendarYear++;
+        } else {
+            detail.actualCalendarMonth = monthNames[monthIndex + 1];
+        }
+        renderActualCalendar(detail);
+    };
+    
+    // Toggle Plan Date Selection
+    $scope.togglePlanDate = function(detail, dateStr) {
+        console.log('togglePlanDate called with:', dateStr);
+        console.log('Current planDates:', detail.planDates);
+        
+        // Ensure planDates is an array
+        if (!Array.isArray(detail.planDates)) {
+            detail.planDates = [];
+        }
+        
+        var index = detail.planDates.indexOf(dateStr);
+        if (index === -1) {
+            detail.planDates.push(dateStr);
+            detail.planDates.sort();
+            console.log('Added date, new array:', detail.planDates);
+        } else {
+            detail.planDates.splice(index, 1);
+            console.log('Removed date, new array:', detail.planDates);
+        }
+        
+        // Force Angular to update
+        $timeout(function() {
+            renderPlanCalendar(detail);
+        }, 0);
+    };
+    
+    // Toggle Actual Date Selection
+    $scope.toggleActualDate = function(detail, dateStr) {
+        console.log('toggleActualDate called with:', dateStr);
+        console.log('Current actualDates:', detail.actualDates);
+        
+        // Ensure actualDates is an array
+        if (!Array.isArray(detail.actualDates)) {
+            detail.actualDates = [];
+        }
+        
+        var index = detail.actualDates.indexOf(dateStr);
+        if (index === -1) {
+            detail.actualDates.push(dateStr);
+            detail.actualDates.sort();
+            console.log('Added date, new array:', detail.actualDates);
+        } else {
+            detail.actualDates.splice(index, 1);
+            console.log('Removed date, new array:', detail.actualDates);
+        }
+        
+        // Force Angular to update
+        $timeout(function() {
+            renderActualCalendar(detail);
+        }, 0);
+    };
+    
+    // Render Plan Calendar Grid
+    function renderPlanCalendar(detail) {
+        console.log('renderPlanCalendar called');
+        console.log('Month:', detail.planCalendarMonth, 'Year:', detail.planCalendarYear);
+        console.log('Plan dates array:', detail.planDates);
+        
+        // Ensure planDates is an array
+        if (!Array.isArray(detail.planDates)) {
+            console.warn('planDates was not an array, initializing...');
+            detail.planDates = [];
+        }
+        
+        var monthIndex = monthNames.indexOf(detail.planCalendarMonth);
+        var year = detail.planCalendarYear;
+        var firstDay = new Date(year, monthIndex, 1);
+        var lastDay = new Date(year, monthIndex + 1, 0);
+        var daysInMonth = lastDay.getDate();
+        var startDayOfWeek = firstDay.getDay();
+        
+        var weeks = [];
+        var week = [];
+        
+        // Empty cells before first day
+        for (var i = 0; i < startDayOfWeek; i++) {
+            week.push({ day: null, dateStr: null, selected: false });
+        }
+        
+        // Days of month
+        for (var day = 1; day <= daysInMonth; day++) {
+            var dateStr = year + '-' + String(monthIndex + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+            var selected = detail.planDates.indexOf(dateStr) !== -1;
+            week.push({ day: day, dateStr: dateStr, selected: selected });
+            
+            if (week.length === 7) {
+                weeks.push(week);
+                week = [];
+            }
+        }
+        
+        // Empty cells after last day
+        if (week.length > 0) {
+            while (week.length < 7) {
+                week.push({ day: null, dateStr: null, selected: false });
+            }
+            weeks.push(week);
+        }
+        
+        detail.planCalendarWeeks = weeks;
+        console.log('Generated', weeks.length, 'weeks for plan calendar');
+    }
+    
+    // Render Actual Calendar Grid
+    function renderActualCalendar(detail) {
+        console.log('renderActualCalendar called');
+        console.log('Month:', detail.actualCalendarMonth, 'Year:', detail.actualCalendarYear);
+        console.log('Actual dates array:', detail.actualDates);
+        
+        // Ensure actualDates is an array
+        if (!Array.isArray(detail.actualDates)) {
+            console.warn('actualDates was not an array, initializing...');
+            detail.actualDates = [];
+        }
+        
+        var monthIndex = monthNames.indexOf(detail.actualCalendarMonth);
+        var year = detail.actualCalendarYear;
+        var firstDay = new Date(year, monthIndex, 1);
+        var lastDay = new Date(year, monthIndex + 1, 0);
+        var daysInMonth = lastDay.getDate();
+        var startDayOfWeek = firstDay.getDay();
+        
+        var weeks = [];
+        var week = [];
+        
+        // Empty cells before first day
+        for (var i = 0; i < startDayOfWeek; i++) {
+            week.push({ day: null, dateStr: null, selected: false });
+        }
+        
+        // Days of month
+        for (var day = 1; day <= daysInMonth; day++) {
+            var dateStr = year + '-' + String(monthIndex + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+            var selected = detail.actualDates.indexOf(dateStr) !== -1;
+            week.push({ day: day, dateStr: dateStr, selected: selected });
+            
+            if (week.length === 7) {
+                weeks.push(week);
+                week = [];
+            }
+        }
+        
+        // Empty cells after last day
+        if (week.length > 0) {
+            while (week.length < 7) {
+                week.push({ day: null, dateStr: null, selected: false });
+            }
+            weeks.push(week);
+        }
+        
+        detail.actualCalendarWeeks = weeks;
+    }
+    
+    $scope.deleteSchedule = function(detail, index) {
+        bootbox.confirm('Are you sure you want to delete this schedule?', function(result) {
+            if (result) {
+                $scope.$apply(function() {
+                    detail.schedules.splice(index, 1);
+                    // Update project_classes_count
+                    detail.project_classes_count = detail.schedules.length;
+                });
+            }
+        });
+    };
+
+    // Helper function to create date picker calendar
+    function createDatePicker(containerId, displayId, datesArray, type, initialDate) {
+        var container = document.getElementById(containerId);
+        var display = document.getElementById(displayId);
+        
+        if (!container || !display) return;
+        
+        console.log('createDatePicker called for:', containerId, 'type:', type);
+        console.log('createDatePicker - initialDate received:', initialDate);
+        
+        // Use initialDate if provided, otherwise use today
+        var startDate = initialDate || new Date();
+        var currentMonth = startDate.getMonth();
+        var currentYear = startDate.getFullYear();
+        
+        console.log('createDatePicker - Will show month:', currentMonth, 'year:', currentYear);
+        console.log('createDatePicker - Month name:', getMonthName(currentMonth));
+        
+        // Create unique function names for this calendar instance
+        var uniqueId = containerId.replace(/[^a-zA-Z0-9]/g, '');
+        var changeMonthFn = 'changeMonth_' + uniqueId;
+        var toggleDateFn = 'toggleDate_' + uniqueId;
+        
+        function renderCalendar(month, year) {
+            var firstDay = new Date(year, month, 1);
+            var lastDay = new Date(year, month + 1, 0);
+            var daysInMonth = lastDay.getDate();
+            var startDayOfWeek = firstDay.getDay();
+            
+            var html = '<div style="margin-bottom: 10px;">';
+            html += '<button type="button" class="btn btn-sm btn-default" onclick="' + changeMonthFn + '(-1)">&lt; Prev</button>';
+            html += '<span style="margin: 0 20px; font-weight: bold;">' + getMonthName(month) + ' ' + year + '</span>';
+            html += '<button type="button" class="btn btn-sm btn-default" onclick="' + changeMonthFn + '(1)">Next &gt;</button>';
+            html += '</div>';
+            
+            html += '<table class="table table-bordered" style="margin-bottom: 0;">';
+            html += '<thead><tr>';
+            html += '<th style="text-align: center; padding: 5px;">Sun</th>';
+            html += '<th style="text-align: center; padding: 5px;">Mon</th>';
+            html += '<th style="text-align: center; padding: 5px;">Tue</th>';
+            html += '<th style="text-align: center; padding: 5px;">Wed</th>';
+            html += '<th style="text-align: center; padding: 5px;">Thu</th>';
+            html += '<th style="text-align: center; padding: 5px;">Fri</th>';
+            html += '<th style="text-align: center; padding: 5px;">Sat</th>';
+            html += '</tr></thead><tbody>';
+            
+            var day = 1;
+            for (var week = 0; week < 6; week++) {
+                html += '<tr>';
+                for (var dow = 0; dow < 7; dow++) {
+                    if ((week === 0 && dow < startDayOfWeek) || day > daysInMonth) {
+                        html += '<td style="background-color: #f5f5f5;"></td>';
+                    } else {
+                        var dateObj = new Date(year, month, day);
+                        var dateStr = dateObj.toISOString().split('T')[0];
+                        var isSelected = datesArray.some(function(d) { 
+                            return d.toISOString().split('T')[0] === dateStr; 
+                        });
+                        var bgColor = isSelected ? (type === 'Plan' ? '#4CAF50' : '#FFC107') : 'white';
+                        var textColor = isSelected ? 'white' : 'black';
+                        html += '<td onclick="' + toggleDateFn + '(\'' + dateStr + '\')" ';
+                        html += 'style="text-align: center; padding: 8px; cursor: pointer; background-color: ' + bgColor + '; color: ' + textColor + ';">';
+                        html += day;
+                        html += '</td>';
+                        day++;
+                    }
+                }
+                html += '</tr>';
+                if (day > daysInMonth) break;
+            }
+            
+            html += '</tbody></table>';
+            container.innerHTML = html;
+            
+            updateDisplay();
+        }
+        
+        function updateDisplay() {
+            var html = '';
+            if (datesArray.length > 0) {
+                html = '<strong>Selected (' + datesArray.length + '):</strong> ';
+                datesArray.sort(function(a, b) { return a - b; });
+                datesArray.forEach(function(d) {
+                    var labelClass = type === 'Plan' ? 'label-success' : 'label-warning';
+                    html += '<span class="label ' + labelClass + '" style="margin: 2px; font-size: 11px;">' + 
+                            d.toISOString().split('T')[0] + '</span> ';
+                });
+            } else {
+                html = '<small class="text-muted">No dates selected</small>';
+            }
+            display.innerHTML = html;
+        }
+        
+        function getMonthName(month) {
+            var months = ['January', 'February', 'March', 'April', 'May', 'June',
+                         'July', 'August', 'September', 'October', 'November', 'December'];
+            return months[month];
+        }
+        
+        // Make functions globally accessible with unique names for onclick handlers
+        window[changeMonthFn] = function(delta) {
+            currentMonth += delta;
+            if (currentMonth < 0) {
+                currentMonth = 11;
+                currentYear--;
+            } else if (currentMonth > 11) {
+                currentMonth = 0;
+                currentYear++;
+            }
+            renderCalendar(currentMonth, currentYear);
+        };
+        
+        window[toggleDateFn] = function(dateStr) {
+            var dateObj = new Date(dateStr + 'T00:00:00');
+            var existingIndex = datesArray.findIndex(function(d) {
+                return d.toISOString().split('T')[0] === dateStr;
+            });
+            
+            if (existingIndex > -1) {
+                datesArray.splice(existingIndex, 1);
+            } else {
+                datesArray.push(dateObj);
+            }
+            
+            renderCalendar(currentMonth, currentYear);
+        };
+        
+        // Initial render
+        renderCalendar(currentMonth, currentYear);
+    }
 
     // When training course is selected, auto-fill class hours
     $scope.onCourseChange = function(detail) {
@@ -550,10 +1833,12 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
 
     // Initialize calendar for plan dates
     $scope.initializePlanCalendar = function(detail) {
-        if (!detail.planCalendarMonth) {
+        console.log('initializePlanCalendar called for detail:', detail);
+        if (!detail.planCalendarMonth && detail.planCalendarMonth !== 0) {
             detail.planCalendarMonth = new Date().getMonth();
         }
         $scope.updatePlanCalendar(detail);
+        console.log('Plan calendar initialized. Weeks:', detail.planCalendarWeeks ? detail.planCalendarWeeks.length : 'none');
     };
 
     // Initialize calendar for actual dates
@@ -670,101 +1955,13 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
         detail.actualCalendarWeeks = weeks;
     };
 
-    // Toggle plan date selection
-    $scope.togglePlanDate = function(detail, day) {
-        if (!day.isCurrentMonth || !day.fullDate) {
-            return;
-        }
+    // REMOVED OLD togglePlanDate - using new version with dateStr parameter
 
-        if (!detail.plan_dates) {
-            detail.plan_dates = [];
-        }
+    // REMOVED OLD toggleActualDate - using new version with dateStr parameter
 
-        // Create date at midnight UTC to avoid timezone issues
-        var selectedDate = new Date(Date.UTC(day.fullDate.getFullYear(), day.fullDate.getMonth(), day.fullDate.getDate()));
-        
-        // Check if date is already selected
-        var existingIndex = -1;
-        for (var i = 0; i < detail.plan_dates.length; i++) {
-            var existingDate = new Date(detail.plan_dates[i]);
-            if (existingDate.toDateString() === selectedDate.toDateString()) {
-                existingIndex = i;
-                break;
-            }
-        }
+    // REMOVED OLD isPlanDateSelected - not needed for new inline calendar
 
-        if (existingIndex >= 0) {
-            // Date is already selected, remove it
-            detail.plan_dates.splice(existingIndex, 1);
-        } else {
-            // Add the new date
-            detail.plan_dates.push(selectedDate);
-        }
-    };
-
-    // Toggle actual date selection
-    $scope.toggleActualDate = function(detail, day) {
-        if (!day.isCurrentMonth || !day.fullDate) {
-            return;
-        }
-
-        if (!detail.actual_plan_dates) {
-            detail.actual_plan_dates = [];
-        }
-
-        // Create date at midnight UTC to avoid timezone issues
-        var selectedDate = new Date(Date.UTC(day.fullDate.getFullYear(), day.fullDate.getMonth(), day.fullDate.getDate()));
-        
-        // Check if date is already selected
-        var existingIndex = -1;
-        for (var i = 0; i < detail.actual_plan_dates.length; i++) {
-            var existingDate = new Date(detail.actual_plan_dates[i]);
-            if (existingDate.toDateString() === selectedDate.toDateString()) {
-                existingIndex = i;
-                break;
-            }
-        }
-
-        if (existingIndex >= 0) {
-            // Date is already selected, remove it
-            detail.actual_plan_dates.splice(existingIndex, 1);
-        } else {
-            // Add the new date
-            detail.actual_plan_dates.push(selectedDate);
-        }
-    };
-
-    // Check if plan date is selected
-    $scope.isPlanDateSelected = function(detail, day) {
-        if (!day.isCurrentMonth || !day.fullDate || !detail.plan_dates || detail.plan_dates.length === 0) {
-            return false;
-        }
-
-        var dayDate = day.fullDate;
-        for (var i = 0; i < detail.plan_dates.length; i++) {
-            var selectedDate = new Date(detail.plan_dates[i]);
-            if (selectedDate.toDateString() === dayDate.toDateString()) {
-                return true;
-            }
-        }
-        return false;
-    };
-
-    // Check if actual date is selected
-    $scope.isActualDateSelected = function(detail, day) {
-        if (!day.isCurrentMonth || !day.fullDate || !detail.actual_plan_dates || detail.actual_plan_dates.length === 0) {
-            return false;
-        }
-
-        var dayDate = day.fullDate;
-        for (var i = 0; i < detail.actual_plan_dates.length; i++) {
-            var selectedDate = new Date(detail.actual_plan_dates[i]);
-            if (selectedDate.toDateString() === dayDate.toDateString()) {
-                return true;
-            }
-        }
-        return false;
-    };
+    // REMOVED OLD isActualDateSelected - not needed for new inline calendar
 
     // Add multiple plan dates at once
     $scope.addMultiplePlanDates = function(detail) {
@@ -875,7 +2072,7 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
     };
 
     // Save training plan
-    $scope.savePlan = function() {
+    $scope.savePlan = function(status) {
         // Validation
         if (!$scope.currentPlan.tp_year) {
             bootbox.alert('Please select a year.');
@@ -897,30 +2094,42 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
             // Plan dates are optional - removed validation
         }
 
-        // Show confirmation dialog for updates
-        if ($scope.isEditMode) {
-            bootbox.confirm({
-                message: 'Are you sure you want to update this training plan? This will save all changes and redirect you to the training plan view.',
-                buttons: {
-                    confirm: {
-                        label: '<i class="fa fa-check"></i> Yes, Update',
-                        className: 'btn-primary'
-                    },
-                    cancel: {
-                        label: '<i class="fa fa-times"></i> Cancel',
-                        className: 'btn-default'
-                    }
-                },
-                callback: function(result) {
-                    if (result) {
-                        proceedWithSave();
-                    }
-                }
-            });
-        } else {
-            // For new plans, save directly without confirmation
-            proceedWithSave();
+        // Set status if provided (Draft or For Review)
+        if (status) {
+            $scope.currentPlan.status = status;
         }
+
+        // Different confirmation messages based on action
+        var confirmMessage = '';
+        if ($scope.isEditMode) {
+            confirmMessage = 'Are you sure you want to update this training plan? This will save all changes and redirect you to the training plan view.';
+        } else {
+            if (status === 'For Review') {
+                confirmMessage = 'Are you sure you want to submit this training plan for review? Once submitted, it will be sent to the approvers.';
+            } else {
+                confirmMessage = 'Save this training plan as draft?';
+            }
+        }
+
+        // Show confirmation dialog
+        bootbox.confirm({
+            message: confirmMessage,
+            buttons: {
+                confirm: {
+                    label: '<i class="fa fa-check"></i> Yes, ' + (status === 'For Review' ? 'Submit' : 'Save'),
+                    className: status === 'For Review' ? 'btn-success' : 'btn-primary'
+                },
+                cancel: {
+                    label: '<i class="fa fa-times"></i> Cancel',
+                    className: 'btn-default'
+                }
+            },
+            callback: function(result) {
+                if (result) {
+                    proceedWithSave();
+                }
+            }
+        });
     };
 
     // Proceed with saving the plan
@@ -934,18 +2143,28 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
         var planData = {
             plan: $scope.currentPlan,
             details: $scope.planDetails.map(function(detail) {
-                // Extract time from datetime (HTML5 time input returns full datetime)
+                // HTML5 time inputs return "HH:MM" strings, keep them as-is
                 var timeFrom = null;
                 var timeTo = null;
                 
                 if (detail.class_time_from) {
-                    var dateFrom = new Date(detail.class_time_from);
-                    timeFrom = dateFrom.toTimeString().split(' ')[0]; // Gets HH:mm:ss
+                    // If it's already a string in HH:MM format, use it directly
+                    if (typeof detail.class_time_from === 'string') {
+                        timeFrom = detail.class_time_from;
+                    } else if (detail.class_time_from instanceof Date) {
+                        // If somehow it's a Date object, extract the time
+                        timeFrom = detail.class_time_from.toTimeString().split(' ')[0].substring(0, 5); // Gets HH:MM
+                    }
                 }
                 
                 if (detail.class_time_to) {
-                    var dateTo = new Date(detail.class_time_to);
-                    timeTo = dateTo.toTimeString().split(' ')[0]; // Gets HH:mm:ss
+                    // If it's already a string in HH:MM format, use it directly
+                    if (typeof detail.class_time_to === 'string') {
+                        timeTo = detail.class_time_to;
+                    } else if (detail.class_time_to instanceof Date) {
+                        // If somehow it's a Date object, extract the time
+                        timeTo = detail.class_time_to.toTimeString().split(' ')[0].substring(0, 5); // Gets HH:MM
+                    }
                 }
                 
                 return {
@@ -959,7 +2178,8 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                     class_time_to: timeTo,
                     participants: detail.participants || '',
                     plan_dates: detail.plan_dates || [],
-                    actual_plan_dates: detail.actual_plan_dates || []
+                    actual_plan_dates: detail.actual_plan_dates || [],
+                    schedules: detail.schedules || [] // Include schedules array
                 };
             })
         };
@@ -2056,6 +3276,11 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                 $scope.currentPlan = result.data.plan;
                 $scope.planDetails = result.data.details || [];
                 
+                // ADDED: October 27, 2025 - Override division_name with the one from currentPlanDiv
+                if ($scope.currentPlanDiv && $scope.currentPlanDiv.di_name) {
+                    $scope.currentPlan.division_name = $scope.currentPlanDiv.di_name;
+                }
+                
                 console.log('Current Plan:', $scope.currentPlan);
                 console.log('Plan Details:', $scope.planDetails);
                 console.log('Number of details:', $scope.planDetails.length);
@@ -2821,7 +4046,7 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                                            'submitted for approval';
                         
                         bootbox.alert({
-                            message: '<i class="fa fa-check-circle" style="color: green; font-size: 24px;"></i><br><br><strong>Success!</strong><br><br>Training plan ' + statusMessage + ' with <strong>' + totalSaved + ' participants</strong>.<br><br><span style="color: #337ab7;"><i class="fa fa-info-circle"></i> Status: <strong>' + status + '</strong></span><br><br><small>Redirecting to list...</small>',
+                            message: '<i class="fa fa-check-circle" style="color: green; font-size: 24px;"></i><br><br><strong>Success!</strong><br><br>Training plan ' + statusMessage + ' with <strong>' + totalSaved + ' participants</strong>.<br><br><span style="color: #337ab7;"><i class="fa fa-info-circle"></i> Status: <strong>' + status + '</strong></span><br><br>',
                             className: 'training-bootbox',
                            
                         });
@@ -2870,7 +4095,7 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                                            'submitted for approval';
                         
                         bootbox.alert({
-                            message: '<i class="fa fa-check-circle" style="color: green; font-size: 24px;"></i><br><br><strong>Success!</strong><br><br>Training plan ' + statusMessage + ' with <strong>' + totalSaved + ' participants</strong>.<br><br><strong>Status: ' + status + '</strong><br><br>Redirecting to list...',
+                            message: '<i class="fa fa-check-circle" style="color: green; font-size: 24px;"></i><br><br><strong>Success!</strong><br><br>Training plan ' + statusMessage + ' with <strong>' + totalSaved + ' participants</strong>.<br><br><strong>Status: ' + status + '</strong><br>',
                             className: 'training-bootbox',
                             callback: function() {
                                 $state.go('training-plan-list', {}, {reload: true});

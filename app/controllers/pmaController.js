@@ -1023,7 +1023,7 @@ $scope.user_code = authService.authentication.userAccount;
 
   $scope.addEmployee = function(app){
     $scope.app = app;
-    adminFactory.getEmpDetailsFromPayroll($scope.app.emp_code, "payroll_new").success(function(apps) {
+    adminFactory.getEmpDetailsFromPayroll($scope.app.emp_code, "payroll_new","pma").success(function(apps) {
       
       $scope.pmes = apps.pmaPmes;
       
@@ -1346,7 +1346,7 @@ function selectLvlPos(lvlCode){
 
 $scope.addEmployee = function(app){
   $scope.app = app;
-  adminFactory.getEmpDetailsFromPayroll($scope.app.emp_code, "payroll_new").success(function(apps) {
+  adminFactory.getEmpDetailsFromPayroll($scope.app.emp_code, "payroll_new","pma").success(function(apps) {
     
     $scope.pmes = apps.pmes;
 
@@ -1717,7 +1717,7 @@ function selectLvlPos(lvlCode){
 
 $scope.addEmployee = function(app){
   $scope.app = app;
-  adminFactory.getEmpDetailsFromPayroll($scope.app.emp_code, "payroll_new").success(function(apps) {
+  adminFactory.getEmpDetailsFromPayroll($scope.app.emp_code, "payroll_new","pma").success(function(apps) {
     
     $scope.pmes = apps.pmes;
 
@@ -2144,7 +2144,7 @@ function selectLvlPos(lvlCode){
 $scope.addEmployee = function(app){
   $scope.app = app;
  
-  adminFactory.getEmpDetailsFromPayroll($scope.app.emp_code, "payroll_new").success(function(apps) {
+  adminFactory.getEmpDetailsFromPayroll($scope.app.emp_code, "payroll_new","pma").success(function(apps) {
     
     $scope.pmes = apps.pmes;
     console.log($scope.apps,"apps");
@@ -2572,7 +2572,7 @@ $scope.filterByHierarchy = function(item) {
 
 $scope.addEmployee = function(app){
   $scope.app = app;
-  adminFactory.getEmpDetailsFromPayroll($scope.app.emp_code, "payroll_new").success(function(apps) {
+  adminFactory.getEmpDetailsFromPayroll($scope.app.emp_code, "payroll_new","pma").success(function(apps) {
     
     
     $scope.pmes = apps.pmes;
@@ -3004,7 +3004,7 @@ $scope.filterByHierarchy = function(item) {
 
 $scope.addEmployee = function(app){
   $scope.app = app;
-  adminFactory.getEmpDetailsFromPayroll($scope.app.emp_code, "payroll_new").success(function(apps) {
+  adminFactory.getEmpDetailsFromPayroll($scope.app.emp_code, "payroll_new","pma").success(function(apps) {
     
     
     $scope.pmes = apps.pmes;
@@ -3429,7 +3429,7 @@ $scope.filterByHierarchy = function(item) {
 
 $scope.addEmployee = function(app){
   $scope.app = app;
-  adminFactory.getEmpDetailsFromPayroll($scope.app.emp_code, "payroll_new").success(function(apps) {
+  adminFactory.getEmpDetailsFromPayroll($scope.app.emp_code, "payroll_new","pma").success(function(apps) {
     
     $scope.pmes = apps.pmes;
 
@@ -3809,7 +3809,7 @@ function selectLvlPos(lvlCode){
 
 $scope.addEmployee = function(app){
   $scope.app = app;
-  adminFactory.getEmpDetailsFromPayroll($scope.app.emp_code, "payroll_new").success(function(apps) {
+  adminFactory.getEmpDetailsFromPayroll($scope.app.emp_code, "payroll_new","pma").success(function(apps) {
 
     $scope.pmes = apps.pmes;
     console.log($scope.apps,"apps");

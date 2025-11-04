@@ -185,13 +185,13 @@
                     <span>DATE SIGNED:</span>
                 </td>
                 <td style="width: 16.66%; vertical-align: top; padding: 10px; text-align: left;">
-                    <br><br>
+                    <strong>Approved By:</strong><br><br>
                     <strong style="text-decoration: underline;">{{currentPlan.vp_approver_name || 'N/A'}}</strong><br>
                     <span>Vice President - Finance & Admin</span><br>
                     <span>DATE SIGNED:</span>
                 </td>
                 <td style="width: 16.66%; vertical-align: top; padding: 10px; text-align: left;">
-                    <strong>Approved By:</strong><br><br>
+                    <br><br>
                     <strong style="text-decoration: underline;">{{currentPlan.aspac_approver_name || 'N/A'}}</strong><br>
                     <span>President - ASPAC International Inc.</span><br>
                     <span>DATE SIGNED:</span>
@@ -317,9 +317,8 @@
                                     <th width="100">Class Hours</th>
                                     <th width="100">Classes Count</th>
                                     <th width="100">Signup Count</th>
-                                    <th width="120">Class Time</th>
-                                    <th>Plan Dates</th>
-                                    <th>Actual Dates</th>
+                                    <th>Schedules (Plan Dates)</th>
+                                    <th>Schedules (Actual Dates)</th>
                                     <th>Target Participants</th>
                                 </tr>
                             </thead>
@@ -332,26 +331,38 @@
                                     <td class="text-center">{{detail.class_hours}}</td>
                                     <td class="text-center">{{detail.project_classes_count}}</td>
                                     <td class="text-center">{{detail.signup_count}}</td>
-                                    <td class="text-center">
-                                        <span ng-if="detail.class_time_from && detail.class_time_to">
-                                            {{formatClassTime(detail.class_time_from, detail.class_time_to)}}
-                                        </span>
-                                        <span ng-if="!detail.class_time_from || !detail.class_time_to">-</span>
+                                    <td style="vertical-align: top;">
+                                        <div ng-if="detail.schedules && detail.schedules.length > 0">
+                                            <div ng-repeat="schedule in detail.schedules track by $index" style="margin-bottom: 8px; padding: 5px; background-color: #f8f9fa; border-left: 3px solid #337ab7; border-radius: 3px;">
+                                                <div style="display: flex; align-items: center; justify-content: space-between;">
+                                                    <span style="color: #337ab7; font-weight: 500; flex: 1;">
+                                                        {{formatScheduleDates(schedule.plan_dates)}}
+                                                    </span>
+                                                    <button type="button" class="btn btn-xs btn-info" ng-click="viewScheduleDetails(detail, $index)" style="margin-left: 10px;">
+                                                        <i class="fa fa-eye"></i> View
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div ng-if="!detail.schedules || detail.schedules.length === 0">
+                                            <span class="text-muted">No schedules</span>
+                                        </div>
                                     </td>
-                                    <td>
-                                        <div ng-if="detail.planDatesFormatted">
-                                            <span style="color: #337ab7; font-weight: 500;">{{detail.planDatesFormatted}}</span>
+                                    <td style="vertical-align: top;">
+                                        <div ng-if="detail.schedules && detail.schedules.length > 0">
+                                            <div ng-repeat="schedule in detail.schedules track by $index" style="margin-bottom: 8px; padding: 5px; background-color: #fff8e1; border-left: 3px solid #f0ad4e; border-radius: 3px;">
+                                                <div style="display: flex; align-items: center; justify-content: space-between;">
+                                                    <span style="color: #f0ad4e; font-weight: 500; flex: 1;">
+                                                        {{formatScheduleDates(schedule.actual_dates)}}
+                                                    </span>
+                                                    <button type="button" class="btn btn-xs btn-warning" ng-click="viewScheduleDetails(detail, $index)" style="margin-left: 10px;">
+                                                        <i class="fa fa-eye"></i> View
+                                                    </button>
+                                                </div>
+                                            </div>
                                         </div>
-                                        <div ng-if="!detail.planDatesFormatted">
-                                            <span class="text-muted">-</span>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <div ng-if="detail.actualDatesFormatted">
-                                            <span style="color: #f0ad4e; font-weight: 500;">{{detail.actualDatesFormatted}}</span>
-                                        </div>
-                                        <div ng-if="!detail.actualDatesFormatted">
-                                            <span class="text-muted">-</span>
+                                        <div ng-if="!detail.schedules || detail.schedules.length === 0">
+                                            <span class="text-muted">No schedules</span>
                                         </div>
                                     </td>
                                     <td>
@@ -366,7 +377,7 @@
                                     </td>
                                 </tr>
                                 <tr ng-if="planDetails.length === 0">
-                                    <td colspan="9" class="text-center">No training courses in this master training plan.</td>
+                                    <td colspan="8" class="text-center">No training courses in this master training plan.</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -518,6 +529,20 @@
     .navbar-fixed-top {
         z-index: 9999 !important;
         position: fixed !important;
+    }
+    
+    /* Ensure modals appear above navbar */
+    .modal-backdrop {
+        z-index: 10000 !important;
+    }
+    .modal,
+    .bootbox {
+        z-index: 10001 !important;
+    }
+    .bootbox-confirm,
+    .bootbox-alert,
+    .bootbox-prompt {
+        z-index: 10001 !important;
     }
     
     /* Hide print layout on screen - completely remove from document flow */

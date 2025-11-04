@@ -1029,6 +1029,14 @@ app.controller('userController', function($scope, $rootScope, authService, admin
 				$scope.employee_record.licenses = result2.data.licenses;
 				$scope.employee_record.work_experience = result2.data.work_experience;
 				$scope.employee_record.pma = result2.data.pma;
+				// Convert PMA move_date strings to Date objects for date inputs
+				var pmaIdx = 0;
+				while (pmaIdx < $scope.employee_record.pma.length) {
+					if ($scope.employee_record.pma[pmaIdx].move_date) {
+						$scope.employee_record.pma[pmaIdx].move_date = new Date($scope.employee_record.pma[pmaIdx].move_date);
+					}
+					pmaIdx++;
+				}
 				$scope.employee_record.pmes = result2.data.pmes;
 				$scope.employee_record.training = result2.data.training;
 				$scope.employee_record.da = result2.data.da;
@@ -1249,6 +1257,14 @@ app.controller('userController', function($scope, $rootScope, authService, admin
 					$scope.employee_record.licenses = result2.data.licenses;
 					$scope.employee_record.work_experience = result2.data.work_experience;
 					$scope.employee_record.pma = result2.data.pma;
+					// Convert PMA move_date strings to Date objects for date inputs
+					var pmaIdx = 0;
+					while (pmaIdx < $scope.employee_record.pma.length) {
+						if ($scope.employee_record.pma[pmaIdx].move_date) {
+							$scope.employee_record.pma[pmaIdx].move_date = new Date($scope.employee_record.pma[pmaIdx].move_date);
+						}
+						pmaIdx++;
+					}
 					$scope.employee_record.pmes = result2.data.pmes;
 					$scope.employee_record.training = result2.data.training;
 					$scope.employee_record.da = result2.data.da;

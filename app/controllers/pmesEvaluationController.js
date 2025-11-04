@@ -947,8 +947,36 @@ app.controller('pmesEvaluationController', function($scope, $rootScope, $state, 
 
 	}
 
+	// Helper function to get rating descriptions based on app_level
+	function getRatingDescriptions(app_level) {
+		// app_level == 1 is HD, app_level == 0 is RNF
+		if (app_level == "1" || app_level == 1) {
+			// HD Descriptions
+			return {
+				outstanding: "Demonstrates contributions that consistently deliver significant positive impact and value to the organization in meeting its goals and objectives.",
+				verySatisfactory: "Exhibits a high level of performance and actively works towards the overall objectives of the department, division, section, and/or organization. Recognized as a role model in their position, they often go beyond what is required.",
+				satisfactory: "Consistently meets job requirements, reflective of a fully qualified and experienced individual in the position.",
+				unsatisfactory: "Inconsistenly achieving department goals and objectives.",
+				poor: "The quality of performance is inadequate and shows little or no improvement. Knowledge, skills, and abilities have not been demonstrated at appropriate levels."
+			};
+		} else {
+			// RNF Descriptions
+			return {
+				outstanding: "Performance far exceeds job requirements. Consistently delivers exceptional results with high initiative, minimal supervision, and often sets a standard for others. Demonstrates leadership qualities even without a formal leadership role.",
+				verySatisfactory: "Performance goes beyond what is required. Work is completed ahead of time and above quality standards. Frequently takes initiative and contributes positively to team goals.",
+				satisfactory: "Performance consistently meets job requirements. Reliable, dependable, and competent. Completes tasks on time and at expected quality levels. Demonstrates solid and steady performance.",
+				unsatisfactory: "Performance occasionally falls short of expectations. Work may require frequent checking or guidance. There is room for development in skills, reliability or attitude.",
+				poor: "Performance consistently fails expectations. Fails to meet job requirements despite guidance and support."
+			};
+		}
+	}
+
 	$scope.viewRatingDetails = function() {
 		$scope.rateStar = [6, 5.7, 4.7, 3.99, 2.99];
+		
+		// Get the appropriate rating descriptions based on app_level
+		var descriptions = getRatingDescriptions($scope.evaluation.position.app_level);
+		
 		var tplCrop = `
 			<fieldset>
 				<div class="col-md-4" align="center">
@@ -958,7 +986,7 @@ app.controller('pmesEvaluationController', function($scope, $rootScope, $state, 
 				</div>
 				<div class="col-md-8" align="center">
 					<h6><br/>
-						Demontrates contributions that have tremendous and consistent positive impact and value to the department and or the organization.
+						` + descriptions.outstanding + `
 					</h6>
 				</div>
 				<div class="col-md-12" style="padding: 0;"></div>
@@ -970,7 +998,7 @@ app.controller('pmesEvaluationController', function($scope, $rootScope, $state, 
 				</div>
 				<div class="col-md-8" align="center">
 					<h6><br/>
-						Consistently demonstrates high level of performance. Consistently works toward overall objectives of the department and or organization. Viewed as a role model in position.
+						` + descriptions.verySatisfactory + `
 					</h6>
 				</div>
 				<div class="col-md-12" style="padding: 0;"></div>
@@ -982,7 +1010,7 @@ app.controller('pmesEvaluationController', function($scope, $rootScope, $state, 
 				</div>
 				<div class="col-md-8" align="center">
 					<h6><br/>
-						Consistently demonstrates effective performance. Performance is reflective of a fully qualified and experienced individual in this position.
+						` + descriptions.satisfactory + `
 					</h6>
 				</div>
 				<div class="col-md-12" style="padding: 0;"></div>
@@ -994,7 +1022,7 @@ app.controller('pmesEvaluationController', function($scope, $rootScope, $state, 
 				</div>
 				<div class="col-md-8" align="center">
 					<h6><br/>
-						Incosistently demonstrates satisfactory performance. Achieves some but not all goals and is acquiring necessary knowledge and skills.
+						` + descriptions.unsatisfactory + `
 					</h6>
 				</div>
 				<div class="col-md-12" style="padding: 0;"></div>
@@ -1006,7 +1034,7 @@ app.controller('pmesEvaluationController', function($scope, $rootScope, $state, 
 				</div>
 				<div class="col-md-8" align="center">
 					<h6><br/>
-						The quality of performance is inadequate and shows little or no improvement. Knowledge, skills, and abilities have not been demonstrated at appropriate levels.
+						` + descriptions.poor + `
 					</h6>
 				</div>
 				<div class="col-md-12" style="padding: 0;"></div>
@@ -1617,6 +1645,11 @@ app.controller('pmesEvaluationController', function($scope, $rootScope, $state, 
 
 						console.log(result3.data[0].dcrf_desc);
 
+						console.log($scope.evaluation.position.app_level,"tommy");
+
+						// Get the appropriate rating descriptions based on app_level
+						var descriptions = getRatingDescriptions($scope.evaluation.position.app_level);
+
 						tplCrop = `<style>
 										.line{
 											width: 100%;
@@ -1806,27 +1839,27 @@ app.controller('pmesEvaluationController', function($scope, $rootScope, $state, 
 											<tr>
 												<td width="25%" align="center">4.71 - 5.00</td>
 												<td width="25%" align="center">OUTSTANDING</td>
-												<td width="50%">Demontrates contributions that have tremendous and consistent positive impact and value to the department and or the organization.</td>
+												<td width="50%">` + descriptions.outstanding + `</td>
 											</tr>
 											<tr>
 												<td width="25%" align="center">3.71 - 4.70</td>
 												<td width="25%" align="center">VERY SATISFACTORY</td>
-												<td width="50%">Consistently demonstrates high level of performance. Consistently works toward overall objectives of the department and or organization. Viewed as a role model in position.</td>
+												<td width="50%">` + descriptions.verySatisfactory + `</td>
 											</tr>
 											<tr>
 												<td width="25%" align="center">3.00 - 3.70</td>
 												<td width="25%" align="center">SATISFACTORY</td>
-												<td width="50%">Consistently demonstrates effective performance. Performance is reflective of a fully qualified and experienced individual in this position.</td>
+												<td width="50%">` + descriptions.satisfactory + `</td>
 											</tr>
 											<tr>
 												<td width="25%" align="center">2.00 - 2.99</td>
 												<td width="25%" align="center">UNSATISFACTORY</td>
-												<td width="50%">Inconsistently demonstrates satisfactory performance. Achieves some but not all goals and is acquiring necessary knowledge and skills.</td>
+												<td width="50%">` + descriptions.unsatisfactory + `</td>
 											</tr>
 											<tr>
 												<td width="25%" align="center">1.00 - 1.99</td>
 												<td width="25%" align="center">POOR</td>
-												<td width="50%">The quality of performance is inadequate and shows little or no improvement. Knowledge, skills, and abilities have not been demonstrated.</td>
+												<td width="50%">` + descriptions.poor + `</td>
 											</tr>
 											<tr>
 												<td colspan="2" align="center" style="border-bottom: 1px solid black;">N/A or NOT APPLICABLE</td>

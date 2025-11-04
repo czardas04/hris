@@ -649,21 +649,34 @@ function getTrainingPlanById(){
 		$db = getConnection();
 		
 		// Get plan with full names from comp201 table
+		// UPDATED: October 27, 2025 - Join with training_plan_div to get submitted_by and dept_approver
+		// UPDATED: October 27, 2025 - Join with division_list table to get division_name
 		$sql = "SELECT 
 					tp.*,
+					tpd.submitted_by,
+					tpd.dept_approver,
+					tpd.submitted_at,
+					tpd.dept_approved_date,
+					d.di_name as division_name,
 					e1.emp_lname + ', ' + e1.emp_fname + ' ' + ISNULL(e1.emp_mid, '') + ' ' + ISNULL(e1.emp_suffix, '') as prepared_by_name,
 					e2.emp_lname + ', ' + e2.emp_fname + ' ' + ISNULL(e2.emp_mid, '') + ' ' + ISNULL(e2.emp_suffix, '') as noted_by_name,
 					e3.emp_lname + ', ' + e3.emp_fname + ' ' + ISNULL(e3.emp_mid, '') + ' ' + ISNULL(e3.emp_suffix, '') as vp_approver_name,
 					e4.emp_lname + ', ' + e4.emp_fname + ' ' + ISNULL(e4.emp_mid, '') + ' ' + ISNULL(e4.emp_suffix, '') as aspac_approver_name,
 					e5.emp_lname + ', ' + e5.emp_fname + ' ' + ISNULL(e5.emp_mid, '') + ' ' + ISNULL(e5.emp_suffix, '') as alkhemy_approver_name,
-					e6.emp_lname + ', ' + e6.emp_fname + ' ' + ISNULL(e6.emp_mid, '') + ' ' + ISNULL(e6.emp_suffix, '') as superhawk_approver_name
+					e6.emp_lname + ', ' + e6.emp_fname + ' ' + ISNULL(e6.emp_mid, '') + ' ' + ISNULL(e6.emp_suffix, '') as superhawk_approver_name,
+					e7.emp_lname + ', ' + e7.emp_fname + ' ' + ISNULL(e7.emp_mid, '') + ' ' + ISNULL(e7.emp_suffix, '') as submitted_by_name,
+					e8.emp_lname + ', ' + e8.emp_fname + ' ' + ISNULL(e8.emp_mid, '') + ' ' + ISNULL(e8.emp_suffix, '') as dept_approver_name
 				FROM training_plan tp
+				LEFT JOIN training_plan_div tpd ON tp.id = tpd.training_plan_id
+				LEFT JOIN division_list d ON tpd.div_id = d.id
 				LEFT JOIN comp201 e1 ON tp.prepared_by = e1.emp_code
 				LEFT JOIN comp201 e2 ON tp.noted_by = e2.emp_code
 				LEFT JOIN comp201 e3 ON tp.vp_approver = e3.emp_code
 				LEFT JOIN comp201 e4 ON tp.aspac_approver = e4.emp_code
 				LEFT JOIN comp201 e5 ON tp.alkhemy_approver = e5.emp_code
 				LEFT JOIN comp201 e6 ON tp.superhawk_approver = e6.emp_code
+				LEFT JOIN comp201 e7 ON tpd.submitted_by = e7.emp_code
+				LEFT JOIN comp201 e8 ON tpd.dept_approver = e8.emp_code
 				WHERE tp.id = ?";
 		$stmt = $db->prepare($sql);
 		$stmt->execute(array($plan_id));
@@ -690,6 +703,7 @@ function getTrainingPlanById(){
 					tpd.target_participants as participants,
 					tpd.plan_dates,
 					tpd.actual_plan_dates,
+					tpd.schedules,
 					tc.code as course_code,
 					tc.title as course_title,
 					tc.cost_per_hour,
@@ -703,6 +717,9 @@ function getTrainingPlanById(){
 		$stmt = $db->prepare($sql);
 		$stmt->execute(array($plan_id));
 		$details = $stmt->fetchAll(PDO::FETCH_ASSOC);
+		
+		// Don't parse schedules here - let the frontend handle it
+		// Frontend will parse the JSON string
 		
 		$db = null;
 		
@@ -815,8 +832,9 @@ function insertTrainingPlan(){
 					class_time_to, 
 					target_participants, 
 					plan_dates, 
-					actual_plan_dates
-				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+					actual_plan_dates,
+					schedules
+				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 		
 		$stmt2 = $db->prepare($sql);
 		
@@ -837,6 +855,12 @@ function insertTrainingPlan(){
 				$actual_dates_str = $detail['actual_plan_dates'];
 			}
 			
+			// Convert schedules array to JSON string
+			$schedules_json = null;
+			if(isset($detail['schedules']) && is_array($detail['schedules']) && !empty($detail['schedules'])){
+				$schedules_json = json_encode($detail['schedules']);
+			}
+			
 			$stmt2->execute(array(
 				(int)$plan_id,
 				(int)$detail['training_course_id'],
@@ -848,7 +872,8 @@ function insertTrainingPlan(){
 				isset($detail['class_time_to']) ? (string)$detail['class_time_to'] : null,
 				isset($detail['participants']) ? (string)$detail['participants'] : null,
 				$plan_dates_str,
-				$actual_dates_str
+				$actual_dates_str,
+				$schedules_json
 			));
 		}
 		
@@ -973,8 +998,9 @@ function updateTrainingPlan(){
 					class_time_to, 
 					target_participants, 
 					plan_dates, 
-					actual_plan_dates
-				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+					actual_plan_dates,
+					schedules
+				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 		
 		$stmt2 = $db->prepare($sql);
 		
@@ -995,6 +1021,12 @@ function updateTrainingPlan(){
 				$actual_dates_str = $detail['actual_plan_dates'];
 			}
 			
+			// Convert schedules array to JSON string
+			$schedules_json = null;
+			if(isset($detail['schedules']) && is_array($detail['schedules']) && !empty($detail['schedules'])){
+				$schedules_json = json_encode($detail['schedules']);
+			}
+			
 			$stmt2->execute(array(
 				(int)$plan['id'],
 				(int)$detail['training_course_id'],
@@ -1006,7 +1038,8 @@ function updateTrainingPlan(){
 				isset($detail['class_time_to']) ? (string)$detail['class_time_to'] : null,
 				isset($detail['participants']) ? (string)$detail['participants'] : null,
 				$plan_dates_str,
-				$actual_dates_str
+				$actual_dates_str,
+				$schedules_json
 			));
 		}
 		

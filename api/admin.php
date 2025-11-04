@@ -462,284 +462,284 @@ function updatePmaForm() {
     // Execute the statement
 	if ($stmt->execute()) { // Check if the main statement executed successfully
 
-	// if ($status == '3' && $type == "REGULARIZATION") {
+	if ($status == '3' && $type == "REGULARIZATION") {
 			
-	// 		try {
-	// 			$salaryRemarks = 'REGULARIZATION';
-	// 			$db = getConnection();
+			try {
+				$salaryRemarks = 'REGULARIZATION';
+				$db = getConnection();
 	
-	// 			// Insert into salary history
-	// 			$sql1 = "INSERT INTO emp_salary_history(emp_code, date_effect, basic_pay, remarks, updated_by, updated_dt) 
-	// 					 VALUES(?, ?, ?, ?, ?, ?)";
-	// 			$stmt1 = $db->prepare($sql1);
-	// 			$stmt1->execute(array(
-	// 				(string)$emp_code,
-	// 				(string)convertDate($effectivity_date),
-	// 				(string)$salary_to,
-	// 				(string)$salaryRemarks,
-	// 				(string)$system,
-	// 				(string)$updated_at
-	// 			));
+				// Insert into salary history
+				$sql1 = "INSERT INTO emp_salary_history(emp_code, date_effect, basic_pay, remarks, updated_by, updated_dt) 
+						 VALUES(?, ?, ?, ?, ?, ?)";
+				$stmt1 = $db->prepare($sql1);
+				$stmt1->execute(array(
+					(string)$emp_code,
+					(string)convertDate($effectivity_date),
+					(string)$salary_to,
+					(string)$salaryRemarks,
+					(string)$system,
+					(string)$updated_at
+				));
 				
-	// 			// Update employee probation status
-	// 			$sql2 = "UPDATE comp201 
-	// 					 SET emp_probi = 'NO', emp_type = ? 
-	// 					 WHERE emp_code = ?";
-	// 			$stmt2 = $db->prepare($sql2);
-	// 			$stmt2->execute(array(
-	// 				(string)$empType,
-	// 				(string)$emp_code
-	// 			));
+				// Update employee probation status
+				$sql2 = "UPDATE comp201 
+						 SET emp_probi = 'NO', emp_type = ? 
+						 WHERE emp_code = ?";
+				$stmt2 = $db->prepare($sql2);
+				$stmt2->execute(array(
+					(string)$empType,
+					(string)$emp_code
+				));
 	
-	// 			// Prepare success response
-	// 			$response = array(
-	// 				'status' => 'success',
-	// 				'message' => 'Data updated successfully.'
-	// 			);
-	// 		} catch (PDOException $e) {
-	// 			// Handle database errors
-	// 			$response =  array(
-	// 				'status' => 'error',
-	// 				'message' => 'Database error: ' . $e->getMessage()
-	// 			);
-	// 		}
-	// } else if($status == '3' && $type == "TRANSFER" && $isTemp =='0'){
+				// Prepare success response
+				$response = array(
+					'status' => 'success',
+					'message' => 'Data updated successfully.'
+				);
+			} catch (PDOException $e) {
+				// Handle database errors
+				$response =  array(
+					'status' => 'error',
+					'message' => 'Database error: ' . $e->getMessage()
+				);
+			}
+	} else if($status == '3' && $type == "TRANSFER" && $isTemp =='0'){
 			
-	// 	try {
+		try {
 			
-	// 		// Update employee probation status
-	// 		$sql2 = "UPDATE comp201 
-	// 					SET emp_branch = ? 
-	// 					WHERE emp_code = ?";
-	// 		$stmt2 = $db->prepare($sql2);
-	// 		$stmt2->execute(array(
-	// 			(string)$branch_name_to,
-	// 			(string)$emp_code)
-	// 		);
+			// Update employee probation status
+			$sql2 = "UPDATE comp201 
+						SET emp_branch = ? 
+						WHERE emp_code = ?";
+			$stmt2 = $db->prepare($sql2);
+			$stmt2->execute(array(
+				(string)$branch_name_to,
+				(string)$emp_code)
+			);
 
-	// 			// Prepare success response
-	// 			$response = array(
-	// 				'status' => 'success',
-	// 				'message' => 'Data updated successfully.'
-	// 			);
-	// 		} catch (PDOException $e) {
-	// 			// Handle database errors
-	// 			$response =  array(
-	// 				'status' => 'error',
-	// 				'message' => 'Database error: ' . $e->getMessage()
-	// 			);
-	// 		}
-	// }else if($status == '3' && $type == "CHANGE OF TITLE" ){
+				// Prepare success response
+				$response = array(
+					'status' => 'success',
+					'message' => 'Data updated successfully.'
+				);
+			} catch (PDOException $e) {
+				// Handle database errors
+				$response =  array(
+					'status' => 'error',
+					'message' => 'Database error: ' . $e->getMessage()
+				);
+			}
+	}else if($status == '3' && $type == "CHANGE OF TITLE" ){
 			
-	// 	try {
+		try {
 
-	// 		$salaryRemarks = 'CHANGE OF TITLE';
-	// 		$db = getConnection();
+			$salaryRemarks = 'CHANGE OF TITLE';
+			$db = getConnection();
 
-	// 		// Insert into salary history
-	// 		$sql1 = "INSERT INTO emp_salary_history(emp_code, date_effect, basic_pay, remarks, updated_by, updated_dt) 
-	// 					VALUES(?, ?, ?, ?, ?, ?)";
-	// 		$stmt1 = $db->prepare($sql1);
-	// 		$stmt1->execute(array(
-	// 			(string)$emp_code,
-	// 			(string)convertDate($effectivity_date),
-	// 			(string)$salary_to,
-	// 			(string)$salaryRemarks,
-	// 			(string)$system,
-	// 			(string)$updated_at
-	// 		));
+			// Insert into salary history
+			$sql1 = "INSERT INTO emp_salary_history(emp_code, date_effect, basic_pay, remarks, updated_by, updated_dt) 
+						VALUES(?, ?, ?, ?, ?, ?)";
+			$stmt1 = $db->prepare($sql1);
+			$stmt1->execute(array(
+				(string)$emp_code,
+				(string)convertDate($effectivity_date),
+				(string)$salary_to,
+				(string)$salaryRemarks,
+				(string)$system,
+				(string)$updated_at
+			));
 			
-	// 		// Update employee probation status
-	// 		$sql2 = "UPDATE comp201 
-	// 					SET position_lvl = ? ,post_desc = ?, emp_branch= ?, proj_assigned =?, proj_name = ? 
-	// 					WHERE emp_code = ?";
-	// 		$stmt2 = $db->prepare($sql2);
-	// 		$stmt2->execute(array(
-	// 			(string)$position_lvl_to,
-	// 			(string)$post_desc_to,
-	// 			(string)$branch_name_to,
-	// 			(string)$proj_assigned_to,
-	// 			(string)$proj_name_to,
-	// 			(string)$emp_code
-	// 		));
+			// Update employee probation status
+			$sql2 = "UPDATE comp201 
+						SET position_lvl = ? ,post_desc = ?, emp_branch= ?, proj_assigned =?, proj_name = ? 
+						WHERE emp_code = ?";
+			$stmt2 = $db->prepare($sql2);
+			$stmt2->execute(array(
+				(string)$position_lvl_to,
+				(string)$post_desc_to,
+				(string)$branch_name_to,
+				(string)$proj_assigned_to,
+				(string)$proj_name_to,
+				(string)$emp_code
+			));
 
 
-	// 		// Update employee probation status
-	// 		$sql2 = "UPDATE employee_record 
-	// 					SET dept_code = ? , dept_des = ?, div_code= ?, div_des =?, sect_code = ? , sect_des = ? 
-	// 					WHERE emp_code = ?";
-	// 		$stmt2 = $db->prepare($sql2);
-	// 		$stmt2->execute(array(
-	// 			(int)$dept_des_id_to,
-	// 			(string)$dept_des_to,
-	// 			(int)$div_des_id_to,
-	// 			(string)$div_des_to,
-	// 			(int)$sect_des_id_to,
-	// 			(string)$sect_des_to,
-	// 			(string)$emp_code
-	// 		));
-	// 			// Prepare success response
-	// 			$response = array(
-	// 				'status' => 'success',
-	// 				'message' => 'Data updated successfully.'
-	// 			);
-	// 		} catch (PDOException $e) {
-	// 			// Handle database errors
-	// 			$response =  array(
-	// 				'status' => 'error',
-	// 				'message' => 'Database error: ' . $e->getMessage()
-	// 			);
-	// 		}
-	// }else if($status == '3' && $type == "PROMOTION" && $isTemp =='0'){
+			// Update employee probation status
+			$sql2 = "UPDATE employee_record 
+						SET dept_code = ? , dept_des = ?, div_code= ?, div_des =?, sect_code = ? , sect_des = ? 
+						WHERE emp_code = ?";
+			$stmt2 = $db->prepare($sql2);
+			$stmt2->execute(array(
+				(int)$dept_des_id_to,
+				(string)$dept_des_to,
+				(int)$div_des_id_to,
+				(string)$div_des_to,
+				(int)$sect_des_id_to,
+				(string)$sect_des_to,
+				(string)$emp_code
+			));
+				// Prepare success response
+				$response = array(
+					'status' => 'success',
+					'message' => 'Data updated successfully.'
+				);
+			} catch (PDOException $e) {
+				// Handle database errors
+				$response =  array(
+					'status' => 'error',
+					'message' => 'Database error: ' . $e->getMessage()
+				);
+			}
+	}else if($status == '3' && $type == "PROMOTION" && $isTemp =='0'){
 			
-	// 	try {
+		try {
 
 
-	// 		$salaryRemarks = 'PROMOTION';
-	// 		$db = getConnection();
+			$salaryRemarks = 'PROMOTION';
+			$db = getConnection();
 
-	// 		// Insert into salary history
-	// 		$sql1 = "INSERT INTO emp_salary_history(emp_code, date_effect, basic_pay, remarks, updated_by, updated_dt) 
-	// 					VALUES(?, ?, ?, ?, ?, ?)";
-	// 		$stmt1 = $db->prepare($sql1);
-	// 		$stmt1->execute(array(
-	// 			(string)$emp_code,
-	// 			(string)convertDate($effectivity_date),
-	// 			(string)$salary_to,
-	// 			(string)$salaryRemarks,
-	// 			(string)$system,
-	// 			(string)$updated_at
-	// 		));
+			// Insert into salary history
+			$sql1 = "INSERT INTO emp_salary_history(emp_code, date_effect, basic_pay, remarks, updated_by, updated_dt) 
+						VALUES(?, ?, ?, ?, ?, ?)";
+			$stmt1 = $db->prepare($sql1);
+			$stmt1->execute(array(
+				(string)$emp_code,
+				(string)convertDate($effectivity_date),
+				(string)$salary_to,
+				(string)$salaryRemarks,
+				(string)$system,
+				(string)$updated_at
+			));
 			
-	// 		// Update employee probation status
-	// 		$sql2 = "UPDATE comp201 
-	// 					SET position_lvl = ? ,post_desc = ?, emp_branch= ?, proj_assigned =?, proj_name = ? 
-	// 					WHERE emp_code = ?";
-	// 		$stmt2 = $db->prepare($sql2);
-	// 		$stmt2->execute(array(
-	// 			(string)$position_lvl_to,
-	// 			(string)$post_desc_to,
-	// 			(string)$branch_name_to,
-	// 			(string)$proj_assigned_to,
-	// 			(string)$proj_name_to,
-	// 			(string)$emp_code
-	// 		));
+			// Update employee probation status
+			$sql2 = "UPDATE comp201 
+						SET position_lvl = ? ,post_desc = ?, emp_branch= ?, proj_assigned =?, proj_name = ? 
+						WHERE emp_code = ?";
+			$stmt2 = $db->prepare($sql2);
+			$stmt2->execute(array(
+				(string)$position_lvl_to,
+				(string)$post_desc_to,
+				(string)$branch_name_to,
+				(string)$proj_assigned_to,
+				(string)$proj_name_to,
+				(string)$emp_code
+			));
 
 
-	// 		// Update employee probation status
-	// 		$sql2 = "UPDATE employee_record 
-	// 					SET dept_code = ? , dept_des = ?, div_code= ?, div_des =?, sect_code = ? , sect_des = ? 
-	// 					WHERE emp_code = ?";
-	// 		$stmt2 = $db->prepare($sql2);
-	// 		$stmt2->execute(array(
-	// 			(int)$dept_des_id_to,
-	// 			(string)$dept_des_to,
-	// 			(int)$div_des_id_to,
-	// 			(string)$div_des_to,
-	// 			(int)$sect_des_id_to,
-	// 			(string)$sect_des_to,
-	// 			(string)$emp_code
-	// 		));
+			// Update employee probation status
+			$sql2 = "UPDATE employee_record 
+						SET dept_code = ? , dept_des = ?, div_code= ?, div_des =?, sect_code = ? , sect_des = ? 
+						WHERE emp_code = ?";
+			$stmt2 = $db->prepare($sql2);
+			$stmt2->execute(array(
+				(int)$dept_des_id_to,
+				(string)$dept_des_to,
+				(int)$div_des_id_to,
+				(string)$div_des_to,
+				(int)$sect_des_id_to,
+				(string)$sect_des_to,
+				(string)$emp_code
+			));
 
-	// 			// Prepare success response
-	// 			$response = array(
-	// 				'status' => 'success',
-	// 				'message' => 'Data updated successfully.'
-	// 			);
-	// 		} catch (PDOException $e) {
-	// 			// Handle database errors
-	// 			$response =  array(
-	// 				'status' => 'error',
-	// 				'message' => 'Database error: ' . $e->getMessage()
-	// 			);
-	// 		}
-	// }
-	// else if($status == '3' && $type == "RECLASSIFICATION" ){
+				// Prepare success response
+				$response = array(
+					'status' => 'success',
+					'message' => 'Data updated successfully.'
+				);
+			} catch (PDOException $e) {
+				// Handle database errors
+				$response =  array(
+					'status' => 'error',
+					'message' => 'Database error: ' . $e->getMessage()
+				);
+			}
+	}
+	else if($status == '3' && $type == "RECLASSIFICATION" ){
 			
-	// 	try {
+		try {
 
 
-	// 		$salaryRemarks = 'RECLASSIFICATION';
-	// 		$db = getConnection();
+			$salaryRemarks = 'RECLASSIFICATION';
+			$db = getConnection();
 
 		
 			
-	// 		// Update employee probation status
-	// 		$sql2 = "UPDATE comp201 
-	// 					SET position_lvl = ? ,post_desc = ?, emp_branch= ?, proj_assigned =?, proj_name = ? 
-	// 					WHERE emp_code = ?";
-	// 		$stmt2 = $db->prepare($sql2);
-	// 		$stmt2->execute(array(
-	// 			(string)$position_lvl_to,
-	// 			(string)$post_desc_to,
-	// 			(string)$branch_name_to,
-	// 			(string)$proj_assigned_to,
-	// 			(string)$proj_name_to,
-	// 			(string)$emp_code
-	// 		));
+			// Update employee probation status
+			$sql2 = "UPDATE comp201 
+						SET position_lvl = ? ,post_desc = ?, emp_branch= ?, proj_assigned =?, proj_name = ? 
+						WHERE emp_code = ?";
+			$stmt2 = $db->prepare($sql2);
+			$stmt2->execute(array(
+				(string)$position_lvl_to,
+				(string)$post_desc_to,
+				(string)$branch_name_to,
+				(string)$proj_assigned_to,
+				(string)$proj_name_to,
+				(string)$emp_code
+			));
 
 
-	// 		// Update employee probation status
-	// 		$sql2 = "UPDATE employee_record 
-	// 					SET dept_code = ? , dept_des = ?, div_code= ?, div_des =?, sect_code = ? , sect_des = ? 
-	// 					WHERE emp_code = ?";
-	// 		$stmt2 = $db->prepare($sql2);
-	// 		$stmt2->execute(array(
-	// 			(int)$dept_des_id_to,
-	// 			(string)$dept_des_to,
-	// 			(int)$div_des_id_to,
-	// 			(string)$div_des_to,
-	// 			(int)$sect_des_id_to,
-	// 			(string)$sect_des_to,
-	// 			(string)$emp_code
-	// 		));
+			// Update employee probation status
+			$sql2 = "UPDATE employee_record 
+						SET dept_code = ? , dept_des = ?, div_code= ?, div_des =?, sect_code = ? , sect_des = ? 
+						WHERE emp_code = ?";
+			$stmt2 = $db->prepare($sql2);
+			$stmt2->execute(array(
+				(int)$dept_des_id_to,
+				(string)$dept_des_to,
+				(int)$div_des_id_to,
+				(string)$div_des_to,
+				(int)$sect_des_id_to,
+				(string)$sect_des_to,
+				(string)$emp_code
+			));
 
-	// 			// Prepare success response
-	// 			$response = array(
-	// 				'status' => 'success',
-	// 				'message' => 'Data updated successfully.'
-	// 			);
-	// 		} catch (PDOException $e) {
-	// 			// Handle database errors
-	// 			$response =  array(
-	// 				'status' => 'error',
-	// 				'message' => 'Database error: ' . $e->getMessage()
-	// 			);
-	// 		}
-	// }else if($status == '3' && $type == "SALARY ADJUSTMENT" ){
+				// Prepare success response
+				$response = array(
+					'status' => 'success',
+					'message' => 'Data updated successfully.'
+				);
+			} catch (PDOException $e) {
+				// Handle database errors
+				$response =  array(
+					'status' => 'error',
+					'message' => 'Database error: ' . $e->getMessage()
+				);
+			}
+	}else if($status == '3' && $type == "SALARY ADJUSTMENT" ){
 			
-	// 	try {
+		try {
 
 
-	// 		$salaryRemarks = 'SALARY ADJUSTMENT';
-	// 		$db = getConnection();
+			$salaryRemarks = 'SALARY ADJUSTMENT';
+			$db = getConnection();
 
-	// 		// Insert into salary history
-	// 		$sql1 = "INSERT INTO emp_salary_history(emp_code, date_effect, basic_pay, remarks, updated_by, updated_dt) 
-	// 					VALUES(?, ?, ?, ?, ?, ?)";
-	// 		$stmt1 = $db->prepare($sql1);
-	// 		$stmt1->execute(array(
-	// 			(string)$emp_code,
-	// 			(string)convertDate($effectivity_date),
-	// 			(string)$salary_to,
-	// 			(string)$salaryRemarks,
-	// 			(string)$system,
-	// 			(string)$updated_at
-	// 		));
+			// Insert into salary history
+			$sql1 = "INSERT INTO emp_salary_history(emp_code, date_effect, basic_pay, remarks, updated_by, updated_dt) 
+						VALUES(?, ?, ?, ?, ?, ?)";
+			$stmt1 = $db->prepare($sql1);
+			$stmt1->execute(array(
+				(string)$emp_code,
+				(string)convertDate($effectivity_date),
+				(string)$salary_to,
+				(string)$salaryRemarks,
+				(string)$system,
+				(string)$updated_at
+			));
 
-	// 			// Prepare success response
-	// 			$response = array(
-	// 				'status' => 'success',
-	// 				'message' => 'Data updated successfully.'
-	// 			);
-	// 		} catch (PDOException $e) {
-	// 			// Handle database errors
-	// 			$response =  array(
-	// 				'status' => 'error',
-	// 				'message' => 'Database error: ' . $e->getMessage()
-	// 			);
-	// 		}
-	// }
+				// Prepare success response
+				$response = array(
+					'status' => 'success',
+					'message' => 'Data updated successfully.'
+				);
+			} catch (PDOException $e) {
+				// Handle database errors
+				$response =  array(
+					'status' => 'error',
+					'message' => 'Database error: ' . $e->getMessage()
+				);
+			}
+	}
 	
 	
 	
@@ -5113,6 +5113,7 @@ function getEmpDetailsFromPayroll(){
 	$hris_code = $data['emp_code'];
 	$emp_code = $data['emp_code'];
 	$payroll_db = $data['database'];
+	$pmaData = $data['pmaData'];
 
 	error_log($emp_code);
 	
@@ -5402,7 +5403,13 @@ function getEmpDetailsFromPayroll(){
 		$data['branch'] = $branch[0];
 		$data['vl'] = $vl;
 		$data['sl'] = $sl;
-		$data['salary'] = isset($salary[0]) ? $salary[0] : null;
+		if($pmaData == '1'){
+		     $data['salary'] = isset($salary[0]) ? $salary[0] : null;
+
+		}else{
+			$data['salary'] = null;
+		}
+	
 
 		$data['pmaPmes'] = $pmaPmes;
 		$data['preTraining'] = $preTraining;

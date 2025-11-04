@@ -838,7 +838,7 @@ function loginUser() {
 									}else{
 										
 										$response['isHead'] = false;
-										
+											
 									}
 									
 
@@ -3414,7 +3414,51 @@ function getWorkSchedLeave(){
 }
 
 
+// function getWorkSched(){
+
+	
+// 	$app = Slim::getInstance();   
+// 	$app->response()->header("Content-Type", "application/json");
+// 	$post = json_decode($app->request()->getBody());
+// 	$data = get_object_vars($post);
+
+// 	//$schedID = $data['schedID'];
+// 	$userID = $data['userID'];
+	
+
+// 	try{
+// 		$data = array();
+// 		$sql = "SELECT (CONVERT(TIME(0),day_in) )AS time_in , (CONVERT(TIME(0),day_out) ) AS time_out, day_type AS sched_type, day_code, group_code AS sched_grp_id FROM group_schedule_hdr 
+// 				LEFT OUTER JOIN comp201 ON group_schedule_hdr.group_code = comp201.schedule_code WHERE comp201.emp_code = ?
+
+// 				ORDER BY CASE
+// 		 		WHEN day_code = 'Sunday' THEN 1
+// 		 		WHEN day_code = 'Monday' THEN 2
+// 		 		WHEN day_code = 'Tuesday' THEN 3
+// 		 		WHEN day_code = 'Wednesday' THEN 4
+// 		 		WHEN day_code = 'Thursday' THEN 5
+// 		 		WHEN day_code = 'Friday' THEN 6
+// 		 		WHEN day_code = 'Saturday' THEN 7 END ASC
+// 				";
+		
+
+// 		$db = getConnection();
+// 		$stmt = $db->prepare($sql);  
+// 		$stmt->execute(array($userID));
+// 		while ( $row = $stmt->fetch()) {
+// 			array_filter($row);
+// 		    $data[] = $row;
+// 		}
+
+// 	}catch(PDOException $e) {
+// 		echo '{"error":{"text":"'. $e->getMessage() .'"}}'; 
+// 	}
+// 	echo json_encode($data);
+// }
+
 function getWorkSched(){
+
+	
 	$app = Slim::getInstance();   
 	$app->response()->header("Content-Type", "application/json");
 	$post = json_decode($app->request()->getBody());
@@ -3423,26 +3467,16 @@ function getWorkSched(){
 	//$schedID = $data['schedID'];
 	$userID = $data['userID'];
 
+
 	try{
 		$data = array();
-		$sql = "SELECT (CONVERT(TIME(0),day_in) )AS time_in , (CONVERT(TIME(0),day_out) ) AS time_out, day_type AS sched_type, day_code, group_code AS sched_grp_id FROM group_schedule_hdr 
-				LEFT OUTER JOIN comp201 ON group_schedule_hdr.group_code = comp201.schedule_code WHERE comp201.emp_code = ?
-
-				ORDER BY CASE
-		 		WHEN day_code = 'Sunday' THEN 1
-		 		WHEN day_code = 'Monday' THEN 2
-		 		WHEN day_code = 'Tuesday' THEN 3
-		 		WHEN day_code = 'Wednesday' THEN 4
-		 		WHEN day_code = 'Thursday' THEN 5
-		 		WHEN day_code = 'Friday' THEN 6
-		 		WHEN day_code = 'Saturday' THEN 7 END ASC
-				";
-		
+		$sql = "SELECT day_in as time_in , day_out as time_out, day_type as sched_type, * FROM group_schedule_dtl WHERE emp_code = ?";
 
 		$db = getConnection();
 		$stmt = $db->prepare($sql);  
 		$stmt->execute(array($userID));
 		while ( $row = $stmt->fetch()) {
+			
 			array_filter($row);
 		    $data[] = $row;
 		}
