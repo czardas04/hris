@@ -1525,6 +1525,8 @@ function getMyTrainingPlanDivisions(){
 					tpd.status,
 					tpd.submitted_at,
 					tpd.created_at,
+					tpd.dept_approver,
+					tpd.dept_approved_date,
 					tp.tp_year,
 					dh.dept_name,
 					dl.Div_name,
@@ -1554,6 +1556,58 @@ function getMyTrainingPlanDivisions(){
 }
 
 /**
+ * Check if a training plan division already exists for a given master plan and division
+ */
+function checkExistingTrainingPlanDiv(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$training_plan_id = isset($data['training_plan_id']) ? strval($data['training_plan_id']) : '';
+	$div_id = isset($data['div_id']) ? strval($data['div_id']) : '';
+	
+	error_log("Checking existing training plan - Plan ID: $training_plan_id, Div ID: $div_id");
+	
+	try {
+		$db = getConnection();
+		
+		// Check if a training_plan_div entry exists for this plan and division (any status)
+		$sql = "SELECT tpd.*, 
+				   c.emp_fname + ' ' + c.emp_lname + ' ' + ISNULL(c.emp_suffix, '') as created_by_name
+				FROM training_plan_div tpd
+				LEFT JOIN comp201 c ON tpd.created_by = c.emp_code
+				WHERE CAST(tpd.training_plan_id AS VARCHAR) = ? 
+				AND CAST(tpd.div_id AS VARCHAR) = ?";
+		
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array($training_plan_id, $div_id));
+		$existing = $stmt->fetch(PDO::FETCH_ASSOC);
+		
+		error_log("Query result: " . ($existing ? "Found existing plan" : "No existing plan"));
+		
+		if($existing) {
+			echo json_encode(array(
+				'exists' => true,
+				'plan' => $existing
+			));
+		} else {
+			echo json_encode(array(
+				'exists' => false
+			));
+		}
+		
+		$db = null;
+		
+	} catch(PDOException $e) {
+		echo json_encode(array(
+			'error' => true,
+			'message' => 'Error checking existing training plan: ' . $e->getMessage()
+		));
+	}
+}
+
+/**
  * Create new training plan division entry with participants in one transaction
  * UPDATED: October 22, 2025 - Combined insert to handle both plan_div and participants atomically
  */
@@ -1567,7 +1621,7 @@ function createTrainingPlanDivision(){
 	$dept_id = isset($data['dept_id']) ? $data['dept_id'] : '';
 	$div_id = isset($data['div_id']) ? $data['div_id'] : '';
 	$created_by = isset($data['created_by']) ? $data['created_by'] : '';
-	$status = isset($data['status']) ? $data['status'] : 'Draft';
+	$status = isset($data['status']) ? $data['status'] : 'D'; // D = Draft
 	$submitted_by = isset($data['submitted_by']) ? $data['submitted_by'] : $created_by;
 	
 	// Handle participants - convert from object to array if needed
@@ -1585,21 +1639,36 @@ function createTrainingPlanDivision(){
 	try {
 		$db = getConnection();
 		
+		// UPDATED: November 10, 2025 - Fetch dept_approver from department_head table based on dept_id
+		$dept_approver = null;
+		if($dept_id){
+			$deptHeadSql = "SELECT dept_head_id FROM department_head WHERE dept_id = ?";
+			$deptHeadStmt = $db->prepare($deptHeadSql);
+			$deptHeadStmt->execute(array($dept_id));
+			$deptHeadRow = $deptHeadStmt->fetch(PDO::FETCH_ASSOC);
+			if($deptHeadRow){
+				$dept_approver = $deptHeadRow['dept_head_id'];
+			}
+			$deptHeadStmt->closeCursor();
+		}
+		
 		// Log incoming data for debugging
 		error_log("createTrainingPlanDivision called");
 		error_log("Participants count: " . count($participants));
 		
-		// Set submitted_at if status is not Draft
-		$submitted_at = ($status != 'Draft') ? 'GETDATE()' : 'NULL';
+		// Set submitted_at if status is not Draft (D)
+		$submitted_at = ($status != 'D') ? 'GETDATE()' : 'NULL';
+		$dept_approved_date = ($dept_approver && $status != 'D') ? 'GETDATE()' : 'NULL';
 		
+		// UPDATED: November 10, 2025 - Include dept_approver and dept_approved_date in INSERT
 		// Insert training_plan_div
 		$sql = "INSERT INTO training_plan_div 
-				(training_plan_id, dept_id, div_id, created_by, submitted_by, status, submitted_at, created_at, updated_at)
+				(training_plan_id, dept_id, div_id, created_by, submitted_by, dept_approver, status, submitted_at, dept_approved_date, created_at, updated_at)
 				OUTPUT INSERTED.id
-				VALUES (?, ?, ?, ?, ?, ?, " . $submitted_at . ", GETDATE(), GETDATE())";
+				VALUES (?, ?, ?, ?, ?, ?, ?, " . $submitted_at . ", " . $dept_approved_date . ", GETDATE(), GETDATE())";
 		
 		$stmt = $db->prepare($sql);
-		$stmt->execute(array($training_plan_id, $dept_id, $div_id, $created_by, $submitted_by, $status));
+		$stmt->execute(array($training_plan_id, $dept_id, $div_id, $created_by, $submitted_by, $dept_approver, $status));
 		
 		// Get the inserted ID from OUTPUT clause
 		$row = $stmt->fetch();
@@ -1681,27 +1750,72 @@ function updateTrainingPlanDivision(){
 	try {
 		$db = getConnection();
 		
-		// UPDATED: October 22, 2025 - Only set submitted_at and submitted_by if status is NOT Draft
-		if($status === 'Draft'){
-			// Draft: Don't update submitted_at or submitted_by
-			$sql = "UPDATE training_plan_div 
-					SET status = ?, 
-						updated_at = GETDATE()
-					WHERE id = ?";
-			
-			$stmt = $db->prepare($sql);
-			$stmt->execute(array($status, $id));
+		// UPDATED: November 10, 2025 - Fetch dept_approver from department_head table based on dept_id
+		// Get the dept_id for this training_plan_div
+		$getDeptSql = "SELECT dept_id FROM training_plan_div WHERE id = ?";
+		$getDeptStmt = $db->prepare($getDeptSql);
+		$getDeptStmt->execute(array($id));
+		$getDeptRow = $getDeptStmt->fetch(PDO::FETCH_ASSOC);
+		$dept_id = $getDeptRow ? $getDeptRow['dept_id'] : null;
+		$getDeptStmt->closeCursor();
+		
+		// Fetch the department head based on dept_id
+		$dept_approver = null;
+		if($dept_id){
+			$deptHeadSql = "SELECT dept_head_id FROM department_head WHERE dept_id = ?";
+			$deptHeadStmt = $db->prepare($deptHeadSql);
+			$deptHeadStmt->execute(array($dept_id));
+			$deptHeadRow = $deptHeadStmt->fetch(PDO::FETCH_ASSOC);
+			if($deptHeadRow){
+				$dept_approver = $deptHeadRow['dept_head_id'];
+			}
+			$deptHeadStmt->closeCursor();
+		}
+		
+		error_log("Fetched dept_approver: $dept_approver for dept_id: $dept_id");
+		
+		// UPDATED: November 10, 2025 - Handle dept_approver and status properly
+		if($status === 'Draft' || $status === 'D'){
+			// Draft: Don't update submitted_at or submitted_by, but update dept_approver if provided
+			if($dept_approver){
+				$sql = "UPDATE training_plan_div 
+						SET status = 'D', 
+							dept_approver = ?,
+							updated_at = GETDATE()
+						WHERE id = ?";
+				$stmt = $db->prepare($sql);
+				$stmt->execute(array($dept_approver, $id));
+			} else {
+				$sql = "UPDATE training_plan_div 
+						SET status = 'D', 
+							updated_at = GETDATE()
+						WHERE id = ?";
+				$stmt = $db->prepare($sql);
+				$stmt->execute(array($id));
+			}
 		} else {
-			// Submitted/Approved: Update submitted_at and submitted_by
-			$sql = "UPDATE training_plan_div 
-					SET status = ?, 
-						submitted_by = ?,
-						submitted_at = GETDATE(), 
-						updated_at = GETDATE()
-					WHERE id = ?";
-			
-			$stmt = $db->prepare($sql);
-			$stmt->execute(array($status, $submitted_by, $id));
+			// Submitted (S/Approved) or other: Update submitted_at, submitted_by, and dept_approver
+			if($dept_approver){
+				$sql = "UPDATE training_plan_div 
+						SET status = ?, 
+							submitted_by = ?,
+							dept_approver = ?,
+							dept_approved_date = GETDATE(),
+							submitted_at = GETDATE(), 
+							updated_at = GETDATE()
+						WHERE id = ?";
+				$stmt = $db->prepare($sql);
+				$stmt->execute(array($status, $submitted_by, $dept_approver, $id));
+			} else {
+				$sql = "UPDATE training_plan_div 
+						SET status = ?, 
+							submitted_by = ?,
+							submitted_at = GETDATE(), 
+							updated_at = GETDATE()
+						WHERE id = ?";
+				$stmt = $db->prepare($sql);
+				$stmt->execute(array($status, $submitted_by, $id));
+			}
 		}
 		$stmt->closeCursor();
 		
@@ -1766,14 +1880,14 @@ function deleteTrainingPlanDivision(){
 	try {
 		$db = getConnection();
 		
-		// Check if status is Draft
+		// UPDATED: November 10, 2025 - Check if status is Draft (D)
 		$checkSql = "SELECT status FROM training_plan_div WHERE id = ?";
 		$checkStmt = $db->prepare($checkSql);
 		$checkStmt->execute(array($id));
 		$row = $checkStmt->fetch(PDO::FETCH_ASSOC);
 		$checkStmt->closeCursor();
 		
-		if($row && $row['status'] != 'Draft'){
+		if($row && $row['status'] != 'D' && $row['status'] != 'Draft'){
 			echo json_encode(array('success' => false, 'message' => 'Only Draft entries can be deleted'));
 			return;
 		}
@@ -1813,7 +1927,7 @@ function submitTrainingPlanDivision(){
 		$db = getConnection();
 		
 		$sql = "UPDATE training_plan_div 
-				SET status = 'Submitted', submitted_at = GETDATE(), updated_at = GETDATE()
+				SET status = 'S', submitted_at = GETDATE(), updated_at = GETDATE()
 				WHERE id = ?";
 		
 		$stmt = $db->prepare($sql);
@@ -1975,6 +2089,483 @@ function saveTrainingPlanParticipants(){
 		
 	} catch(PDOException $e) {
 		echo json_encode(array('success' => false, 'message' => $e->getMessage()));
+	}
+}
+
+// ============================================
+// TRAINING PLAN APPROVAL WORKFLOW - November 4, 2025
+// Multi-level approval system: FR → R → FN → FVP → FAP → X
+// ============================================
+
+/**
+ * Get Training Plans for Approval
+ * Excludes D (Disapproved) and R (Reviewed) status
+ * Returns plans that need approval action
+ */
+function getTrainingPlansForApproval(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	
+	try {
+		$db = getConnection();
+		
+		// Get training plans that need approval (FR, FN, FVP, FAP statuses)
+		$sql = "SELECT 
+					tp.id,
+					tp.tp_year,
+					tp.status,
+					tp.prepared_by,
+					tp.noted_by,
+					tp.reviewed_by,
+					tp.vp_approver,
+					tp.aspac_approver,
+					tp.alkhemy_approver,
+					tp.superhawk_approver,
+					tp.reviewed_date,
+					tp.noted_date,
+					tp.vp_approved_date,
+					tp.aspac_approved_date,
+					tp.alkhemy_approved_date,
+					tp.superhawk_approved_date,
+					tp.completed_date,
+					tp.cancelled_date,
+					tp.cancelled_by,
+					tp.created_at,
+					tp.updated_at,
+					preparer.emp_fname + ' ' + preparer.emp_lname as prepared_by_name,
+					noter_emp.emp_fname + ' ' + noter_emp.emp_lname as noted_by_name,
+					reviewer.emp_fname + ' ' + reviewer.emp_lname as reviewed_by_name
+				FROM training_plan tp
+				LEFT JOIN comp201 preparer ON tp.prepared_by = preparer.emp_code
+				LEFT JOIN comp201 noter_emp ON tp.noted_by = noter_emp.emp_code
+				LEFT JOIN comp201 reviewer ON tp.reviewed_by = reviewer.emp_code
+				WHERE tp.status IN ('FR', 'FN', 'FVP', 'FAP')
+				ORDER BY tp.created_at DESC";
+		
+		$stmt = $db->query($sql);
+		$plans = $stmt->fetchAll(PDO::FETCH_ASSOC);
+		
+		$db = null;
+		
+		echo json_encode(array(
+			'status' => 'success',
+			'data' => utf8ize($plans)
+		));
+		
+	} catch(PDOException $e) {
+		echo json_encode(array(
+			'status' => 'error',
+			'message' => 'Error fetching training plans: ' . $e->getMessage()
+		));
+	}
+}
+
+/**
+ * Get Training Plan Divisions for Department Head Approval
+ * Returns training_plan_div records where status='S' (Submitted) 
+ * and dept_approver matches the current user
+ */
+function getTrainingPlanDivForApproval(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$currentUserId = isset($data['currentUserId']) ? $data['currentUserId'] : '';
+	
+	try {
+		$db = getConnection();
+		
+		// Get training plan divisions that need department head approval
+		$sql = "SELECT 
+					tpd.id,
+					tpd.training_plan_id,
+					tpd.div_id,
+					tpd.dept_id,
+					tpd.status,
+					tpd.created_by,
+					tpd.submitted_by,
+					tpd.dept_approver,
+					tpd.dept_approved_date,
+					tpd.submitted_at,
+					tpd.created_at,
+					tpd.updated_at,
+					tp.tp_year as training_year,
+					div.di_name as div_name,
+					dh.dept_name,
+					submitted_by_emp.emp_fname + ' ' + submitted_by_emp.emp_lname as div_head_name,
+					dept_approver_emp.emp_fname + ' ' + dept_approver_emp.emp_lname as dept_approver_name
+				FROM training_plan_div tpd
+				INNER JOIN training_plan tp ON tpd.training_plan_id = tp.id
+				LEFT JOIN division_list div ON tpd.div_id = div.id
+				LEFT JOIN department_head dh ON tpd.dept_id = dh.dept_id
+				LEFT JOIN comp201 submitted_by_emp ON tpd.submitted_by = submitted_by_emp.emp_code
+				LEFT JOIN comp201 dept_approver_emp ON tpd.dept_approver = dept_approver_emp.emp_code
+				WHERE tpd.status = 'S'
+				AND tpd.dept_approver = ?
+				ORDER BY tpd.submitted_at DESC, tpd.created_at DESC";
+		
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array($currentUserId));
+		$plans = $stmt->fetchAll(PDO::FETCH_ASSOC);
+		
+		$db = null;
+		
+		echo json_encode(array(
+			'status' => 'success',
+			'data' => utf8ize($plans)
+		));
+		
+	} catch(PDOException $e) {
+		echo json_encode(array(
+			'status' => 'error',
+			'message' => 'Error loading training plan divisions for approval: ' . $e->getMessage()
+		));
+	}
+}
+
+/**
+ * Approve Training Plan
+ * Handles multi-level approval workflow
+ */
+function approveTrainingPlan(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$planId = $data['planId'];
+	$currentUser = isset($_SESSION['emp_code']) ? $_SESSION['emp_code'] : 'SYSTEM';
+	
+	try {
+		$db = getConnection();
+		$currentDateTime = date('Y-m-d H:i:s'); // For all datetime fields
+		
+		// Get current status
+		$stmt = $db->prepare("SELECT status FROM training_plan WHERE id = ?");
+		$stmt->execute(array($planId));
+		$planRow = $stmt->fetch(PDO::FETCH_ASSOC);
+		$stmt->closeCursor(); // Must close cursor before next prepare
+		
+		if (!$planRow) {
+			throw new Exception('Training plan not found');
+		}
+		
+		$currentStatus = $planRow['status'];
+		$nextStatus = '';
+		$message = 'Training plan approved successfully!';
+		
+		// Determine next status and execute update
+		switch($currentStatus) {
+			case 'FR': // For Review -> Reviewed
+				$nextStatus = 'R';
+				$stmt = $db->prepare("UPDATE training_plan 
+					SET status = ?, reviewed_by = ?, reviewed_date = ?, updated_at = ?
+					WHERE id = ?");
+				$stmt->execute(array($nextStatus, $currentUser, $currentDateTime, $currentDateTime, $planId));
+				break;
+				
+			case 'R': // Rejected/Reviewed -> For Notation
+				$nextStatus = 'FN';
+				$stmt = $db->prepare("UPDATE training_plan 
+					SET status = ?, updated_at = ?
+					WHERE id = ?");
+				$stmt->execute(array($nextStatus, $currentDateTime, $planId));
+				$message = 'Master Training Plan marked for notation successfully!';
+				break;
+				
+			case 'FN': // For Notation -> For VP Approval
+				$nextStatus = 'FVP';
+				$stmt = $db->prepare("UPDATE training_plan 
+					SET status = ?, noted_by = ?, noted_date = ?, updated_at = ?
+					WHERE id = ?");
+				$stmt->execute(array($nextStatus, $currentUser, $currentDateTime, $currentDateTime, $planId));
+				break;
+				
+			case 'FVP': // For VP Approval -> For All Approvers
+				$nextStatus = 'FAP';
+				$stmt = $db->prepare("UPDATE training_plan 
+					SET status = ?, vp_approver = ?, vp_approved_date = ?, updated_at = ?
+					WHERE id = ?");
+				$stmt->execute(array($nextStatus, $currentUser, $currentDateTime, $currentDateTime, $planId));
+				break;
+				
+			case 'FAP': // For All Approvers
+				// Update approver (TODO: determine approver type by user role)
+				$approverType = 'aspac';
+				$stmt = $db->prepare("UPDATE training_plan 
+					SET {$approverType}_approver = ?, {$approverType}_approved_date = ?, updated_at = ?
+					WHERE id = ?");
+				$stmt->execute(array($currentUser, $currentDateTime, $currentDateTime, $planId));
+				$stmt->closeCursor(); // Close after update
+				
+				// Check if all approvers have approved
+				$stmt = $db->prepare("SELECT aspac_approved_date, alkhemy_approved_date, superhawk_approved_date 
+					FROM training_plan WHERE id = ?");
+				$stmt->execute(array($planId));
+				$row = $stmt->fetch(PDO::FETCH_ASSOC);
+				$stmt->closeCursor(); // Close after fetch
+				
+				if($row['aspac_approved_date'] && $row['alkhemy_approved_date'] && $row['superhawk_approved_date']) {
+					// All approved - mark as completed
+					$stmt = $db->prepare("UPDATE training_plan 
+						SET status = 'X', completed_date = ?, updated_at = ?
+						WHERE id = ?");
+					$stmt->execute(array($currentDateTime, $currentDateTime, $planId));
+					
+					echo json_encode(array(
+						'status' => 'success',
+						'message' => 'Training plan fully approved!',
+						'finalStatus' => 'X',
+						'allApproved' => true
+					));
+					return;
+				}
+				
+				// Not all approved yet
+				echo json_encode(array(
+					'status' => 'success',
+					'message' => 'Your approval has been recorded. Waiting for other approvers.',
+					'finalStatus' => 'FAP',
+					'allApproved' => false
+				));
+				return;
+				
+			default:
+				throw new Exception('Invalid status for approval: ' . $currentStatus);
+		}
+		
+		echo json_encode(array(
+			'status' => 'success',
+			'message' => $message,
+			'finalStatus' => $nextStatus
+		));
+		
+	} catch(PDOException $e) {
+		echo json_encode(array(
+			'status' => 'error',
+			'message' => 'Error approving training plan: ' . $e->getMessage()
+		));
+	} catch(Exception $e) {
+		echo json_encode(array(
+			'status' => 'error',
+			'message' => $e->getMessage()
+		));
+	}
+}
+
+/**
+ * Reject Training Plan
+ * Sets status to D (Disapproved) with reason
+ */
+function rejectTrainingPlan(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$planId = $data['planId'];
+	$reason = isset($data['reason']) ? $data['reason'] : 'Rejected';
+	
+	try {
+		$db = getConnection();
+		$currentDateTime = date('Y-m-d H:i:s');
+		
+		// Note: rejection_reason column needs to be added to table if not exists
+		$sql = "UPDATE training_plan 
+				SET status = 'D',
+					updated_at = ?
+				WHERE id = ?";
+		
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array($currentDateTime, $planId));
+		
+		$db = null;
+		
+		// TODO: Send notification to plan creator
+		
+		echo json_encode(array(
+			'status' => 'success',
+			'message' => 'Training plan rejected successfully'
+		));
+		
+	} catch(PDOException $e) {
+		echo json_encode(array(
+			'status' => 'error',
+			'message' => 'Error rejecting training plan: ' . $e->getMessage()
+		));
+	}
+}
+
+/**
+ * Cancel Training Plan
+ * Sets status to C (Cancelled) with reason
+ */
+function cancelTrainingPlan(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$planId = $data['planId'];
+	$reason = isset($data['reason']) ? $data['reason'] : 'Cancelled';
+	$currentUser = isset($_SESSION['emp_code']) ? $_SESSION['emp_code'] : 'SYSTEM';
+	
+	try {
+		$db = getConnection();
+		$currentDateTime = date('Y-m-d H:i:s');
+		
+		$sql = "UPDATE training_plan 
+				SET status = 'C',
+					cancelled_by = ?,
+					cancelled_date = ?,
+					updated_at = ?
+				WHERE id = ?";
+		
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array($currentUser, $currentDateTime, $currentDateTime, $planId));
+		
+		$db = null;
+		
+		// TODO: Send notification to stakeholders
+		
+		echo json_encode(array(
+			'status' => 'success',
+			'message' => 'Training plan cancelled successfully'
+		));
+		
+	} catch(PDOException $e) {
+		echo json_encode(array(
+			'status' => 'error',
+			'message' => 'Error cancelling training plan: ' . $e->getMessage()
+		));
+	}
+}
+
+/**
+ * Approve Training Plan Division (Department Head Approval)
+ * Changes status from S (Submitted) to A (Approved)
+ * Sets dept_approved_date
+ */
+function approveTrainingPlanDiv(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$planDivId = isset($data['planDivId']) ? $data['planDivId'] : '';
+	$currentUserId = isset($data['currentUserId']) ? $data['currentUserId'] : '';
+	
+	try {
+		$db = getConnection();
+		$currentDateTime = date('Y-m-d H:i:s');
+		
+		// Verify the current user is the dept_approver
+		$verifySql = "SELECT dept_approver FROM training_plan_div WHERE id = ?";
+		$verifyStmt = $db->prepare($verifySql);
+		$verifyStmt->execute(array($planDivId));
+		$planRow = $verifyStmt->fetch(PDO::FETCH_ASSOC);
+		
+		if (!$planRow) {
+			throw new Exception('Training plan division not found');
+		}
+		
+		if ($planRow['dept_approver'] !== $currentUserId) {
+			throw new Exception('You are not authorized to approve this training plan');
+		}
+		
+		// Update status to A (Approved) and set approval date
+		$sql = "UPDATE training_plan_div 
+				SET status = 'A',
+					dept_approved_date = ?,
+					updated_at = ?
+				WHERE id = ?";
+		
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array($currentDateTime, $currentDateTime, $planDivId));
+		
+		$db = null;
+		
+		echo json_encode(array(
+			'status' => 'success',
+			'message' => 'Training plan division approved successfully'
+		));
+		
+	} catch(PDOException $e) {
+		echo json_encode(array(
+			'status' => 'error',
+			'message' => 'Error approving training plan division: ' . $e->getMessage()
+		));
+	} catch(Exception $e) {
+		echo json_encode(array(
+			'status' => 'error',
+			'message' => $e->getMessage()
+		));
+	}
+}
+
+/**
+ * Reject Training Plan Division (Department Head Rejection)
+ * Changes status from S (Submitted) to R (Rejected)
+ * Stores rejection reason
+ */
+function rejectTrainingPlanDiv(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$planDivId = isset($data['planDivId']) ? $data['planDivId'] : '';
+	$currentUserId = isset($data['currentUserId']) ? $data['currentUserId'] : '';
+	$reason = isset($data['reason']) ? $data['reason'] : 'Rejected by Department Head';
+	
+	try {
+		$db = getConnection();
+		$currentDateTime = date('Y-m-d H:i:s');
+		
+		// Verify the current user is the dept_approver
+		$verifySql = "SELECT dept_approver FROM training_plan_div WHERE id = ?";
+		$verifyStmt = $db->prepare($verifySql);
+		$verifyStmt->execute(array($planDivId));
+		$planRow = $verifyStmt->fetch(PDO::FETCH_ASSOC);
+		
+		if (!$planRow) {
+			throw new Exception('Training plan division not found');
+		}
+		
+		if ($planRow['dept_approver'] !== $currentUserId) {
+			throw new Exception('You are not authorized to reject this training plan');
+		}
+		
+		// Update status to R (Rejected)
+		// Note: If rejection_reason column doesn't exist, you may need to add it to the table
+		$sql = "UPDATE training_plan_div 
+				SET status = 'R',
+					updated_at = ?
+				WHERE id = ?";
+		
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array($currentDateTime, $planDivId));
+		
+		$db = null;
+		
+		// TODO: Send notification to division head about rejection
+		
+		echo json_encode(array(
+			'status' => 'success',
+			'message' => 'Training plan division rejected successfully'
+		));
+		
+	} catch(PDOException $e) {
+		echo json_encode(array(
+			'status' => 'error',
+			'message' => 'Error rejecting training plan division: ' . $e->getMessage()
+		));
+	} catch(Exception $e) {
+		echo json_encode(array(
+			'status' => 'error',
+			'message' => $e->getMessage()
+		));
 	}
 }
 

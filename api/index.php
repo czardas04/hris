@@ -550,12 +550,24 @@ $app->post('/getEmployeeTrainingHistory', 'getEmployeeTrainingHistory');
 
 // ADDED: October 22, 2025 - Training Plan Division Management
 $app->post('/getMyTrainingPlanDivisions', 'getMyTrainingPlanDivisions');
+$app->post('/checkExistingTrainingPlanDiv', 'checkExistingTrainingPlanDiv');
 $app->post('/createTrainingPlanDivision', 'createTrainingPlanDivision');
 $app->post('/updateTrainingPlanDivision', 'updateTrainingPlanDivision');
 $app->post('/deleteTrainingPlanDivision', 'deleteTrainingPlanDivision');
 $app->post('/submitTrainingPlanDivision', 'submitTrainingPlanDivision');
 $app->post('/saveTrainingPlanParticipants', 'saveTrainingPlanParticipants');
 $app->post('/getTrainingPlanDivParticipants', 'getTrainingPlanDivParticipants');
+
+// Training Approval Workflow API - 251104
+$app->post('/getTrainingPlansForApproval', 'getTrainingPlansForApproval');
+$app->post('/approveTrainingPlan', 'approveTrainingPlan');
+$app->post('/rejectTrainingPlan', 'rejectTrainingPlan');
+$app->post('/cancelTrainingPlan', 'cancelTrainingPlan');
+
+// Training Plan Division Approval API - 251110
+$app->post('/getTrainingPlanDivForApproval', 'getTrainingPlanDivForApproval');
+$app->post('/approveTrainingPlanDiv', 'approveTrainingPlanDiv');
+$app->post('/rejectTrainingPlanDiv', 'rejectTrainingPlanDiv');
 
 $app->run();
 

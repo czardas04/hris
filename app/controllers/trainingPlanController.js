@@ -433,6 +433,14 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                 $scope.currentPlan = result.data.plan;
                 $scope.planDetails = result.data.details;
                 
+                // Convert date strings to Date objects for Angular date filter
+                if ($scope.currentPlan.reviewed_date) {
+                    $scope.currentPlan.reviewed_date = new Date($scope.currentPlan.reviewed_date);
+                }
+                if ($scope.currentPlan.created_at) {
+                    $scope.currentPlan.created_at = new Date($scope.currentPlan.created_at);
+                }
+                
                 console.log('Current Plan Data:', $scope.currentPlan);
                 console.log('Prepared by name:', $scope.currentPlan.prepared_by_name);
                 console.log('Noted by name:', $scope.currentPlan.noted_by_name);
@@ -2104,7 +2112,7 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
         if ($scope.isEditMode) {
             confirmMessage = 'Are you sure you want to update this training plan? This will save all changes and redirect you to the training plan view.';
         } else {
-            if (status === 'For Review') {
+            if (status === 'FR') {
                 confirmMessage = 'Are you sure you want to submit this training plan for review? Once submitted, it will be sent to the approvers.';
             } else {
                 confirmMessage = 'Save this training plan as draft?';
@@ -2116,8 +2124,8 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
             message: confirmMessage,
             buttons: {
                 confirm: {
-                    label: '<i class="fa fa-check"></i> Yes, ' + (status === 'For Review' ? 'Submit' : 'Save'),
-                    className: status === 'For Review' ? 'btn-success' : 'btn-primary'
+                    label: '<i class="fa fa-check"></i> Yes, ' + (status === 'FR' ? 'Submit' : 'Save'),
+                    className: status === 'FR' ? 'btn-success' : 'btn-primary'
                 },
                 cancel: {
                     label: '<i class="fa fa-times"></i> Cancel',
@@ -2234,7 +2242,117 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
 
     // Cancel and go back
     $scope.cancel = function() {
-        $state.go('master-training-plan');
+        $window.history.back();
+    };
+
+    // Approve Master Training Plan
+    $scope.approveMasterPlan = function(planId) {
+        // Determine action based on current status
+        var currentStatus = $scope.currentPlan ? $scope.currentPlan.status : '';
+        var actionLabel = 'approve';
+        var actionVerb = 'Approve';
+        var successMessage = 'Master Training Plan approved successfully!';
+        
+        if (currentStatus === 'FR' || currentStatus === 'For Review') {
+            actionLabel = 'review';
+            actionVerb = 'Review';
+            successMessage = 'Master Training Plan reviewed successfully!';
+        } else if (currentStatus === 'R' || currentStatus === 'Reviewed') {
+            actionLabel = 'mark for notation';
+            actionVerb = 'Mark for Notation';
+            successMessage = 'Master Training Plan marked for notation successfully!';
+        } else if (currentStatus === 'FN' || currentStatus === 'For Noting') {
+            actionLabel = 'note';
+            actionVerb = 'Note';
+            successMessage = 'Master Training Plan noted successfully!';
+        }
+        
+        bootbox.confirm({
+            message: '<i class="fa fa-question-circle" style="font-size: 24px; color: #5cb85c;"></i><br><br>Are you sure you want to <strong>' + actionLabel + '</strong> this Master Training Plan?',
+            buttons: {
+                confirm: {
+                    label: '<i class="fa fa-check"></i> Yes, ' + actionVerb,
+                    className: 'btn-success'
+                },
+                cancel: {
+                    label: '<i class="fa fa-times"></i> Cancel',
+                    className: 'btn-default'
+                }
+            },
+            callback: function(result) {
+                if (result) {
+                    console.log('Approving plan ID:', planId);
+                    var currentUserId = authService.authentication.userAccount;
+                    console.log('Current user ID:', currentUserId);
+                    
+                    adminFactory.approveTrainingPlan(planId, currentUserId)
+                        .then(function(response) {
+                            console.log('Approval response:', response);
+                            if (response.data && response.data.status === 'success') {
+                                bootbox.alert({
+                                    message: '<i class="fa fa-check-circle" style="font-size: 24px; color: #5cb85c;"></i><br><br>' + successMessage,
+                                    className: 'success-alert',
+                                    callback: function() {
+                                        // Reload the current plan to show updated status
+                                        loadPlanDetails($stateParams.planId);
+                                    }
+                                });
+                            } else {
+                                bootbox.alert('Error: ' + (response.data.message || 'Unknown error occurred'));
+                            }
+                        })
+                        .catch(function(error) {
+                            console.error('Error approving master training plan:', error);
+                            console.error('Error details:', error.data);
+                            bootbox.alert('Error approving Master Training Plan. Please try again. Error: ' + (error.statusText || error.message || 'Unknown error'));
+                        });
+                }
+            }
+        });
+    };
+
+    // Reject Master Training Plan
+    $scope.rejectMasterPlan = function(planId) {
+        bootbox.prompt({
+            title: '<i class="fa fa-exclamation-triangle" style="color: #d9534f;"></i> Reject Master Training Plan',
+            message: 'Please provide a reason for rejection:',
+            inputType: 'textarea',
+            buttons: {
+                confirm: {
+                    label: '<i class="fa fa-times"></i> Reject',
+                    className: 'btn-danger'
+                },
+                cancel: {
+                    label: '<i class="fa fa-ban"></i> Cancel',
+                    className: 'btn-default'
+                }
+            },
+            callback: function(reason) {
+                if (reason !== null && reason.trim() !== '') {
+                    adminFactory.rejectTrainingPlan(planId, reason)
+                        .then(function(response) {
+                            if (response.data && response.data.status === 'success') {
+                                bootbox.alert({
+                                    message: '<i class="fa fa-check-circle" style="font-size: 24px; color: #5cb85c;"></i><br><br>Master Training Plan rejected successfully!',
+                                    className: 'success-alert',
+                                    callback: function() {
+                                        // Reload the current plan to show updated status
+                                        loadPlanDetails($stateParams.planId);
+                                    }
+                                });
+                            } else {
+                                bootbox.alert('Error rejecting Master Training Plan: ' + (response.data.message || 'Unknown error'));
+                            }
+                        })
+                        .catch(function(error) {
+                            console.error('Error rejecting master training plan:', error);
+                            bootbox.alert('Error rejecting Master Training Plan. Please try again.');
+                        });
+                } else if (reason !== null) {
+                    bootbox.alert('Please provide a reason for rejection.');
+                }
+            }
+        });
     };
 
     // Get employee name by code
@@ -2263,10 +2381,54 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
     $scope.getStatusClass = function(status) {
         switch(status) {
             case 'Draft': return 'label-default';
+            case 'FR': return 'label-warning'; // For Review - orange/yellow
+            case 'For Review': return 'label-warning'; // For Review (legacy) - orange/yellow
+            case 'R': return 'label-success'; // Reviewed - green
+            case 'FN': return 'label-warning'; // For Noting - orange/yellow
             case 'Pending': return 'label-warning';
             case 'Approved': return 'label-success';
             case 'Rejected': return 'label-danger';
             default: return 'label-info';
+        }
+    };
+
+    // Get card border style based on status
+    $scope.getCardBorderStyle = function(status) {
+        switch(status) {
+            case 'FR': // For Review
+            case 'For Review': // For Review (legacy)
+                return 'border: 3px solid #f0ad4e; box-shadow: 0 0 10px rgba(240, 173, 78, 0.5);';
+            case 'R': // Reviewed
+                return 'border: 3px solid #5cb85c; box-shadow: 0 0 10px rgba(92, 184, 92, 0.5);';
+            case 'FN': // For Noting
+                return 'border: 3px solid #f0ad4e; box-shadow: 0 0 10px rgba(240, 173, 78, 0.5);';
+            default:
+                return 'border: 1px solid #ddd;';
+        }
+    };
+
+    // Get label text for "Noted By" or "Reviewed By" based on status
+    $scope.getReviewerLabel = function(status) {
+        if (status === 'FR' || status === 'For Review') {
+            return 'FOR REVIEW';
+        } else if (status === 'FN') {
+            return 'NOTED BY';
+        } else if (status === 'R') {
+            return 'REVIEWED BY';
+        } else {
+            return 'NOTED BY';
+        }
+    };
+
+    // Get status display text
+    $scope.getStatusDisplayText = function(status) {
+        switch(status) {
+            case 'FR': return 'For Review';
+            case 'For Review': return 'For Review'; // Legacy support
+            case 'R': return 'Reviewed';
+            case 'FN': return 'For Noting';
+            case 'Draft': return 'Draft';
+            default: return status;
         }
     };
 
@@ -2771,7 +2933,7 @@ app.controller('trainingPlanListController', ['$scope', '$state', 'adminFactory'
     
     // Edit training plan division (same as view for now)
     $scope.editTrainingPlanDiv = function(planDiv) {
-        if (planDiv.status !== 'Draft') {
+        if (planDiv.status !== 'D' && planDiv.status !== 'Draft') {
             bootbox.alert({
                 message: '<i class="fa fa-exclamation-triangle" style="color: orange; font-size: 24px;"></i><br><br><strong>Not Allowed</strong><br><br>Only Draft training plans can be edited.',
                 className: 'training-bootbox'
@@ -2783,7 +2945,7 @@ app.controller('trainingPlanListController', ['$scope', '$state', 'adminFactory'
     
     // Delete training plan division
     $scope.deleteTrainingPlanDiv = function(planDiv) {
-        if (planDiv.status !== 'Draft') {
+        if (planDiv.status !== 'D' && planDiv.status !== 'Draft') {
             bootbox.alert({
                 message: '<i class="fa fa-exclamation-triangle" style="color: orange; font-size: 24px;"></i><br><br><strong>Not Allowed</strong><br><br>Only Draft training plans can be deleted.',
                 className: 'training-bootbox'
@@ -2898,16 +3060,44 @@ app.controller('trainingPlanListController', ['$scope', '$state', 'adminFactory'
     // Get status class for label styling
     $scope.getStatusClass = function(status) {
         switch(status) {
+            case 'D':
             case 'Draft':
                 return 'label-warning';
+            case 'S':
             case 'Submitted':
                 return 'label-info';
+            case 'A':
             case 'Approved':
                 return 'label-success';
+            case 'R':
             case 'Rejected':
                 return 'label-danger';
             default:
                 return 'label-default';
+        }
+    };
+    
+    // Get status display text
+    $scope.getStatusDisplayText = function(status) {
+        switch(status) {
+            case 'D':
+                return 'Draft';
+            case 'S':
+                return 'Submitted';
+            case 'A':
+                return 'Approved';
+            case 'R':
+                return 'Rejected';
+            case 'Draft':
+                return 'Draft';
+            case 'Submitted':
+                return 'Submitted';
+            case 'Approved':
+                return 'Approved';
+            case 'Rejected':
+                return 'Rejected';
+            default:
+                return status;
         }
     };
     
@@ -2922,8 +3112,8 @@ app.controller('trainingPlanListController', ['$scope', '$state', 'adminFactory'
  * If planDivId exists: load existing entry and show courses
  * If planDivId is null: show master plan selector first
  */
-app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams', '$timeout', 'adminFactory', 'authService',
-    function($scope, $state, $stateParams, $timeout, adminFactory, authService) {
+app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams', '$timeout', '$window', 'adminFactory', 'authService',
+    function($scope, $state, $stateParams, $timeout, $window, adminFactory, authService) {
     
     // Initialize scope variables
     $scope.currentPlan = {};
@@ -3014,8 +3204,11 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
         console.log('Loading available master training plans...');
         adminFactory.getTrainingPlans().then(function(result) {
             if (result.data && result.data.status === 'success') {
-                $scope.masterTrainingPlans = result.data.data;
-                console.log('Master training plans loaded:', $scope.masterTrainingPlans);
+                // Filter to show only Reviewed (R) status plans
+                $scope.masterTrainingPlans = result.data.data.filter(function(plan) {
+                    return plan.status === 'R' || plan.status === 'Reviewed';
+                });
+                console.log('Reviewed master training plans loaded:', $scope.masterTrainingPlans);
             } else {
                 $scope.masterTrainingPlans = [];
                 bootbox.alert('Error loading training plans. Please try again.');
@@ -3046,9 +3239,14 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                         
                         // IMPORTANT: Determine if this is view mode (read-only) or edit mode (Draft)
                         // View mode: status is 'For Approval' or 'Approved' - read-only
-                        // Edit mode: status is 'Draft' - can edit and update
-                        $scope.isViewMode = (planDiv.status !== 'Draft');
+                        // UPDATED: November 10, 2025 - Check for 'D' status (Draft)
+                        // Edit mode: status is 'D' - can edit and update
+                        $scope.isViewMode = (planDiv.status !== 'D' && planDiv.status !== 'Draft');
+                        console.log('=== TRAINING PLAN DIV LOADED ===');
                         console.log('Status:', planDiv.status, 'isViewMode:', $scope.isViewMode);
+                        console.log('dept_approver:', planDiv.dept_approver);
+                        console.log('Current user:', $scope.authentication.userAccount);
+                        console.log('Should show approval buttons:', planDiv.status === 'S' && planDiv.dept_approver == $scope.authentication.userAccount);
                         
                         // IMPORTANT: Set the division from the existing planDiv record
                         $scope.selection.division = {
@@ -3193,8 +3391,68 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
     };
     
     // ADDED: October 22, 2025 - When user selects a division
+    // Store the previous division to revert if needed
+    $scope.previousDivision = null;
+    
     $scope.onDivisionSelected = function() {
         console.log('Division selected:', $scope.selection.division);
+        
+        // Check if this division already has a training plan for the selected master plan
+        if ($scope.selectedMasterPlan && $scope.selection.division) {
+            // Store current selection temporarily
+            var selectedDiv = $scope.selection.division;
+            
+            // Check for existing plan
+            var data = {
+                training_plan_id: $scope.selectedMasterPlan.id,
+                div_id: selectedDiv.id
+            };
+            
+            adminFactory.checkExistingTrainingPlanDiv(data)
+                .then(function(response) {
+                    if (response.data && response.data.exists) {
+                        var existing = response.data.plan;
+                        var createdDate = existing.created_at ? new Date(existing.created_at) : null;
+                        var dateStr = createdDate ? createdDate.toLocaleString('en-US', {
+                            year: 'numeric',
+                            month: 'long',
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            hour12: true
+                        }) : 'unknown date';
+                        
+                        var statusText = existing.status || 'Draft';
+                        
+                        bootbox.alert({
+                            message: '<div style="text-align: center;">' +
+                                    '<i class="fa fa-exclamation-triangle" style="font-size: 48px; color: #f0ad4e; margin-bottom: 15px;"></i>' +
+                                    '<h4>Division Already Has a Training Plan</h4>' +
+                                    '<p style="margin-top: 15px;">This division already has a training plan for the selected master plan.</p>' +
+                                    '<div style="background-color: #f9f9f9; padding: 15px; border-radius: 5px; margin-top: 15px; text-align: left;">' +
+                                    '<p><strong>Status:</strong> ' + statusText + '</p>' +
+                                    '<p><strong>Prepared by:</strong> ' + (existing.created_by_name || existing.created_by) + '</p>' +
+                                    '<p><strong>Created:</strong> ' + dateStr + '</p>' +
+                                    '</div>' +
+                                    '<p style="margin-top: 15px; color: #666;">Please select a different division or contact the preparer to modify the existing plan.</p>' +
+                                    '</div>',
+                            title: 'Training Plan Already Exists',
+                            className: 'bootbox-warning'
+                        });
+                        
+                        // Reset division selection to previous or null
+                        $scope.selection.division = $scope.previousDivision;
+                        if (!$scope.$$phase) {
+                            $scope.$apply();
+                        }
+                    } else {
+                        // No existing plan, keep the selection
+                        $scope.previousDivision = selectedDiv;
+                    }
+                }, function(error) {
+                    console.error('Error checking existing training plan:', error);
+                });
+        }
         
         // Force AngularJS to update
         if (!$scope.$$phase) {
@@ -3213,16 +3471,67 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
         console.log('Selected plan:', $scope.selectedMasterPlan);
         console.log('Selected division:', $scope.selection.division);
         
-        // UPDATED: October 22, 2025 - Set isViewMode BEFORE showing course section to prevent button flash
-        $scope.isViewMode = false;
+        // Final validation check before proceeding
+        var data = {
+            training_plan_id: $scope.selectedMasterPlan.id,
+            div_id: $scope.selection.division.id
+        };
         
-        // Hide selector and show courses
-        $scope.showMasterPlanSelector = false;
-        $scope.showCourseSection = true;
-        
-        // Load the training plan courses
-        $scope.planId = $scope.selectedMasterPlan.id;
-        $scope.loadPlanDetails();
+        adminFactory.checkExistingTrainingPlanDiv(data)
+            .then(function(response) {
+                if (response.data && response.data.exists) {
+                    var existing = response.data.plan;
+                    var createdDate = existing.created_at ? new Date(existing.created_at) : null;
+                    var dateStr = createdDate ? createdDate.toLocaleString('en-US', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        hour12: true
+                    }) : 'unknown date';
+                    
+                    var statusText = existing.status || 'Draft';
+                    
+                    bootbox.alert({
+                        message: '<div style="text-align: center;">' +
+                                '<i class="fa fa-exclamation-triangle" style="font-size: 48px; color: #f0ad4e; margin-bottom: 15px;"></i>' +
+                                '<h4>Division Already Has a Training Plan</h4>' +
+                                '<p style="margin-top: 15px;">This division already has a training plan for the selected master plan.</p>' +
+                                '<div style="background-color: #f9f9f9; padding: 15px; border-radius: 5px; margin-top: 15px; text-align: left;">' +
+                                '<p><strong>Status:</strong> ' + statusText + '</p>' +
+                                '<p><strong>Prepared by:</strong> ' + (existing.created_by_name || existing.created_by) + '</p>' +
+                                '<p><strong>Created:</strong> ' + dateStr + '</p>' +
+                                '</div>' +
+                                '<p style="margin-top: 15px; color: #666;">Please select a different division or contact the preparer to modify the existing plan.</p>' +
+                                '</div>',
+                        title: 'Training Plan Already Exists',
+                        className: 'bootbox-warning'
+                    });
+                    
+                    // Reset division selection
+                    $scope.selection.division = null;
+                    if (!$scope.$$phase) {
+                        $scope.$apply();
+                    }
+                    return;
+                }
+                
+                // No duplicate found, proceed
+                // UPDATED: October 22, 2025 - Set isViewMode BEFORE showing course section to prevent button flash
+                $scope.isViewMode = false;
+                
+                // Hide selector and show courses
+                $scope.showMasterPlanSelector = false;
+                $scope.showCourseSection = true;
+                
+                // Load the training plan courses
+                $scope.planId = $scope.selectedMasterPlan.id;
+                $scope.loadPlanDetails();
+            }, function(error) {
+                console.error('Error checking existing training plan:', error);
+                bootbox.alert('Error validating division selection. Please try again.');
+            });
     };
     
     // ADDED: October 22, 2025 - Create new training_plan_div entry
@@ -3444,8 +3753,15 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
     // Get status class for label styling
     $scope.getStatusClass = function(status) {
         switch(status) {
+            case 'D':
             case 'Draft':
                 return 'label-warning';
+            case 'S':
+            case 'Submitted':
+                return 'label-primary';
+            case 'A':
+            case 'Approved':
+                return 'label-success';
             case 'Active':
                 return 'label-success';
             case 'Completed':
@@ -3454,6 +3770,25 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                 return 'label-danger';
             default:
                 return 'label-default';
+        }
+    };
+    
+    $scope.getStatusDisplayText = function(status) {
+        switch(status) {
+            case 'D':
+                return 'Draft';
+            case 'S':
+                return 'Submitted';
+            case 'A':
+                return 'Approved';
+            case 'Draft':
+                return 'Draft';
+            case 'Submitted':
+                return 'Submitted';
+            case 'Approved':
+                return 'Approved';
+            default:
+                return status;
         }
     };
     
@@ -3948,24 +4283,16 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
             totalParticipants += $scope.courseParticipants[i].participants.length;
         }
         
-        // Determine status based on user role
-        // If Department Head: status = 'Approved'
-        // If Division Head (not Department Head): status = 'For Approval'
-        var status = 'For Approval'; // Default for division heads
+        // UPDATED: November 10, 2025 - Use proper status codes
+        // ALWAYS submit as 'S' (Submitted) - requires approval workflow
+        // Department Head will approve through separate approval process
+        var status = 'S'; // Submitted - needs approval
+        var statusDisplay = 'Submitted for Approval';
         
-        // Check if user is a department head by checking if they have dept_id in availableDivisions
-        if ($scope.availableDivisions && $scope.availableDivisions.length > 0) {
-            var firstDiv = $scope.availableDivisions[0];
-            // If user has multiple divisions or is explicitly a department head
-            if ($scope.isDepartmentHead) {
-                status = 'Approved';
-            }
-        }
-        
-        console.log('Determined status:', status);
+        console.log('Determined status:', status, 'Display:', statusDisplay);
         
         bootbox.confirm({
-            message: '<i class="fa fa-paper-plane"></i> <strong>Submit Training Plan</strong><br><br>Are you sure you want to submit this training plan with <strong>' + totalParticipants + ' participants</strong> across <strong>' + $scope.courseParticipants.length + ' courses</strong>?<br><br><span style="color: #337ab7;"><i class="fa fa-info-circle"></i> Status will be set to: <strong>' + status + '</strong></span>',
+            message: '<i class="fa fa-paper-plane"></i> <strong>Submit Training Plan</strong><br><br>Are you sure you want to submit this training plan with <strong>' + totalParticipants + ' participants</strong> across <strong>' + $scope.courseParticipants.length + ' courses</strong>?<br><br><span style="color: #337ab7;"><i class="fa fa-info-circle"></i> Status will be set to: <strong>' + statusDisplay + '</strong></span>',
             className: 'training-bootbox',
             buttons: {
                 confirm: {
@@ -3988,10 +4315,16 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
     // UPDATED: October 22, 2025 - Unified function to save training plan with specified status
     // Now sends BOTH division info AND participants in ONE API call with transaction
     // UPDATED: October 22, 2025 - Added UPDATE logic when editing existing draft
+    // UPDATED: November 10, 2025 - Convert 'Draft' to 'D' for database compatibility
     function saveTrainingPlanWithStatus(status) {
         console.log('Saving training plan with status:', status);
         console.log('isCreateMode:', $scope.isCreateMode);
         console.log('planDivId:', $scope.planDivId);
+        
+        // ADDED: November 10, 2025 - Convert 'Draft' to 'D' for database
+        if (status === 'Draft') {
+            status = 'D';
+        }
         
         if (!$scope.selectedMasterPlan || !$scope.selection.division) {
             bootbox.alert({
@@ -4031,6 +4364,8 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                 participants: participantsToSave
             };
             
+            // NOTE: November 10, 2025 - dept_approver is automatically fetched from department_head table in API
+            
             console.log('Updating existing training plan div:', updateData);
             
             adminFactory.updateTrainingPlanDivision(updateData)
@@ -4041,12 +4376,16 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                             totalSaved += $scope.courseParticipants[i].participants.length;
                         }
                         
-                        var statusMessage = status === 'Draft' ? 'updated as Draft' : 
-                                           status === 'Approved' ? 'submitted and approved' : 
-                                           'submitted for approval';
+                        var statusMessage = status === 'D' ? 'updated as Draft' : 
+                                           status === 'A' ? 'submitted and approved' : 
+                                           status === 'S' ? 'submitted for approval' :
+                                           'submitted';
+                        var displayStatus = status === 'D' ? 'Draft' : 
+                                          status === 'S' ? 'Submitted' :
+                                          status === 'A' ? 'Approved' : status;
                         
                         bootbox.alert({
-                            message: '<i class="fa fa-check-circle" style="color: green; font-size: 24px;"></i><br><br><strong>Success!</strong><br><br>Training plan ' + statusMessage + ' with <strong>' + totalSaved + ' participants</strong>.<br><br><span style="color: #337ab7;"><i class="fa fa-info-circle"></i> Status: <strong>' + status + '</strong></span><br><br>',
+                            message: '<i class="fa fa-check-circle" style="color: green; font-size: 24px;"></i><br><br><strong>Success!</strong><br><br>Training plan ' + statusMessage + ' with <strong>' + totalSaved + ' participants</strong>.<br><br><span style="color: #337ab7;"><i class="fa fa-info-circle"></i> Status: <strong>' + displayStatus + '</strong></span><br><br>',
                             className: 'training-bootbox',
                            
                         });
@@ -4076,6 +4415,8 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                 participants: participantsToSave // Include participants in same request
             };
             
+            // NOTE: November 10, 2025 - dept_approver is automatically fetched from department_head table in API
+            
             console.log('Creating new training plan div with participants:', divData);
             
             // Single API call handles both training_plan_div AND participants in one transaction
@@ -4090,12 +4431,16 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                             totalSaved += $scope.courseParticipants[i].participants.length;
                         }
                         
-                        var statusMessage = status === 'Draft' ? 'saved as Draft' : 
-                                           status === 'Approved' ? 'submitted and approved' : 
-                                           'submitted for approval';
+                        var statusMessage = status === 'D' ? 'saved as Draft' : 
+                                           status === 'A' ? 'submitted and approved' : 
+                                           status === 'S' ? 'submitted for approval' :
+                                           'submitted';
+                        var displayStatus = status === 'D' ? 'Draft' : 
+                                          status === 'S' ? 'Submitted' :
+                                          status === 'A' ? 'Approved' : status;
                         
                         bootbox.alert({
-                            message: '<i class="fa fa-check-circle" style="color: green; font-size: 24px;"></i><br><br><strong>Success!</strong><br><br>Training plan ' + statusMessage + ' with <strong>' + totalSaved + ' participants</strong>.<br><br><strong>Status: ' + status + '</strong><br>',
+                            message: '<i class="fa fa-check-circle" style="color: green; font-size: 24px;"></i><br><br><strong>Success!</strong><br><br>Training plan ' + statusMessage + ' with <strong>' + totalSaved + ' participants</strong>.<br><br><strong>Status: ' + displayStatus + '</strong><br>',
                             className: 'training-bootbox',
                             callback: function() {
                                 $state.go('training-plan-list', {}, {reload: true});
@@ -4178,7 +4523,8 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
     
     // Edit training plan division (edit participants)
     $scope.editTrainingPlanDiv = function(planDiv) {
-        if (planDiv.status !== 'Draft') {
+        // UPDATED: November 10, 2025 - Check for 'D' status (Draft)
+        if (planDiv.status !== 'D' && planDiv.status !== 'Draft') {
             bootbox.alert({
                 message: '<i class="fa fa-exclamation-triangle" style="color: orange; font-size: 24px;"></i><br><br><strong>Not Allowed</strong><br><br>Only Draft training plans can be edited.',
                 className: 'training-bootbox'
@@ -4310,9 +4656,164 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
         alert('Export to Excel functionality will be implemented later');
     };
     
-    // Go back to list
+    // ADDED: November 10, 2025 - Approve training plan division
+    $scope.approvePlan = function() {
+        bootbox.confirm({
+            title: '<i class="fa fa-check-circle"></i> Approve Training Plan',
+            message: '<p>Are you sure you want to approve this training plan?</p><p>This will allow the division to proceed with the training courses.</p>',
+            buttons: {
+                confirm: {
+                    label: '<i class="fa fa-check"></i> Yes, Approve',
+                    className: 'btn-success'
+                },
+                cancel: {
+                    label: '<i class="fa fa-times"></i> Cancel',
+                    className: 'btn-default'
+                }
+            },
+            callback: function(result) {
+                if (result) {
+                    console.log('Approving training plan division:', $scope.planDivId);
+                    adminFactory.approveTrainingPlanDiv($scope.planDivId, $scope.authentication.userAccount)
+                        .then(function(response) {
+                            console.log('Approve response:', response);
+                            console.log('Response data:', response.data);
+                            console.log('Success flag:', response.data ? response.data.status : 'no data');
+                            
+                            if (response.data && response.data.status === 'success') {
+                                console.log('SUCCESS BRANCH - Showing success dialog');
+                                bootbox.dialog({
+                                    message: '<div style="text-align: center; padding: 20px;"><i class="fa fa-check-circle" style="color: #5cb85c; font-size: 64px;"></i><br><br><h3 style="color: #5cb85c; margin: 20px 0 10px 0; font-weight: bold;">Success!</h3><p style="font-size: 16px; color: #333;">Training plan division approved successfully!</p></div>',
+                                    closeButton: false,
+                                    buttons: {
+                                        ok: { 
+                                            label: 'OK',
+                                            className: 'btn-primary',
+                                            callback: function() {
+                                                // Navigate back to approvals page
+                                                $timeout(function() {
+                                                    $state.go('approvals-training', {}, {reload: true});
+                                                }, 100);
+                                                return true; // Allow dialog to close
+                                            }
+                                        }
+                                    }
+                                });
+                            } else {
+                                console.log('ERROR BRANCH - Response not successful');
+                                bootbox.dialog({
+                                    message: '<div style="text-align: center; padding: 20px;"><i class="fa fa-exclamation-triangle" style="color: #d9534f; font-size: 64px;"></i><br><br><h3 style="color: #d9534f; margin: 20px 0 10px 0; font-weight: bold;">Error</h3><p style="font-size: 16px; color: #333;">' + (response.data.message || 'Failed to approve training plan.') + '</p></div>',
+                                    closeButton: false,
+                                    buttons: {
+                                        ok: {
+                                            label: 'OK',
+                                            className: 'btn-primary'
+                                        }
+                                    }
+                                });
+                            }
+                        })
+                        .catch(function(error) {
+                            console.error('Error approving:', error);
+                            bootbox.dialog({
+                                message: '<div style="text-align: center; padding: 20px;"><i class="fa fa-exclamation-triangle" style="color: #d9534f; font-size: 64px;"></i><br><br><h3 style="color: #d9534f; margin: 20px 0 10px 0; font-weight: bold;">Error</h3><p style="font-size: 16px; color: #333;">Failed to approve training plan. Please try again.</p></div>',
+                                closeButton: false,
+                                buttons: {
+                                    ok: {
+                                        label: 'OK',
+                                        className: 'btn-primary'
+                                    }
+                                }
+                            });
+                        });
+                }
+            }
+        });
+    };
+    
+    // ADDED: November 10, 2025 - Reject training plan division
+    $scope.rejectPlan = function() {
+        bootbox.prompt({
+            title: '<i class="fa fa-times-circle"></i> Reject Training Plan',
+            message: '<p>Please provide a reason for rejecting this training plan:</p>',
+            inputType: 'textarea',
+            buttons: {
+                confirm: {
+                    label: '<i class="fa fa-times"></i> Reject',
+                    className: 'btn-danger'
+                },
+                cancel: {
+                    label: '<i class="fa fa-arrow-left"></i> Cancel',
+                    className: 'btn-default'
+                }
+            },
+            callback: function(reason) {
+                if (reason !== null) {
+                    if (!reason || reason.trim() === '') {
+                        bootbox.alert({
+                            message: '<div style="text-align: center;"><i class="fa fa-exclamation-triangle" style="color: orange; font-size: 48px;"></i><br><br><h4 style="color: orange; margin: 15px 0;">Required</h4><p style="font-size: 16px;">Please provide a reason for rejection.</p></div>'
+                        });
+                        return false;
+                    }
+                    
+                    console.log('Rejecting training plan division:', $scope.planDivId, 'Reason:', reason);
+                    adminFactory.rejectTrainingPlanDiv($scope.planDivId, $scope.authentication.userAccount, reason)
+                        .then(function(response) {
+                            console.log('Reject response:', response);
+                            if (response.data && response.data.status === 'success') {
+                                bootbox.dialog({
+                                    message: '<div style="text-align: center; padding: 20px;"><i class="fa fa-times-circle" style="color: #d9534f; font-size: 64px;"></i><br><br><h3 style="color: #d9534f; margin: 20px 0 10px 0; font-weight: bold;">Rejected</h3><p style="font-size: 16px; color: #333;">Training plan has been rejected.</p></div>',
+                                    closeButton: false,
+                                    buttons: {
+                                        ok: {
+                                            label: 'OK',
+                                            className: 'btn-primary',
+                                            callback: function() {
+                                                // Navigate back to approvals page
+                                                $timeout(function() {
+                                                    $state.go('approvals-training', {}, {reload: true});
+                                                }, 100);
+                                                return true; // Allow dialog to close
+                                            }
+                                        }
+                                    }
+                                });
+                            } else {
+                                bootbox.dialog({
+                                    message: '<div style="text-align: center; padding: 20px;"><i class="fa fa-exclamation-triangle" style="color: #d9534f; font-size: 64px;"></i><br><br><h3 style="color: #d9534f; margin: 20px 0 10px 0; font-weight: bold;">Error</h3><p style="font-size: 16px; color: #333;">' + (response.data.message || 'Failed to reject training plan.') + '</p></div>',
+                                    closeButton: false,
+                                    buttons: {
+                                        ok: {
+                                            label: 'OK',
+                                            className: 'btn-primary'
+                                        }
+                                    }
+                                });
+                            }
+                        })
+                        .catch(function(error) {
+                            console.error('Error rejecting:', error);
+                            bootbox.dialog({
+                                message: '<div style="text-align: center; padding: 20px;"><i class="fa fa-exclamation-triangle" style="color: #d9534f; font-size: 64px;"></i><br><br><h3 style="color: #d9534f; margin: 20px 0 10px 0; font-weight: bold;">Error</h3><p style="font-size: 16px; color: #333;">Failed to reject training plan. Please try again.</p></div>',
+                                closeButton: false,
+                                buttons: {
+                                    ok: {
+                                        label: 'OK',
+                                        className: 'btn-primary'
+                                    }
+                                }
+                            });
+                        });
+                }
+            }
+        });
+    };
+    
+    // Go back to previous page
     $scope.cancel = function() {
-        $state.go('training-plan-list', {}, {reload: true});
+        console.log('Cancel clicked - going back');
+        // Use browser history to go back to previous page
+        $window.history.back();
     };
     
     // Initialize on load

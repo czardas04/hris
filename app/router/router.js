@@ -74,6 +74,11 @@ app.config(function($stateProvider, $urlRouterProvider){
 			templateUrl : 'app/partials/approvals/leave-of-absence.html?v=1&cache='+$version,
 			controller : "leaveApprovalController"
 		})
+		.state('approvals-training', {
+			url : '/approvals/training',
+			templateUrl : 'app/partials/approvals/training-approvals.html?v=1&cache='+$version,
+			controller : "trainingApprovalsController"
+		})
 		.state('approvals-OB', {
 			url : '/approvals/official-business',
 			templateUrl : 'app/partials/approvals/official-business.html?v=1&cache='+$version,

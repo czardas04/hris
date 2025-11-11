@@ -5327,6 +5327,18 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
         });
     }
 
+    adminFactory.checkExistingTrainingPlanDiv = function(data) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/checkExistingTrainingPlanDiv',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: data
+        });
+    }
+
     adminFactory.createTrainingPlanDivision = function(data) {
         return $http({
             withCredentials: false,
@@ -5903,6 +5915,108 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
                 }
             });
         };
+
+        // Training Approval API Methods
+        adminFactory.getTrainingPlansForApproval = function() {
+            return $http({
+                withCredentials: false,
+                method: 'post',
+                url: urlBase + '/getTrainingPlansForApproval',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+                },
+                data: {}
+            });
+        };
+
+        adminFactory.getTrainingPlanDivForApproval = function(currentUserId) {
+            return $http({
+                withCredentials: false,
+                method: 'post',
+                url: urlBase + '/getTrainingPlanDivForApproval',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+                },
+                data: { currentUserId: currentUserId }
+            });
+        };
+
+        adminFactory.approveTrainingPlan = function(planId, currentUserId) {
+            return $http({
+                withCredentials: false,
+                method: 'post',
+                url: urlBase + '/approveTrainingPlan',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+                },
+                data: {
+                    'planId': planId,
+                    'currentUserId': currentUserId
+                }
+            });
+        };
+
+        adminFactory.rejectTrainingPlan = function(planId, reason) {
+            return $http({
+                withCredentials: false,
+                method: 'post',
+                url: urlBase + '/rejectTrainingPlan',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+                },
+                data: {
+                    'planId': planId,
+                    'reason': reason
+                }
+            });
+        };
+
+        adminFactory.approveTrainingPlanDiv = function(planDivId, currentUserId) {
+            return $http({
+                withCredentials: false,
+                method: 'post',
+                url: urlBase + '/approveTrainingPlanDiv',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+                },
+                data: {
+                    'planDivId': planDivId,
+                    'currentUserId': currentUserId
+                }
+            });
+        };
+
+        adminFactory.rejectTrainingPlanDiv = function(planDivId, currentUserId, reason) {
+            return $http({
+                withCredentials: false,
+                method: 'post',
+                url: urlBase + '/rejectTrainingPlanDiv',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+                },
+                data: {
+                    'planDivId': planDivId,
+                    'currentUserId': currentUserId,
+                    'reason': reason
+                }
+            });
+        };
+
+        adminFactory.cancelTrainingPlan = function(planId) {
+            return $http({
+                withCredentials: false,
+                method: 'post',
+                url: urlBase + '/cancelTrainingPlan',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+                },
+                data: {
+                    'plan_id': planId
+                }
+            });
+        };
+        // End Training Approval API Methods
+        
         // End Training Plan API Methods
 
         //end

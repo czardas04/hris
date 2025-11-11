@@ -335,7 +335,7 @@
                                     <select id="masterPlanSelect" 
                                             class="form-control" 
                                             ng-model="selectedMasterPlan" 
-                                            ng-options="plan as (plan.tp_year + ' Training Plan - ' + plan.status) for plan in masterTrainingPlans track by plan.id"
+                                            ng-options="plan as (plan.tp_year + ' Training Plan') for plan in masterTrainingPlans track by plan.id"
                                             ng-change="onMasterPlanSelected()"
                                             style="font-size: 14px; height: 40px;">
                                         <option value="">-- Select Training Plan --</option>
@@ -350,7 +350,7 @@
                                     <select id="divisionSelect" 
                                             class="form-control" 
                                             ng-model="selection.division" 
-                                            ng-options="div as ((div.Div_name || div.di_name) + ' (' + div.dept_name + ')') for div in availableDivisions track by div.id"
+                                            ng-options="div as (div.Div_name || div.di_name) for div in availableDivisions track by div.id"
                                             ng-change="onDivisionSelected()"
                                             style="font-size: 14px; height: 40px;">
                                         <option value="">-- Select Division --</option>
@@ -380,8 +380,7 @@
                                 
                                 <div class="text-center" style="margin-top: 30px;">
                                     <button class="btn btn-default" ng-click="cancel()">
-                                        <i class="fa fa-arrow-left"></i> Back to List
-                                    </button>
+                                        <i class="fa fa-arrow-left"></i> Back
                                 </div>
                             </div>
                         </div>
@@ -394,20 +393,67 @@
                 <div style="border: 1px solid #ddd; border-radius: 4px; margin-bottom: 20px;">
                     <div style="background-color: #337ab7; color: white; padding: 10px 15px; border-radius: 4px 4px 0 0; display: flex; justify-content: space-between; align-items: center;">
                         <h4 style="margin: 0; color: white;">
-                            {{currentPlan.tp_year}} TRAINING PLAN
+                            {{currentPlan.tp_year}} TRAINING PLAN FOR {{selection.division.Div_name || selection.division.di_name || 'SELECTED DIVISION'}}
                         </h4>
                         <button class="btn btn-default btn-sm" ng-click="cancel()" style="margin: 0;">
-                            <i class="fa fa-arrow-left"></i> Back to List
+                            <i class="fa fa-arrow-left"></i> Back
                         </button>
                     </div>
                     <div style="padding: 15px;">
           
+                        <!-- APPROVAL SECTION - Show only if status='S' and user is dept_approver -->
+                        <div ng-if="currentPlanDiv.status === 'S' && currentPlanDiv.dept_approver == authentication.userAccount" 
+                             class="alert alert-warning" style="margin-bottom: 20px; border-left: 4px solid #f0ad4e;">
+                            <div class="row">
+                                <div class="col-md-12">
+                                    <h4 style="margin-top: 0;">
+                                        <i class="fa fa-clipboard-check"></i> <strong>Approval Required</strong>
+                                    </h4>
+                                    <p style="margin-bottom: 15px;">
+                                        This training plan has been submitted and requires your approval as Department Head.
+                                    </p>
+                                    <div>
+                                        <button class="btn btn-success btn-lg" ng-click="approvePlan()" style="margin-right: 10px;">
+                                            <i class="fa fa-check"></i> Approve Training Plan
+                                        </button>
+                                        <button class="btn btn-danger btn-lg" ng-click="rejectPlan()">
+                                            <i class="fa fa-times"></i> Reject Training Plan
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- STATUS DISPLAY - Show current status -->
+                        <div ng-if="currentPlanDiv.status" class="alert" 
+                             ng-class="{
+                                 'alert-info': currentPlanDiv.status === 'D',
+                                 'alert-warning': currentPlanDiv.status === 'S',
+                                 'alert-success': currentPlanDiv.status === 'A',
+                                 'alert-danger': currentPlanDiv.status === 'R'
+                             }"
+                             style="margin-bottom: 20px;">
+                            <strong><i class="fa fa-info-circle"></i> Status:</strong>
+                            <span ng-if="currentPlanDiv.status === 'D'">Draft</span>
+                            <span ng-if="currentPlanDiv.status === 'S'">Submitted - Pending Approval</span>
+                            <span ng-if="currentPlanDiv.status === 'A'">Approved by Department Head</span>
+                            <span ng-if="currentPlanDiv.status === 'R'">Rejected by Department Head</span>
+                            
+                            <span ng-if="currentPlanDiv.status === 'A' && currentPlanDiv.dept_approved_date">
+                                on {{currentPlanDiv.dept_approved_date | date:'MMMM d, yyyy h:mm a'}}
+                            </span>
+                        </div>
         
           
             <!-- Training Details -->
             <div class="row" style="margin-top: 30px;">
                 <div class="col-md-12">
-                    <h4><strong>Training Courses</strong></h4>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <h4 style="margin: 0;"><strong>Training Courses</strong></h4>
+                        <button class="btn btn-info" onclick="window.print();">
+                            <i class="fa fa-print"></i> Print Training Plan
+                        </button>
+                    </div>
                     <hr>
                 </div>
             </div>
@@ -509,15 +555,6 @@
                 </div>
             </div>
             
-            <!-- ADDED: October 27, 2025 - Print button in VIEW mode only (after submission) -->
-            <div class="row" style="margin-top: 30px;" ng-if="isViewMode">
-                <div class="col-md-12 text-center">
-                    <button class="btn btn-info btn-lg" onclick="window.print();">
-                        <i class="fa fa-print"></i> Print Training Plan
-                    </button>
-                </div>
-            </div>
-
             <!-- Action Buttons - REMOVED: October 22, 2025 -->
                     
                     </div><!-- End padding div -->

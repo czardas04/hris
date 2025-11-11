@@ -1567,7 +1567,11 @@ $scope.selectedCompany = "aspac";
   }
 
   $scope.pmaApproval = function(applicantDetails) {
-
+        // Close the modal immediately
+        bootbox.hideAll();
+        
+        // Show loading overlay
+        $scope.disableButton = true;
 
         const selectedRank = $scope.position_level.find(posLvl => posLvl.level_code ===  $scope.applicantDetails[0].pos_lvl);
         if (selectedRank) {
@@ -1689,15 +1693,29 @@ $scope.selectedCompany = "aspac";
       
                 adminFactory.getApplicantListFA($scope.userID).then(function(result) {
                   console.log(result.data);
-                  bootbox.hideAll();
                   $scope.appList = result.data;
-                })
+                  // Hide loading overlay
+                  $scope.disableButton = false;
+                  // Show success message
+                  bootbox.alert("PMA form has been successfully submitted for processing!");
+                }).catch(function(error) {
+                  $scope.disableButton = false;
+                  console.error('Error refreshing applicant list:', error);
+                });
   
         
             //   });
         
+            }).catch(function(error) {
+              $scope.disableButton = false;
+              console.error('Error inserting PMA form:', error);
+              bootbox.alert("An error occurred while processing. Please try again.");
             });
       
+      }).catch(function(error) {
+        $scope.disableButton = false;
+        console.error('Error getting PMA form number:', error);
+        bootbox.alert("An error occurred while getting form number. Please try again.");
       });
     
         

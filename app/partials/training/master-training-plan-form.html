@@ -430,11 +430,11 @@
                             <!-- Action Buttons -->
                             <hr>
                             <div class="row">
-                                <div class="col-md-12">
+                                <div class="col-md-12 text-right">
                                     <button type="button" class="btn btn-primary" ng-click="savePlan('Draft')" style="background-color: #337ab7; border-color: #2e6da4;">
                                         <i class="fa fa-save"></i> {{isEditMode ? 'Update Draft' : 'Save Draft'}}
                                     </button>
-                                    <button type="button" class="btn btn-success" ng-click="savePlan('For Review')" ng-disabled="!currentPlan.tp_year || planDetails.length === 0">
+                                    <button type="button" class="btn btn-success" ng-click="savePlan('FR')" ng-disabled="!currentPlan.tp_year || planDetails.length === 0">
                                         <i class="fa fa-paper-plane"></i> {{isEditMode ? 'Update for Review' : 'Submit for Review'}}
                                     </button>
                                     <button type="button" class="btn btn-default" ng-click="cancel()">

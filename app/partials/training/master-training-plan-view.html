@@ -219,12 +219,15 @@
         <div class="col-xs-12 col-sm-12">
             <div class="page-header no-print"><h3><i class="fa fa-calendar-check-o"></i> Master Training Plan Details</h3></div>
             <div class="bs-component">
-                <div style="border: 1px solid #ddd; border-radius: 4px; margin-bottom: 20px;">
-                    <div style="background-color: #337ab7; color: white; padding: 10px 15px; border-radius: 4px 4px 0 0;">
+                <div style="border-radius: 4px; margin-bottom: 20px;" ng-style="getCardBorderStyle(currentPlan.status)">
+                    <div style="background-color: #337ab7; color: white; padding: 10px 15px; border-radius: 4px 4px 0 0; display: flex; justify-content: space-between; align-items: center;">
                         <h4 style="margin: 0; color: white;">
                             Master Training Plan - Year {{currentPlan.tp_year}}
                             <!-- <span class="label pull-right" ng-class="getStatusClass(currentPlan.status)">{{currentPlan.status}}</span> -->
                         </h4>
+                        <button type="button" class="btn btn-default btn-sm" ng-click="cancel()" style="margin: 0;">
+                            <i class="fa fa-arrow-left"></i> Back
+                        </button>
                     </div>
                     <div style="padding: 15px;">
           <!-- Plan Information -->
@@ -248,19 +251,26 @@
                                 <div class="col-md-3 col-sm-6" style="margin-bottom: 10px;">
                                     <div style="padding: 10px; background-color: white; border-left: 3px solid #5cb85c; border-radius: 3px; height: 70px; display: flex; flex-direction: column; justify-content: center;">
                                         <small style="color: #999; display: block; margin-bottom: 5px;">STATUS</small>
-                                        <span class="label" ng-class="getStatusClass(currentPlan.status)">{{currentPlan.status}}</span>
+                                        <span class="label" ng-class="getStatusClass(currentPlan.status)">{{getStatusDisplayText(currentPlan.status)}}</span>
                                     </div>
                                 </div>
                                 <div class="col-md-3 col-sm-6" style="margin-bottom: 10px;">
-                                    <div style="padding: 10px; background-color: white; border-left: 3px solid #f0ad4e; border-radius: 3px; height: 70px; display: flex; flex-direction: column; justify-content: center;">
+                                    <div style="padding: 10px; background-color: white; border-left: 3px solid #f0ad4e; border-radius: 3px; min-height: 70px; display: flex; flex-direction: column; justify-content: center;">
                                         <small style="color: #999; display: block; margin-bottom: 5px;">PREPARED BY</small>
                                         <strong style="font-size: 13px; line-height: 1.3;">{{currentPlan.prepared_by_name || currentPlan.prepared_by}}</strong>
+                                        <small ng-if="currentPlan.created_at" style="color: #f0ad4e; margin-top: 5px; font-weight: bold;">
+                                            <i class="fa fa-calendar"></i> Created: {{currentPlan.created_at | date:'MMMM d, yyyy h:mm a'}}
+                                        </small>
                                     </div>
                                 </div>
                                 <div class="col-md-3 col-sm-6" style="margin-bottom: 10px;">
-                                    <div style="padding: 10px; background-color: white; border-left: 3px solid #5bc0de; border-radius: 3px; height: 70px; display: flex; flex-direction: column; justify-content: center;">
-                                        <small style="color: #999; display: block; margin-bottom: 5px;">NOTED BY</small>
+                                    <div style="padding: 10px; background-color: white; border-left: 3px solid #5bc0de; border-radius: 3px; min-height: 70px; display: flex; flex-direction: column; justify-content: center;"
+                                         ng-class="{'for-review-animation': currentPlan.status === 'FR' || currentPlan.status === 'For Review'}">
+                                        <small style="color: #999; display: block; margin-bottom: 5px;">{{getReviewerLabel(currentPlan.status)}}</small>
                                         <strong style="font-size: 13px; line-height: 1.3;">{{currentPlan.noted_by_name || 'N/A'}}</strong>
+                                        <small ng-if="(currentPlan.status === 'R' || currentPlan.status === 'Reviewed') && currentPlan.reviewed_date" style="color: #5cb85c; margin-top: 5px; font-weight: bold;">
+                                            <i class="fa fa-calendar-check-o"></i> Reviewed: {{currentPlan.reviewed_date | date:'MMMM d, yyyy h:mm a'}}
+                                        </small>
                                     </div>
                                 </div>
                             </div>
@@ -298,9 +308,18 @@
           
 
             <!-- Training Details -->
-            <div class="row" style="margin-top: 30px;">
+            <div class="row no-print" style="margin-top: 30px;">
                 <div class="col-md-12">
-                    <h4><strong>Training Courses</strong></h4>
+                    <h4 style="display: inline-block; margin-top: 8px;"><strong>Training Courses</strong></h4>
+                    <div class="pull-right">
+                        <button type="button" class="btn btn-primary" onclick="window.print()">
+                            <i class="fa fa-print"></i> Print
+                        </button>
+                        <button type="button" class="btn btn-success" style="margin-left: 8px;" ng-click="exportToExcel()">
+                            <i class="fa fa-file-excel-o"></i> Export to Excel
+                        </button>
+                    </div>
+                    <div style="clear: both;"></div>
                     <hr>
                 </div>
             </div>
@@ -388,18 +407,36 @@
             <!-- Action Buttons -->
             <div class="row no-print" style="margin-top: 20px;">
                 <div class="col-md-12">
-                    <button type="button" class="btn btn-warning" ng-click="editPlan(currentPlan.id)" ng-if="currentPlan.status == 'Draft'">
-                        <i class="fa fa-edit"></i> Edit Master Plan
+                    <!-- Back button - Left aligned -->
+                    <button type="button" class="btn btn-default" ng-click="cancel()">
+                        <i class="fa fa-arrow-left"></i> Back
                     </button>
-                    <button type="button" class="btn btn-default " ng-click="cancel()">
-                        <i class="fa fa-arrow-left"></i> Back to List
-                    </button>
-                    <button type="button" class="btn btn-success pull-right " ng-click="exportToExcel()">
-                        <i class="fa fa-file-excel-o"></i> Export to Excel
-                    </button>
-                    <button type="button" class="btn btn-primary pull-right" style="margin-right: 8px;" onclick="window.print()">
-                        <i class="fa fa-print"></i> Print
-                    </button>
+                    
+                    <!-- Action buttons - Right aligned -->
+                    <div class="pull-right">
+                        <!-- Edit button for Draft status or Reviewed/Rejected status (R) -->
+                        <button type="button" class="btn btn-warning" ng-click="editPlan(currentPlan.id)" ng-if="currentPlan.status == 'Draft' || currentPlan.status === 'R' || currentPlan.status === 'Reviewed'">
+                            <i class="fa fa-edit"></i> Edit Master Plan
+                        </button>
+                        
+                        <!-- Approval buttons -->
+                        <!-- For Review status (FR) - Show Review button -->
+                        <button type="button" class="btn btn-success" ng-if="currentPlan.status === 'FR' || currentPlan.status === 'For Review'" ng-click="approveMasterPlan(currentPlan.id)" title="Mark as Reviewed" style="margin-left: 8px;">
+                            <i class="fa fa-check"></i> Review
+                        </button>
+                        <!-- Reviewed/Rejected status (R) - Show For Notation button -->
+                        <button type="button" class="btn btn-success" ng-if="currentPlan.status === 'R' || currentPlan.status === 'Reviewed'" ng-click="approveMasterPlan(currentPlan.id)" title="Mark for Notation" style="margin-left: 8px;">
+                            <i class="fa fa-sticky-note"></i> For Notation
+                        </button>
+                        <!-- For Noting status (FN) - Show Note button -->
+                        <button type="button" class="btn btn-success" ng-if="currentPlan.status === 'FN' || currentPlan.status === 'For Noting'" ng-click="approveMasterPlan(currentPlan.id)" title="Mark as Noted" style="margin-left: 8px;">
+                            <i class="fa fa-check"></i> Note
+                        </button>
+                        <!-- Reject button for both FR and FN -->
+                        <button type="button" class="btn btn-danger" ng-if="currentPlan.status === 'FR' || currentPlan.status === 'For Review' || currentPlan.status === 'FN' || currentPlan.status === 'For Noting'" ng-click="rejectMasterPlan(currentPlan.id)" title="Reject" style="margin-left: 8px;">
+                            <i class="fa fa-times"></i> Reject
+                        </button>
+                    </div>
                 </div>
             </div>
                     
@@ -561,6 +598,101 @@
             opacity: 0 !important;
             clip: rect(0, 0, 0, 0) !important;
         }
+    }
+    
+    /* Animated dashed border for For Review status - Professional Design */
+    @keyframes marching-ants {
+        0% {
+            background-position: 0px 0px, 0px 100%, 0px 0px, 100% 0px;
+        }
+        100% {
+            background-position: 20px 0px, -20px 100%, 0px -20px, 100% 20px;
+        }
+    }
+    
+    .for-review-animation {
+        position: relative;
+        border: none !important;
+        background: linear-gradient(135deg, #fff9f0 0%, #ffffff 100%);
+        overflow: visible;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        transition: all 0.3s ease;
+    }
+    
+    .for-review-animation:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        transform: translateY(-2px);
+    }
+    
+    /* Animated dashed border */
+    .for-review-animation::before {
+        content: '';
+        position: absolute;
+        top: -2px;
+        left: -2px;
+        right: -2px;
+        bottom: -2px;
+        border-radius: 3px;
+        background: 
+            linear-gradient(90deg, #4a90e2 50%, transparent 50%),
+            linear-gradient(90deg, #4a90e2 50%, transparent 50%),
+            linear-gradient(0deg, #4a90e2 50%, transparent 50%),
+            linear-gradient(0deg, #4a90e2 50%, transparent 50%);
+        background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+        background-size: 20px 2px, 20px 2px, 2px 20px, 2px 20px;
+        background-position: 0px 0px, 0px 100%, 0px 0px, 100% 0px;
+        animation: marching-ants 1s linear infinite;
+        pointer-events: none;
+        z-index: 1;
+    }
+    
+    /* Professional highlight for FOR REVIEW label */
+    .for-review-animation small:first-of-type {
+        background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        font-weight: 700 !important;
+        font-size: 11px !important;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        position: relative;
+        display: inline-block;
+        animation: subtle-pulse 3s ease-in-out infinite;
+    }
+    
+    /* Add a small badge indicator */
+    .for-review-animation small:first-of-type::before {
+        content: '●';
+        color: #f39c12;
+        margin-right: 5px;
+        animation: badge-pulse 2s ease-in-out infinite;
+    }
+    
+    @keyframes subtle-pulse {
+        0%, 100% {
+            opacity: 1;
+            transform: scale(1);
+        }
+        50% {
+            opacity: 0.85;
+            transform: scale(1.02);
+        }
+    }
+    
+    @keyframes badge-pulse {
+        0%, 100% {
+            opacity: 1;
+        }
+        50% {
+            opacity: 0.5;
+        }
+    }
+    
+    /* Enhance the name display */
+    .for-review-animation strong {
+        color: #2c3e50 !important;
+        font-weight: 600 !important;
     }
     
     .screen-layout {
