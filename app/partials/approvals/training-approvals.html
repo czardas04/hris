@@ -6,7 +6,7 @@
             <div class="bs-component">
                 <!-- Tabs Navigation -->
                 <ul class="nav nav-tabs" role="tablist">
-                    <li role="presentation" ng-class="{active: activeTab === 'masterPlan'}" ng-if="isHRUser">
+                    <li role="presentation" ng-class="{active: activeTab === 'masterPlan'}" ng-if="masterPlanCount > 0 || isHRUser">
                         <a href="javascript:void(0)" ng-click="setActiveTab('masterPlan', $event)">
                             <i class="fa fa-calendar-check-o"></i> Master Training Plan
                             <span class="badge">{{masterPlanCount}}</span>
@@ -77,8 +77,8 @@
                                         <td>
                                             <span class="label" ng-class="getStatusClass(plan.status)">{{getStatusDisplayText(plan.status)}}</span>
                                         </td>
-                                        <td>{{plan.created_at | date:'MMMM d, yyyy h:mm a'}}</td>
-                                        <td>{{plan.updated_at | date:'MMMM d, yyyy h:mm a'}}</td>
+                                        <td>{{plan.created_at | date:'MMM d, yyyy h:mm a'}}</td>
+                                        <td>{{plan.updated_at | date:'MMM d, yyyy h:mm a'}}</td>
                                         <td style="text-align: center;">
                                             <button type="button" class="btn btn-info btn-xs" ng-click="viewMasterPlan(plan.id)" title="View Details">
                                                 <i class="fa fa-eye"></i> View

@@ -567,7 +567,7 @@ $app->post('/cancelTrainingPlan', 'cancelTrainingPlan');
 // Training Plan Division Approval API - 251110
 $app->post('/getTrainingPlanDivForApproval', 'getTrainingPlanDivForApproval');
 $app->post('/approveTrainingPlanDiv', 'approveTrainingPlanDiv');
-$app->post('/rejectTrainingPlanDiv', 'rejectTrainingPlanDiv');
+$app->post('/revertTrainingPlanDiv', 'revertTrainingPlanDiv');
 
 $app->run();
 

@@ -50,18 +50,18 @@
                                     <span class="label" ng-class="getStatusClass(planDiv.status)">{{getStatusDisplayText(planDiv.status)}}</span>
                                 </td>
                                 <td>
-                                    <!-- View button for submitted/approved (read-only) -->
-                                    <button ng-if="planDiv.status !== 'D' && planDiv.status !== 'Draft'" class="btn btn-primary btn-xs" ng-click="viewTrainingPlanDiv(planDiv)" title="View Training Plan">
+                                    <!-- View button for submitted/approved/rejected or plans for approval -->
+                                    <button ng-if="!canEditPlan(planDiv)" class="btn btn-primary btn-xs" ng-click="viewTrainingPlanDiv(planDiv)" title="View Training Plan">
                                         &nbsp View &nbsp
                                     </button>
                                     
-                                    <!-- Edit Button (only for Draft) -->
-                                    <button ng-if="planDiv.status === 'D' || planDiv.status === 'Draft'" class="btn btn-warning btn-xs" ng-click="editTrainingPlanDiv(planDiv)" title="Edit Participants">
+                                    <!-- Edit Button (only for Draft plans created by user) -->
+                                    <button ng-if="canEditPlan(planDiv)" class="btn btn-warning btn-xs" ng-click="editTrainingPlanDiv(planDiv)" title="Edit Participants">
                                         &nbsp Edit &nbsp
                                     </button>
                                     
-                                    <!-- Delete Button (only for Draft) -->
-                                    <button ng-if="planDiv.status === 'D' || planDiv.status === 'Draft'" class="btn btn-danger btn-xs" ng-click="deleteTrainingPlanDiv(planDiv)" title="Delete">
+                                    <!-- Delete Button (only for Draft plans created by user) -->
+                                    <button ng-if="canEditPlan(planDiv)" class="btn btn-danger btn-xs" ng-click="deleteTrainingPlanDiv(planDiv)" title="Delete">
                                         Delete
                                     </button>
                                 </td>

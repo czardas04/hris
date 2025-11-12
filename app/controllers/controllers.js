@@ -371,6 +371,46 @@ app.controller('homeController', function($scope, $state, $location, $rootScope,
           $scope.numApprovals.totalApproval = parseInt($scope.numApprovals.totalApproval) + parseInt($scope.numApprovals.countActual);
         });
       }
+      
+      // Get training approvals count - sum of all training-related approvals
+      var masterPlanCount = 0;
+      var trainingPlanCount = 0;
+      var enrollmentCount = 0;
+      
+      // Get Master Training Plans count
+      adminFactory.getTrainingPlansForApproval(empid).then(function(result) {
+        if (result.data && result.data.status === 'success' && result.data.data) {
+          masterPlanCount = result.data.data.length;
+        }
+        
+        // Get Training Plan Divisions count
+        return adminFactory.getTrainingPlanDivForApproval(empid);
+      }).then(function(result) {
+        if (result.data && result.data.status === 'success' && result.data.data) {
+          // Count only submitted plans (status='S')
+          trainingPlanCount = result.data.data.filter(function(plan) {
+            return plan.status === 'S';
+          }).length;
+        }
+        
+        // Get Training Enrollments count (when API is ready)
+        // For now, set to 0
+        enrollmentCount = 0;
+        
+        // Calculate total training approvals
+        $scope.numApprovals.countTraining = masterPlanCount + trainingPlanCount + enrollmentCount;
+        $scope.numApprovals.totalApproval = parseInt($scope.numApprovals.totalApproval || 0) + parseInt($scope.numApprovals.countTraining);
+        
+        console.log('Training Approvals Count:', {
+          masterPlans: masterPlanCount,
+          trainingPlans: trainingPlanCount,
+          enrollments: enrollmentCount,
+          total: $scope.numApprovals.countTraining
+        });
+      }).catch(function(error) {
+        console.error('Error loading training approvals count:', error);
+        $scope.numApprovals.countTraining = 0;
+      });
     })
 
   };
@@ -487,6 +527,12 @@ app.controller('homeController', function($scope, $state, $location, $rootScope,
                     <div class="col-sm-3">
                       <img src="contents/images/pma.png" title="Approval PMA" ui-sref="pma-approvals" style="cursor: pointer;" width="75%"/><span class="badge2">` + $scope.numApprovals.countPMA + `</span>
                     </div>
+                    <div class="col-sm-3" title="Training Approvals" ng-click="goToTrainingApprovals()" style="cursor: pointer;">
+                      <div style="text-align: center; margin-top: 10px;">
+                        <i class="fa fa-graduation-cap fa-4x" style="color:#2875C7;"></i><span class="badge2">` + ($scope.numApprovals.countTraining || 0) + `</span>
+                        <p style="margin-top: 3px; margin-bottom: 0; font-size: 15px; margin-left: -19px;"><strong><font color="#2875C7">Training</font></strong></p>
+                      </div>
+                    </div>
                   </div>
                 <br/>
                 </fieldset>
@@ -529,6 +575,12 @@ app.controller('homeController', function($scope, $state, $location, $rootScope,
                     <div class="col-sm-3">
                       <img src="contents/images/pma.png" title="Approval PMA" ui-sref="pma-approvals" style="cursor: pointer;" width="75%"/><span class="badge2">` + $scope.numApprovals.countPMA + `</span>
                     </div>
+                     <div class="col-sm-3" title="Training Approvals" ng-click="goToTrainingApprovals()" style="cursor: pointer;">
+                      <div style="text-align: center; margin-top: 10px;">
+                        <i class="fa fa-graduation-cap fa-4x" style="color:#2875C7;"></i><span class="badge2">` + ($scope.numApprovals.countTraining || 0) + `</span>
+                        <p style="margin-top: 3px; margin-bottom: 0; font-size: 15px; margin-left: -19px;"><strong><font color="#2875C7">Training</font></strong></p>
+                      </div>
+                    </div>
                   </div>
                 <br/>
                 </fieldset>
@@ -542,6 +594,7 @@ app.controller('homeController', function($scope, $state, $location, $rootScope,
         '<div title="Approvals Leave of Absence"  class="col-xs-3 col-sm-3 col-md-3" align="center" ui-sref="approvals-LOA" style="cursor: pointer;"><img src="contents/images/leave.png" width="70%"/><span class="badge2">' + $scope.numApprovals.countLeave + '</span></div>' +
         '<div title="Approvals Offical Business" class="col-xs-3 col-sm-3 col-md-3" align="center" ui-sref="approvals-OB" style="cursor: pointer;"><img src="contents/images/ob.png" width="65%"/><span class="badge2">' + $scope.numApprovals.countOB + '</span></div>' +
         '<div title="Approvals Over Time" class="col-xs-3 col-sm-3 col-md-3" align="center" ui-sref="approvals-OT" style="cursor: pointer;"><img src="contents/images/ot.png" width="65%"/><span class="badge2">' + $scope.numApprovals.countOT + '</span></div>' +
+     
         '</div></fieldset>';
     }
 
@@ -556,6 +609,11 @@ app.controller('homeController', function($scope, $state, $location, $rootScope,
       
     });
 
+  }
+
+  $scope.goToTrainingApprovals = function() {
+    bootbox.hideAll();
+    $state.go('approvals-training');
   }
 
   $scope.formAnnouncement = function() {

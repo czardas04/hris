@@ -225,9 +225,9 @@
                             Master Training Plan - Year {{currentPlan.tp_year}}
                             <!-- <span class="label pull-right" ng-class="getStatusClass(currentPlan.status)">{{currentPlan.status}}</span> -->
                         </h4>
-                        <button type="button" class="btn btn-default btn-sm" ng-click="cancel()" style="margin: 0;">
+                        <!-- <button type="button" class="btn btn-default btn-sm" ng-click="cancel()" style="margin: 0;">
                             <i class="fa fa-arrow-left"></i> Back
-                        </button>
+                        </button> -->
                     </div>
                     <div style="padding: 15px;">
           <!-- Plan Information -->
@@ -265,36 +265,103 @@
                                 </div>
                                 <div class="col-md-3 col-sm-6" style="margin-bottom: 10px;">
                                     <div style="padding: 10px; background-color: white; border-left: 3px solid #5bc0de; border-radius: 3px; min-height: 70px; display: flex; flex-direction: column; justify-content: center;"
-                                         ng-class="{'for-review-animation': currentPlan.status === 'FR' || currentPlan.status === 'For Review'}">
+                                         ng-class="{'for-review-animation': currentPlan.status === 'FR' || currentPlan.status === 'For Review' || currentPlan.status === 'FN'}">
                                         <small style="color: #999; display: block; margin-bottom: 5px;">{{getReviewerLabel(currentPlan.status)}}</small>
                                         <strong style="font-size: 13px; line-height: 1.3;">{{currentPlan.noted_by_name || 'N/A'}}</strong>
                                         <small ng-if="(currentPlan.status === 'R' || currentPlan.status === 'Reviewed') && currentPlan.reviewed_date" style="color: #5cb85c; margin-top: 5px; font-weight: bold;">
                                             <i class="fa fa-calendar-check-o"></i> Reviewed: {{currentPlan.reviewed_date | date:'MMMM d, yyyy h:mm a'}}
                                         </small>
+                                        <small ng-if="currentPlan.noted_date" style="color: #5cb85c; margin-top: 5px; font-weight: bold;">
+                                            <i class="fa fa-calendar-check-o"></i> Noted: {{currentPlan.noted_date | date:'MMMM d, yyyy h:mm a'}}
+                                        </small>
                                     </div>
                                 </div>
                             </div>
                             
+                            <!-- Approval Progress Stepper -->
                             <div class="row" style="margin-top: 10px;">
                                 <div class="col-md-12">
-                                    <div style="padding: 10px; background-color: white; border-radius: 3px; border: 1px solid #e0e0e0;">
-                                        <small style="color: #999; display: block; margin-bottom: 10px;"><i class="fa fa-users"></i> APPROVERS</small>
+                                    <div style="padding: 15px; background-color: white; border-radius: 3px; border: 1px solid #e0e0e0;">
+                                        <small style="color: #999; display: block; margin-bottom: 15px;"><i class="fa fa-users"></i> APPROVAL PROGRESS</small>
                                         <div class="row">
-                                            <div class="col-md-3 col-sm-6" style="margin-bottom: 5px;">
-                                                <small style="color: #666; display: block;">VP Approver:</small>
-                                                <span style="font-weight: 500;">{{currentPlan.vp_approver_name || 'N/A'}}</span>
+                                            <!-- VP Approver -->
+                                            <div class="col-md-3 col-sm-6" style="margin-bottom: 10px;">
+                                                <div style="padding: 10px; border-radius: 4px; border: 2px solid;" 
+                                                     ng-style="currentPlan.vp_approved_date ? {'border-color': '#5cb85c', 'background-color': '#f0fff0'} : {'border-color': '#ddd', 'background-color': '#f9f9f9'}">
+                                                    <div style="display: flex; align-items: center; margin-bottom: 5px;">
+                                                        <i class="fa" ng-class="currentPlan.vp_approved_date ? 'fa-check-circle' : 'fa-clock-o'" 
+                                                           style="font-size: 20px; margin-right: 8px;"
+                                                           ng-style="{'color': currentPlan.vp_approved_date ? '#5cb85c' : '#999'}"></i>
+                                                        <strong style="font-size: 11px; color: #666;">VP Approver</strong>
+                                                    </div>
+                                                    <div style="font-weight: 500; font-size: 13px;">{{currentPlan.vp_approver_name || 'N/A'}}</div>
+                                                    <small ng-if="currentPlan.vp_approved_date" style="color: #5cb85c; font-weight: bold;">
+                                                        <i class="fa fa-calendar"></i> {{currentPlan.vp_approved_date | date:'MMM d, yyyy h:mm a'}}
+                                                    </small>
+                                                    <small ng-if="!currentPlan.vp_approved_date && currentPlan.status === 'FVP'" style="color: #f0ad4e; font-weight: bold;">
+                                                        <i class="fa fa-hourglass-half"></i> Pending
+                                                    </small>
+                                                </div>
                                             </div>
-                                            <div class="col-md-3 col-sm-6" style="margin-bottom: 5px;">
-                                                <small style="color: #666; display: block;">ASPAC Approver:</small>
-                                                <span style="font-weight: 500;">{{currentPlan.aspac_approver_name || 'N/A'}}</span>
+                                            
+                                            <!-- ASPAC Approver -->
+                                            <div class="col-md-3 col-sm-6" style="margin-bottom: 10px;">
+                                                <div style="padding: 10px; border-radius: 4px; border: 2px solid;" 
+                                                     ng-style="currentPlan.aspac_approved_date ? {'border-color': '#5cb85c', 'background-color': '#f0fff0'} : {'border-color': '#ddd', 'background-color': '#f9f9f9'}">
+                                                    <div style="display: flex; align-items: center; margin-bottom: 5px;">
+                                                        <i class="fa" ng-class="currentPlan.aspac_approved_date ? 'fa-check-circle' : 'fa-clock-o'" 
+                                                           style="font-size: 20px; margin-right: 8px;"
+                                                           ng-style="{'color': currentPlan.aspac_approved_date ? '#5cb85c' : '#999'}"></i>
+                                                        <strong style="font-size: 11px; color: #666;">ASPAC Approver</strong>
+                                                    </div>
+                                                    <div style="font-weight: 500; font-size: 13px;">{{currentPlan.aspac_approver_name || 'N/A'}}</div>
+                                                    <small ng-if="currentPlan.aspac_approved_date" style="color: #5cb85c; font-weight: bold;">
+                                                        <i class="fa fa-calendar"></i> {{currentPlan.aspac_approved_date | date:'MMM d, yyyy h:mm a'}}
+                                                    </small>
+                                                    <small ng-if="!currentPlan.aspac_approved_date && currentPlan.status === 'FAP'" style="color: #f0ad4e; font-weight: bold;">
+                                                        <i class="fa fa-hourglass-half"></i> Pending
+                                                    </small>
+                                                </div>
                                             </div>
-                                            <div class="col-md-3 col-sm-6" style="margin-bottom: 5px;">
-                                                <small style="color: #666; display: block;">Alkhemy Approver:</small>
-                                                <span style="font-weight: 500;">{{currentPlan.alkhemy_approver_name || 'N/A'}}</span>
+                                            
+                                            <!-- Alkhemy Approver -->
+                                            <div class="col-md-3 col-sm-6" style="margin-bottom: 10px;">
+                                                <div style="padding: 10px; border-radius: 4px; border: 2px solid;" 
+                                                     ng-style="currentPlan.alkhemy_approved_date ? {'border-color': '#5cb85c', 'background-color': '#f0fff0'} : {'border-color': '#ddd', 'background-color': '#f9f9f9'}">
+                                                    <div style="display: flex; align-items: center; margin-bottom: 5px;">
+                                                        <i class="fa" ng-class="currentPlan.alkhemy_approved_date ? 'fa-check-circle' : 'fa-clock-o'" 
+                                                           style="font-size: 20px; margin-right: 8px;"
+                                                           ng-style="{'color': currentPlan.alkhemy_approved_date ? '#5cb85c' : '#999'}"></i>
+                                                        <strong style="font-size: 11px; color: #666;">Alkhemy Approver</strong>
+                                                    </div>
+                                                    <div style="font-weight: 500; font-size: 13px;">{{currentPlan.alkhemy_approver_name || 'N/A'}}</div>
+                                                    <small ng-if="currentPlan.alkhemy_approved_date" style="color: #5cb85c; font-weight: bold;">
+                                                        <i class="fa fa-calendar"></i> {{currentPlan.alkhemy_approved_date | date:'MMM d, yyyy h:mm a'}}
+                                                    </small>
+                                                    <small ng-if="!currentPlan.alkhemy_approved_date && currentPlan.status === 'FAP'" style="color: #f0ad4e; font-weight: bold;">
+                                                        <i class="fa fa-hourglass-half"></i> Pending
+                                                    </small>
+                                                </div>
                                             </div>
-                                            <div class="col-md-3 col-sm-6" style="margin-bottom: 5px;">
-                                                <small style="color: #666; display: block;">Superhawk Approver:</small>
-                                                <span style="font-weight: 500;">{{currentPlan.superhawk_approver_name || 'N/A'}}</span>
+                                            
+                                            <!-- Superhawk Approver -->
+                                            <div class="col-md-3 col-sm-6" style="margin-bottom: 10px;">
+                                                <div style="padding: 10px; border-radius: 4px; border: 2px solid;" 
+                                                     ng-style="currentPlan.superhawk_approved_date ? {'border-color': '#5cb85c', 'background-color': '#f0fff0'} : {'border-color': '#ddd', 'background-color': '#f9f9f9'}">
+                                                    <div style="display: flex; align-items: center; margin-bottom: 5px;">
+                                                        <i class="fa" ng-class="currentPlan.superhawk_approved_date ? 'fa-check-circle' : 'fa-clock-o'" 
+                                                           style="font-size: 20px; margin-right: 8px;"
+                                                           ng-style="{'color': currentPlan.superhawk_approved_date ? '#5cb85c' : '#999'}"></i>
+                                                        <strong style="font-size: 11px; color: #666;">Superhawk Approver</strong>
+                                                    </div>
+                                                    <div style="font-weight: 500; font-size: 13px;">{{currentPlan.superhawk_approver_name || 'N/A'}}</div>
+                                                    <small ng-if="currentPlan.superhawk_approved_date" style="color: #5cb85c; font-weight: bold;">
+                                                        <i class="fa fa-calendar"></i> {{currentPlan.superhawk_approved_date | date:'MMM d, yyyy h:mm a'}}
+                                                    </small>
+                                                    <small ng-if="!currentPlan.superhawk_approved_date && currentPlan.status === 'FAP'" style="color: #f0ad4e; font-weight: bold;">
+                                                        <i class="fa fa-hourglass-half"></i> Pending
+                                                    </small>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
@@ -311,7 +378,7 @@
             <div class="row no-print" style="margin-top: 30px;">
                 <div class="col-md-12">
                     <h4 style="display: inline-block; margin-top: 8px;"><strong>Training Courses</strong></h4>
-                    <div class="pull-right">
+                    <div class="pull-right" ng-if="isUserHR()">
                         <button type="button" class="btn btn-primary" onclick="window.print()">
                             <i class="fa fa-print"></i> Print
                         </button>
@@ -408,32 +475,40 @@
             <div class="row no-print" style="margin-top: 20px;">
                 <div class="col-md-12">
                     <!-- Back button - Left aligned -->
-                    <button type="button" class="btn btn-default" ng-click="cancel()">
+                    <!-- <button type="button" class="btn btn-default" ng-click="cancel()">
                         <i class="fa fa-arrow-left"></i> Back
                     </button>
-                    
+                     -->
                     <!-- Action buttons - Right aligned -->
                     <div class="pull-right">
-                        <!-- Edit button for Draft status or Reviewed/Rejected status (R) -->
-                        <button type="button" class="btn btn-warning" ng-click="editPlan(currentPlan.id)" ng-if="currentPlan.status == 'Draft' || currentPlan.status === 'R' || currentPlan.status === 'Reviewed'">
+                        <!-- Edit button for Draft status or Reviewed/Rejected status (R) - Only for preparer -->
+                        <button type="button" class="btn btn-warning" ng-click="editPlan(currentPlan.id)" ng-if="(currentPlan.status == 'D' || currentPlan.status === 'R' || currentPlan.status === 'Reviewed') && isUserPreparer()">
                             <i class="fa fa-edit"></i> Edit Master Plan
                         </button>
                         
-                        <!-- Approval buttons -->
+                        <!-- Approval buttons - only show if user is the designated approver -->
                         <!-- For Review status (FR) - Show Review button -->
-                        <button type="button" class="btn btn-success" ng-if="currentPlan.status === 'FR' || currentPlan.status === 'For Review'" ng-click="approveMasterPlan(currentPlan.id)" title="Mark as Reviewed" style="margin-left: 8px;">
+                        <button type="button" class="btn btn-success" ng-if="(currentPlan.status === 'FR' || currentPlan.status === 'For Review') && canUserApprove()" ng-click="approveMasterPlan(currentPlan.id)" title="Mark as Reviewed" style="margin-left: 8px;">
                             <i class="fa fa-check"></i> Review
                         </button>
-                        <!-- Reviewed/Rejected status (R) - Show For Notation button -->
-                        <button type="button" class="btn btn-success" ng-if="currentPlan.status === 'R' || currentPlan.status === 'Reviewed'" ng-click="approveMasterPlan(currentPlan.id)" title="Mark for Notation" style="margin-left: 8px;">
+                        <!-- Reviewed/Rejected status (R) - Show For Notation button - Only for preparer -->
+                        <button type="button" class="btn btn-success" ng-if="(currentPlan.status === 'R' || currentPlan.status === 'Reviewed') && isUserPreparer()" ng-click="approveMasterPlan(currentPlan.id)" title="Mark for Notation" style="margin-left: 8px;">
                             <i class="fa fa-sticky-note"></i> For Notation
                         </button>
-                        <!-- For Noting status (FN) - Show Note button -->
-                        <button type="button" class="btn btn-success" ng-if="currentPlan.status === 'FN' || currentPlan.status === 'For Noting'" ng-click="approveMasterPlan(currentPlan.id)" title="Mark as Noted" style="margin-left: 8px;">
+                        <!-- For Notation status (FN) - Show Note button -->
+                        <button type="button" class="btn btn-success" ng-if="currentPlan.status === 'FN' && canUserApprove()" ng-click="approveMasterPlan(currentPlan.id)" title="Mark as Noted" style="margin-left: 8px;">
                             <i class="fa fa-check"></i> Note
                         </button>
-                        <!-- Reject button for both FR and FN -->
-                        <button type="button" class="btn btn-danger" ng-if="currentPlan.status === 'FR' || currentPlan.status === 'For Review' || currentPlan.status === 'FN' || currentPlan.status === 'For Noting'" ng-click="rejectMasterPlan(currentPlan.id)" title="Reject" style="margin-left: 8px;">
+                        <!-- For VP Approval status (FVP) - Show Approve button -->
+                        <button type="button" class="btn btn-success" ng-if="currentPlan.status === 'FVP' && canUserApprove()" ng-click="approveMasterPlan(currentPlan.id)" title="VP Approval" style="margin-left: 8px;">
+                            <i class="fa fa-check"></i> Approve
+                        </button>
+                        <!-- For All Approvers status (FAP) - Show Approve button -->
+                        <button type="button" class="btn btn-success" ng-if="currentPlan.status === 'FAP' && canUserApprove()" ng-click="approveMasterPlan(currentPlan.id)" title="Approve" style="margin-left: 8px;">
+                            <i class="fa fa-check"></i> Approve
+                        </button>
+                        <!-- Reject button for FR and FN - only for designated approver -->
+                        <button type="button" class="btn btn-danger" ng-if="((currentPlan.status === 'FR' || currentPlan.status === 'For Review' || currentPlan.status === 'FN') && canUserApprove())" ng-click="rejectMasterPlan(currentPlan.id)" title="Reject" style="margin-left: 8px;">
                             <i class="fa fa-times"></i> Reject
                         </button>
                     </div>

@@ -4664,7 +4664,7 @@ app.controller('pmaReports', function($scope, $rootScope, authService, adminFact
       var tplCrop = `<fieldset>
  
                 <div class="">
-                     <div ng-if="empDetails['status'] !='5'" >
+                     <div ng-if="approvalSteps && approvalSteps.length > 0" >
                         <ul class="step-wizard-list">
                             <li ng-repeat="step in approvalSteps" class="step-wizard-item" ng-class="step.status">
                              <div style="display: inline-block;">

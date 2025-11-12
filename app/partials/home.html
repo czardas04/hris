@@ -29,6 +29,14 @@
                                 </div>
                             </a>
                         </div>
+                        <div class="col-xs-12 col-sm-12 col-md-4 col-lg-4" ng-if="trainingApprovalsCount > 0">
+                            <a class="btn btn-primary" ui-sref="training-approvals">
+                                <img src="contents/images/form.png" height="50px" width="40px">
+                                <div class="glyphicon">
+                                    <h4>Training Approvals <span class="badge">{{ trainingApprovalsCount }}</span></h4>
+                                </div>
+                            </a>
+                        </div>
                         <div class="col-xs-12 col-sm-12 col-md-4 col-lg-4" ng-if="emp.emp_code == '97-099' || emp.emp_code == '86-010' || emp.emp_code == '95-015'">
                             <a class="btn btn-primary" ng-click="openCaLiq()">
                                 <img src="contents/images/caliq.png" height="50px" width="40px">

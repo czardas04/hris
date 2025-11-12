@@ -401,29 +401,6 @@
                     </div>
                     <div style="padding: 15px;">
           
-                        <!-- APPROVAL SECTION - Show only if status='S' and user is dept_approver -->
-                        <div ng-if="currentPlanDiv.status === 'S' && currentPlanDiv.dept_approver == authentication.userAccount" 
-                             class="alert alert-warning" style="margin-bottom: 20px; border-left: 4px solid #f0ad4e;">
-                            <div class="row">
-                                <div class="col-md-12">
-                                    <h4 style="margin-top: 0;">
-                                        <i class="fa fa-clipboard-check"></i> <strong>Approval Required</strong>
-                                    </h4>
-                                    <p style="margin-bottom: 15px;">
-                                        This training plan has been submitted and requires your approval as Department Head.
-                                    </p>
-                                    <div>
-                                        <button class="btn btn-success btn-lg" ng-click="approvePlan()" style="margin-right: 10px;">
-                                            <i class="fa fa-check"></i> Approve Training Plan
-                                        </button>
-                                        <button class="btn btn-danger btn-lg" ng-click="rejectPlan()">
-                                            <i class="fa fa-times"></i> Reject Training Plan
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        
                         <!-- STATUS DISPLAY - Show current status -->
                         <div ng-if="currentPlanDiv.status" class="alert" 
                              ng-class="{
@@ -434,7 +411,8 @@
                              }"
                              style="margin-bottom: 20px;">
                             <strong><i class="fa fa-info-circle"></i> Status:</strong>
-                            <span ng-if="currentPlanDiv.status === 'D'">Draft</span>
+                            <span ng-if="currentPlanDiv.status === 'D' && !currentPlanDiv.remarks">Draft</span>
+                            <span ng-if="currentPlanDiv.status === 'D' && currentPlanDiv.remarks">Reverted - Needs Revision</span>
                             <span ng-if="currentPlanDiv.status === 'S'">Submitted - Pending Approval</span>
                             <span ng-if="currentPlanDiv.status === 'A'">Approved by Department Head</span>
                             <span ng-if="currentPlanDiv.status === 'R'">Rejected by Department Head</span>
@@ -442,6 +420,17 @@
                             <span ng-if="currentPlanDiv.status === 'A' && currentPlanDiv.dept_approved_date">
                                 on {{currentPlanDiv.dept_approved_date | date:'MMMM d, yyyy h:mm a'}}
                             </span>
+                        </div>
+                        
+                        <!-- Revert Reason Alert - Show when status is D with remarks -->
+                        <div ng-if="currentPlanDiv.status === 'D' && currentPlanDiv.remarks" 
+                             class="alert alert-warning" 
+                             style="margin-bottom: 20px; border-left: 4px solid #f0ad4e;">
+                            <strong><i class="fa fa-undo"></i> Reverted by Department Head</strong>
+                            <p style="margin-top: 10px; margin-bottom: 0;">
+                                <strong>Reason for revert:</strong><br>
+                                {{currentPlanDiv.remarks}}
+                            </p>
                         </div>
         
           
@@ -556,6 +545,23 @@
             </div>
             
             <!-- Action Buttons - REMOVED: October 22, 2025 -->
+            
+            <!-- APPROVAL BUTTONS - Show only if status='S' and user is dept_approver -->
+            <div ng-if="currentPlanDiv.status === 'S' && currentPlanDiv.dept_approver == authentication.userAccount" 
+                 style="margin: 30px 0 20px 0;">
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="text-right">
+                            <button class="btn btn-success btn-md" ng-click="approvePlan()" style="margin-right: 10px;">
+                                <i class="fa fa-check"></i> Approve
+                            </button>
+                            <button class="btn btn-danger btn-md" ng-click="revertPlanDiv()">
+                                <i class="fa fa-times"></i> Revert 
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
                     
                     </div><!-- End padding div -->
                 </div><!-- End border div -->

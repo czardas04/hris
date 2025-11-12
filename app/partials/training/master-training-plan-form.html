@@ -77,7 +77,7 @@
                             <div class="row">
                                 <div class="col-md-12">
                                     <h4>Training Details 
-                                        <button type="button" class="btn btn-success btn-sm pull-right" ng-click="showCourseSelection = !showCourseSelection">
+                                        <button type="button" class="btn btn-success btn-sm pull-right" ng-click="toggleCourseSelection()">
                                             <i class="fa" ng-class="showCourseSelection ? 'fa-times' : 'fa-list-ul'"></i> 
                                             {{showCourseSelection ? 'Close' : 'Select Training Courses'}}
                                         </button>
@@ -195,7 +195,7 @@
                                                     <div class="form-group">
                                                         <label>Target Participants (Optional)</label>
                                                         <textarea class="form-control" ng-model="detail.participants" rows="2" 
-                                                                  placeholder="e.g., A24026,A24025,A24030"></textarea>
+                                                                  ></textarea>
                                                         <small class="text-muted">Employee codes separated by commas (optional)</small>
                                                     </div>
                                                 </div>
@@ -431,12 +431,26 @@
                             <hr>
                             <div class="row">
                                 <div class="col-md-12 text-right">
-                                    <button type="button" class="btn btn-primary" ng-click="savePlan('Draft')" style="background-color: #337ab7; border-color: #2e6da4;">
+                                    <!-- Save/Update Draft Button - Hide when status is 'R' -->
+                                    <button type="button" class="btn btn-primary" ng-click="savePlan('D')" 
+                                            ng-if="!isEditMode || (isEditMode && currentPlan.status !== 'R')"
+                                            style="background-color: #337ab7; border-color: #2e6da4;">
                                         <i class="fa fa-save"></i> {{isEditMode ? 'Update Draft' : 'Save Draft'}}
                                     </button>
-                                    <button type="button" class="btn btn-success" ng-click="savePlan('FR')" ng-disabled="!currentPlan.tp_year || planDetails.length === 0">
-                                        <i class="fa fa-paper-plane"></i> {{isEditMode ? 'Update for Review' : 'Submit for Review'}}
+                                    
+                                    <!-- Update Button for Status 'R' (Reviewed/Rejected) -->
+                                    <button type="button" class="btn btn-primary" ng-click="savePlan('R')" 
+                                            ng-if="isEditMode && currentPlan.status === 'R'"
+                                            ng-disabled="!currentPlan.tp_year || planDetails.length === 0">
+                                        <i class="fa fa-save"></i> Update
                                     </button>
+                                    
+                                    <!-- Submit for Review Button - Show when creating or editing -->
+                                    <button type="button" class="btn btn-success" ng-click="savePlan('FR')" 
+                                            ng-disabled="!currentPlan.tp_year || planDetails.length === 0">
+                                        <i class="fa fa-paper-plane"></i> Submit for Review
+                                    </button>
+                                    
                                     <button type="button" class="btn btn-default" ng-click="cancel()">
                                         <i class="fa fa-times"></i> Cancel
                                     </button>

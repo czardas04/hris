@@ -796,18 +796,25 @@ function insertTrainingPlan(){
 		
 		// Insert plan with OUTPUT clause to get the inserted ID
 		$sql = "INSERT INTO training_plan (
-					status, prepared_by, noted_by, vp_approver, 
+					status, prepared_by, noted_by, reviewed_by, vp_approver, 
 					aspac_approver, alkhemy_approver, superhawk_approver,
 					tp_year
 				) 
 				OUTPUT INSERTED.id
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+		
+		// Set reviewed_by: if status is D (Draft) or FR (For Review), use noted_by, otherwise use provided value
+		$reviewed_by = isset($plan['reviewed_by']) ? $plan['reviewed_by'] : null;
+		if (($plan['status'] === 'D' || $plan['status'] === 'FR') && $noted_by) {
+			$reviewed_by = $noted_by;
+		}
 		
 		$stmt_plan = $db->prepare($sql);
 		$stmt_plan->execute(array(
 			(string)$plan['status'],
 			(string)$plan['prepared_by'],
 			$noted_by,
+			$reviewed_by,
 			$vp_approver, // VP Finance - dept_head_id from department_head where dept_id = 22
 			$aspac_approver,
 			$alkhemy_approver,
@@ -956,7 +963,19 @@ function updateTrainingPlan(){
 		$superhawk_approver = $row ? $row['comp_head_id'] : null;
 		$stmt1->closeCursor();
 		
-		// Update plan
+		// Check if we should update status (don't update if current status is 'R')
+		// Get current status first
+		$sql = "SELECT status FROM training_plan WHERE id = ?";
+		$stmt_check = $db->prepare($sql);
+		$stmt_check->execute(array((int)$plan['id']));
+		$current_row = $stmt_check->fetch(PDO::FETCH_ASSOC);
+		$current_status = $current_row ? $current_row['status'] : null;
+		$stmt_check->closeCursor();
+		
+		// Determine which status to use: keep current status if it's 'R', otherwise use the new status
+		$status_to_save = ($current_status === 'R') ? 'R' : (string)$plan['status'];
+		
+		// Update plan - DO NOT update reviewed_by
 		$sql = "UPDATE training_plan SET
 					status = ?,
 					noted_by = ?,
@@ -970,7 +989,7 @@ function updateTrainingPlan(){
 		
 		$stmt_upd = $db->prepare($sql);
 		$stmt_upd->execute(array(
-			(string)$plan['status'],
+			$status_to_save,
 			$noted_by,
 			$vp_approver, // VP Finance - dept_head_id from department_head where dept_id = 22
 			$aspac_approver,
@@ -1523,6 +1542,7 @@ function getMyTrainingPlanDivisions(){
 					tpd.div_id,
 					tpd.created_by,
 					tpd.status,
+					tpd.remarks,
 					tpd.submitted_at,
 					tpd.created_at,
 					tpd.dept_approver,
@@ -1538,11 +1558,11 @@ function getMyTrainingPlanDivisions(){
 				LEFT JOIN department_head dh ON tpd.dept_id = dh.dept_id
 				LEFT JOIN division_list dl ON tpd.div_id = dl.id
 				LEFT JOIN comp201 c ON tpd.created_by = c.emp_code
-				WHERE tpd.created_by = ?
+				WHERE (tpd.dept_approver = CAST(? AS VARCHAR(255)) OR tpd.created_by = CAST(? AS VARCHAR(255)))
 				ORDER BY tpd.created_at DESC";
 		
 		$stmt = $db->prepare($sql);
-		$stmt->execute(array($emp_code));
+		$stmt->execute(array($emp_code,$emp_code));
 		$datas = $stmt->fetchAll(PDO::FETCH_ASSOC);
 		$stmt->closeCursor();
 		
@@ -2100,16 +2120,33 @@ function saveTrainingPlanParticipants(){
 /**
  * Get Training Plans for Approval
  * Excludes D (Disapproved) and R (Reviewed) status
- * Returns plans that need approval action
+a * Returns plans that need approval action
  */
 function getTrainingPlansForApproval(){
 	$app = Slim::getInstance();
 	$app->response()->header("Content-Type", "application/json");
 	
+	// Parse request body - handle both JSON and form-urlencoded
+	$requestBody = $app->request()->getBody();
+	$post = json_decode($requestBody);
+	
+	// If JSON decode fails, try parsing as form data
+	if ($post === null) {
+		parse_str($requestBody, $data);
+	} else {
+		$data = get_object_vars($post);
+	}
+	
+	$currentUserId = isset($data['currentUserId']) ? $data['currentUserId'] : '';
+	
+	// Debug logging
+	error_log("getTrainingPlansForApproval - currentUserId: " . $currentUserId);
+	error_log("getTrainingPlansForApproval - data: " . print_r($data, true));
+	
 	try {
 		$db = getConnection();
 		
-		// Get training plans that need approval (FR, FN, FVP, FAP statuses)
+		// Get training plans that need approval by current user
 		$sql = "SELECT 
 					tp.id,
 					tp.tp_year,
@@ -2139,11 +2176,27 @@ function getTrainingPlansForApproval(){
 				LEFT JOIN comp201 preparer ON tp.prepared_by = preparer.emp_code
 				LEFT JOIN comp201 noter_emp ON tp.noted_by = noter_emp.emp_code
 				LEFT JOIN comp201 reviewer ON tp.reviewed_by = reviewer.emp_code
-				WHERE tp.status IN ('FR', 'FN', 'FVP', 'FAP')
+				WHERE (
+					(tp.status = 'FR' AND tp.reviewed_by = ?)
+					OR (tp.status = 'FN' AND tp.noted_by = ?)
+					OR (tp.status = 'FVP' AND tp.vp_approver = ?)
+					OR (tp.status = 'FAP' AND (
+						(tp.aspac_approver = ? AND tp.aspac_approved_date IS NULL)
+						OR (tp.alkhemy_approver = ? AND tp.alkhemy_approved_date IS NULL)
+						OR (tp.superhawk_approver = ? AND tp.superhawk_approved_date IS NULL)
+					))
+				)
 				ORDER BY tp.created_at DESC";
 		
-		$stmt = $db->query($sql);
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array($currentUserId, $currentUserId, $currentUserId, $currentUserId, $currentUserId, $currentUserId));
 		$plans = $stmt->fetchAll(PDO::FETCH_ASSOC);
+		
+		// Debug logging
+		error_log("getTrainingPlansForApproval - plans count: " . count($plans));
+		if (count($plans) > 0) {
+			error_log("getTrainingPlansForApproval - first plan: " . print_r($plans[0], true));
+		}
 		
 		$db = null;
 		
@@ -2235,7 +2288,8 @@ function approveTrainingPlan(){
 	$data = get_object_vars($post);
 	
 	$planId = $data['planId'];
-	$currentUser = isset($_SESSION['emp_code']) ? $_SESSION['emp_code'] : 'SYSTEM';
+	// Use currentUserId from payload if available, fallback to session
+	$currentUser = isset($data['currentUserId']) ? $data['currentUserId'] : (isset($_SESSION['emp_code']) ? $_SESSION['emp_code'] : 'SYSTEM');
 	
 	try {
 		$db = getConnection();
@@ -2258,11 +2312,22 @@ function approveTrainingPlan(){
 		// Determine next status and execute update
 		switch($currentStatus) {
 			case 'FR': // For Review -> Reviewed
+				// Verify user is the reviewer
+				$stmt = $db->prepare("SELECT reviewed_by FROM training_plan WHERE id = ?");
+				$stmt->execute(array($planId));
+				$reviewData = $stmt->fetch(PDO::FETCH_ASSOC);
+				$stmt->closeCursor();
+				
+				if ($currentUser !== $reviewData['reviewed_by']) {
+					throw new Exception('You are not authorized to review this plan.');
+				}
+				
 				$nextStatus = 'R';
+				// Only update status and reviewed_date, don't change reviewed_by
 				$stmt = $db->prepare("UPDATE training_plan 
-					SET status = ?, reviewed_by = ?, reviewed_date = ?, updated_at = ?
+					SET status = ?, reviewed_date = ?, updated_at = ?
 					WHERE id = ?");
-				$stmt->execute(array($nextStatus, $currentUser, $currentDateTime, $currentDateTime, $planId));
+				$stmt->execute(array($nextStatus, $currentDateTime, $currentDateTime, $planId));
 				break;
 				
 			case 'R': // Rejected/Reviewed -> For Notation
@@ -2275,36 +2340,107 @@ function approveTrainingPlan(){
 				break;
 				
 			case 'FN': // For Notation -> For VP Approval
+				// Verify user is the noter
+				$stmt = $db->prepare("SELECT noted_by FROM training_plan WHERE id = ?");
+				$stmt->execute(array($planId));
+				$noteData = $stmt->fetch(PDO::FETCH_ASSOC);
+				$stmt->closeCursor();
+				
+				if ($currentUser !== $noteData['noted_by']) {
+					throw new Exception('You are not authorized to note this plan.');
+				}
+				
 				$nextStatus = 'FVP';
+				// Only update status and noted_date, don't change noted_by
 				$stmt = $db->prepare("UPDATE training_plan 
-					SET status = ?, noted_by = ?, noted_date = ?, updated_at = ?
+					SET status = ?, noted_date = ?, updated_at = ?
 					WHERE id = ?");
-				$stmt->execute(array($nextStatus, $currentUser, $currentDateTime, $currentDateTime, $planId));
+				$stmt->execute(array($nextStatus, $currentDateTime, $currentDateTime, $planId));
 				break;
 				
 			case 'FVP': // For VP Approval -> For All Approvers
+				// Verify user is the VP approver
+				$stmt = $db->prepare("SELECT vp_approver FROM training_plan WHERE id = ?");
+				$stmt->execute(array($planId));
+				$vpData = $stmt->fetch(PDO::FETCH_ASSOC);
+				$stmt->closeCursor();
+				
+				if ($currentUser !== $vpData['vp_approver']) {
+					throw new Exception('You are not authorized to approve this plan as VP.');
+				}
+				
 				$nextStatus = 'FAP';
+				// Only update status and vp_approved_date, don't change vp_approver
 				$stmt = $db->prepare("UPDATE training_plan 
-					SET status = ?, vp_approver = ?, vp_approved_date = ?, updated_at = ?
+					SET status = ?, vp_approved_date = ?, updated_at = ?
 					WHERE id = ?");
-				$stmt->execute(array($nextStatus, $currentUser, $currentDateTime, $currentDateTime, $planId));
+				$stmt->execute(array($nextStatus, $currentDateTime, $currentDateTime, $planId));
 				break;
 				
 			case 'FAP': // For All Approvers
-				// Update approver (TODO: determine approver type by user role)
-				$approverType = 'aspac';
+				// First, get current plan data to determine which approver this user is
+				$stmt = $db->prepare("SELECT aspac_approver, alkhemy_approver, superhawk_approver, 
+					aspac_approved_date, alkhemy_approved_date, superhawk_approved_date 
+					FROM training_plan WHERE id = ?");
+				$stmt->execute(array($planId));
+				$planData = $stmt->fetch(PDO::FETCH_ASSOC);
+				$stmt->closeCursor();
+
+				// Determine which approver type the current user is
+				// Check all roles - user can approve multiple times if assigned to multiple roles
+				$approverType = null;
+				$isApprover = false;
+				$allApproved = true;
+				
+				// Check ASPAC approver
+				if ($currentUser === $planData['aspac_approver']) {
+					$isApprover = true;
+					if (!$planData['aspac_approved_date']) {
+						$approverType = 'aspac';
+						$allApproved = false;
+					}
+				}
+				
+				// Check Alkhemy approver (don't use elseif - same person can be multiple approvers)
+				if ($currentUser === $planData['alkhemy_approver']) {
+					$isApprover = true;
+					if (!$planData['alkhemy_approved_date'] && !$approverType) {
+						$approverType = 'alkhemy';
+						$allApproved = false;
+					}
+				}
+				
+				// Check Superhawk approver (don't use elseif - same person can be multiple approvers)
+				if ($currentUser === $planData['superhawk_approver']) {
+					$isApprover = true;
+					if (!$planData['superhawk_approved_date'] && !$approverType) {
+						$approverType = 'superhawk';
+						$allApproved = false;
+					}
+				}
+				
+				// Better error messages
+				if (!$isApprover) {
+					throw new Exception('You are not authorized to approve this plan. Only designated company approvers can approve.');
+				}
+				
+				if (!$approverType) {
+					throw new Exception('You have already approved this training plan for all your assigned roles.');
+				}
+				
+				// Update only this approver's approval date
 				$stmt = $db->prepare("UPDATE training_plan 
-					SET {$approverType}_approver = ?, {$approverType}_approved_date = ?, updated_at = ?
+					SET {$approverType}_approved_date = ?, updated_at = ?
 					WHERE id = ?");
-				$stmt->execute(array($currentUser, $currentDateTime, $currentDateTime, $planId));
-				$stmt->closeCursor(); // Close after update
+				$stmt->execute(array($currentDateTime, $currentDateTime, $planId));
+				$stmt->closeCursor();
 				
 				// Check if all approvers have approved
 				$stmt = $db->prepare("SELECT aspac_approved_date, alkhemy_approved_date, superhawk_approved_date 
 					FROM training_plan WHERE id = ?");
 				$stmt->execute(array($planId));
 				$row = $stmt->fetch(PDO::FETCH_ASSOC);
-				$stmt->closeCursor(); // Close after fetch
+				$stmt->closeCursor();
 				
 				if($row['aspac_approved_date'] && $row['alkhemy_approved_date'] && $row['superhawk_approved_date']) {
 					// All approved - mark as completed
@@ -2315,7 +2451,7 @@ function approveTrainingPlan(){
 					
 					echo json_encode(array(
 						'status' => 'success',
-						'message' => 'Training plan fully approved!',
+						'message' => 'Training plan fully approved! All approvers have signed off.',
 						'finalStatus' => 'X',
 						'allApproved' => true
 					));
@@ -2505,11 +2641,11 @@ function approveTrainingPlanDiv(){
 }
 
 /**
- * Reject Training Plan Division (Department Head Rejection)
- * Changes status from S (Submitted) to R (Rejected)
- * Stores rejection reason
+ * Revert Training Plan Division (Department Head Revert to Draft)
+ * Changes status from S (Submitted) back to D (Draft)
+ * Stores revert reason in remarks field
  */
-function rejectTrainingPlanDiv(){
+function revertTrainingPlanDiv(){
 	$app = Slim::getInstance();
 	$app->response()->header("Content-Type", "application/json");
 	$post = json_decode($app->request()->getBody());
@@ -2517,7 +2653,7 @@ function rejectTrainingPlanDiv(){
 	
 	$planDivId = isset($data['planDivId']) ? $data['planDivId'] : '';
 	$currentUserId = isset($data['currentUserId']) ? $data['currentUserId'] : '';
-	$reason = isset($data['reason']) ? $data['reason'] : 'Rejected by Department Head';
+	$reason = isset($data['reason']) ? $data['reason'] : 'Reverted by Department Head';
 	
 	try {
 		$db = getConnection();
@@ -2534,32 +2670,33 @@ function rejectTrainingPlanDiv(){
 		}
 		
 		if ($planRow['dept_approver'] !== $currentUserId) {
-			throw new Exception('You are not authorized to reject this training plan');
+			throw new Exception('You are not authorized to revert this training plan');
 		}
 		
-		// Update status to R (Rejected)
-		// Note: If rejection_reason column doesn't exist, you may need to add it to the table
+		// Update status to D (Draft) - reverting back for revision
+		// Store the revert comment/reason in remarks field
 		$sql = "UPDATE training_plan_div 
-				SET status = 'R',
+				SET status = 'D',
+					remarks = ?,
 					updated_at = ?
 				WHERE id = ?";
 		
 		$stmt = $db->prepare($sql);
-		$stmt->execute(array($currentDateTime, $planDivId));
+		$stmt->execute(array($reason, $currentDateTime, $planDivId));
 		
 		$db = null;
 		
-		// TODO: Send notification to division head about rejection
+		// TODO: Send notification to division head about revert
 		
 		echo json_encode(array(
 			'status' => 'success',
-			'message' => 'Training plan division rejected successfully'
+			'message' => 'Training plan division reverted to draft successfully'
 		));
 		
 	} catch(PDOException $e) {
 		echo json_encode(array(
 			'status' => 'error',
-			'message' => 'Error rejecting training plan division: ' . $e->getMessage()
+			'message' => 'Error reverting training plan division: ' . $e->getMessage()
 		));
 	} catch(Exception $e) {
 		echo json_encode(array(

@@ -5917,15 +5917,15 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
         };
 
         // Training Approval API Methods
-        adminFactory.getTrainingPlansForApproval = function() {
+        adminFactory.getTrainingPlansForApproval = function(currentUserId) {
             return $http({
                 withCredentials: false,
                 method: 'post',
                 url: urlBase + '/getTrainingPlansForApproval',
-                headers: {
+                 headers: {
                     'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
                 },
-                data: {}
+                data: { currentUserId: currentUserId }
             });
         };
 
@@ -5986,11 +5986,11 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
             });
         };
 
-        adminFactory.rejectTrainingPlanDiv = function(planDivId, currentUserId, reason) {
+        adminFactory.revertTrainingPlanDiv = function(planDivId, currentUserId, reason) {
             return $http({
                 withCredentials: false,
                 method: 'post',
-                url: urlBase + '/rejectTrainingPlanDiv',
+                url: urlBase + '/revertTrainingPlanDiv',
                 headers: {
                     'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
                 },

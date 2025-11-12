@@ -8,11 +8,10 @@ app.controller('trainingApprovalsController', ['$scope', '$http', '$state', '$st
     $scope.currentUserId = authService.authentication.userAccount;
     $scope.userType = authService.authentication.userType;
     
-    // Check if user is HR/HR staff
-    $scope.isHRUser = ($scope.userType === 'A' || $scope.userType === 'S');
+    // Check if user is HR/HR staff from authentication
+    $scope.isHRUser = authService.authentication.isHr;
     
-    // Initialize
-    $scope.activeTab = $scope.isHRUser ? 'masterPlan' : 'trainingPlan'; // HR sees master plan, others see training plan
+    // Initialize - will determine which tab to show based on what approvals user has
     $scope.masterTrainingPlans = [];
     $scope.trainingPlans = [];
     $scope.enrollments = [];
@@ -21,6 +20,9 @@ app.controller('trainingApprovalsController', ['$scope', '$http', '$state', '$st
     $scope.masterPlanCount = 0;
     $scope.trainingPlanCount = 0;
     $scope.enrollmentCount = 0;
+    
+    // Default to Training Plan tab, will switch to Master Plan if user has those approvals
+    $scope.activeTab = 'trainingPlan';
     
     // Filter models
     $scope.masterPlanStatusFilter = ''; // Default to All Status (empty string shows all)
@@ -55,9 +57,10 @@ app.controller('trainingApprovalsController', ['$scope', '$http', '$state', '$st
     // Load Master Training Plans
     $scope.loadMasterTrainingPlans = function() {
         console.log('Fetching master training plans from API...');
+        console.log('Current User ID:', $scope.currentUserId);
         
         // Master Training Plan uses the same training_plan table
-        adminFactory.getTrainingPlansForApproval()
+        adminFactory.getTrainingPlansForApproval($scope.currentUserId)
             .then(function(response) {
                 console.log('API Response:', response.data);
                 
@@ -77,13 +80,15 @@ app.controller('trainingApprovalsController', ['$scope', '$http', '$state', '$st
                     console.log('Raw plans from API:', $scope.masterTrainingPlans);
                     console.log('Number of plans:', $scope.masterTrainingPlans.length);
                     
-                    // Count plans that need approval (FR status)
-                    $scope.masterPlanCount = $scope.masterTrainingPlans.filter(function(plan) {
-                        console.log('Plan status:', plan.status);
-                        return plan.status === 'FR' || plan.status === 'For Review';
-                    }).length;
+                    // Count all plans returned by API (already filtered by approver on backend)
+                    $scope.masterPlanCount = $scope.masterTrainingPlans.length;
                     
                     console.log('Master training plans loaded:', $scope.masterTrainingPlans.length, 'total,', $scope.masterPlanCount, 'pending approval');
+                    
+                    // Set active tab to masterPlan if user has master plan approvals
+                    if ($scope.masterPlanCount > 0) {
+                        $scope.activeTab = 'masterPlan';
+                    }
                     
                     // Trigger digest cycle to update view
                     if (!$scope.$$phase) {
@@ -354,7 +359,7 @@ app.controller('trainingApprovalsController', ['$scope', '$http', '$state', '$st
             },
             callback: function(reason) {
                 if (reason !== null && reason.trim() !== '') {
-                    adminFactory.rejectTrainingPlanDiv(planDivId, $scope.currentUserId, reason)
+                    adminFactory.revertTrainingPlanDiv(planDivId, $scope.currentUserId, reason)
                     .then(function(response) {
                         if (response.data && response.data.status === 'success') {
                             bootbox.alert({
@@ -556,7 +561,7 @@ app.controller('trainingApprovalsController', ['$scope', '$http', '$state', '$st
             case 'For Review': return 'For Review';
             case 'FN': return 'For Notation';
             case 'FVP': return 'For VP Approval';
-            case 'FAP': return 'For All Approvers';
+            case 'FAP': return 'For Approval';
             case 'X': return 'Completed';
             case 'FA': return 'For Approval';
             case 'C': return 'Cancelled';
@@ -565,11 +570,9 @@ app.controller('trainingApprovalsController', ['$scope', '$http', '$state', '$st
         }
     };
     
-    // Initialize: Load counts for all tabs immediately
-    if ($scope.isHRUser) {
-        // HR users can see master training plans
-        $scope.loadMasterTrainingPlans();
-    }
+    // Initialize: Load all approval types and let the data determine what tabs to show
+    // Load master training plans for all users - API will filter by approver
+    $scope.loadMasterTrainingPlans();
     // Load training plan divisions for department heads
     $scope.loadTrainingPlans();
     // Load enrollments count (when implemented)

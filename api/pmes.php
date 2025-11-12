@@ -273,13 +273,13 @@ function getDepartmentList2(){
 	while($row = $stmt->fetch()){
 		$db2 = null;
 		$db2 = getConnection();
-		$sql2 = "SELECT * FROM pmes_department WHERE comp_id LIKE '%" . $row['id'] . "%' ORDER BY dept_name ASC";
+		$sql2 = "SELECT * FROM department_list WHERE comp_id LIKE '%" . $row['id'] . "%' ORDER BY d_name ASC";
 		$stmt2 = $db2->prepare($sql2);
 		$stmt2->execute();
 		while($row2 = $stmt2->fetch()){
 			$data[] = array(
 				'id' => $row2['id'],
-				'dept_name' => $row2['dept_name'],
+				'dept_name' => $row2['d_name'],
 				'comp_prefix' => $row['comp_prefix']
 			);
 		}
@@ -310,18 +310,17 @@ function getDivisionList2(){
 	while($row = $stmt->fetch()){
 		$db2 = null;
 		$db2 = getConnection();
-		$sql2 = "SELECT a.* FROM pmes_division a, pmes_department b WHERE a.dept_id = b.id AND b.comp_id LIKE '%" . $row['id'] . "%' ORDER BY div_name ASC";
+		$sql2 = "SELECT a.* FROM division_list a, department_list b WHERE a.dept_id = b.id AND b.comp_id LIKE '%" . $row['id'] . "%' ORDER BY di_name ASC";
 		$stmt2 = $db2->prepare($sql2);
 		$stmt2->execute();
 		while($row2 = $stmt2->fetch()){
 			$data[] = array(
 				'id' => $row2['id'],
-				'dept_name' => $row2['div_name'],
+				'dept_name' => $row2['di_name'],
 				'comp_prefix' => $row['comp_prefix']
 			);
 		}
 	}
-
 	echo json_encode($data);
 }
 
