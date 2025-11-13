@@ -5905,6 +5905,21 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
             });
         };
 
+        adminFactory.getSignupDetails = function(trainingPlanId, trainingCourseId) {
+            return $http({
+                withCredentials: false,
+                method: 'post',
+                url: urlBase + '/getSignupDetails',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+                },
+                data: {
+                    'training_plan_id': trainingPlanId,
+                    'training_course_id': trainingCourseId
+                }
+            });
+        };
+
         adminFactory.getEmployees = function() {
             return $http({
                 withCredentials: false,
@@ -5956,7 +5971,7 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
             });
         };
 
-        adminFactory.rejectTrainingPlan = function(planId, reason) {
+        adminFactory.rejectTrainingPlan = function(planId, reason, currentUser) {
             return $http({
                 withCredentials: false,
                 method: 'post',
@@ -5966,7 +5981,8 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
                 },
                 data: {
                     'planId': planId,
-                    'reason': reason
+                    'reason': reason,
+                    'currentUser': currentUser
                 }
             });
         };

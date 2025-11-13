@@ -359,13 +359,13 @@ app.controller('homeController', function($scope, $state, $location, $rootScope,
 
   function countApprovals(empid, rtable, isHiring, rno, position) {
     adminFactory.getNumberOfPendingApplications(empid, rtable, isHiring, rno, position).then(function(results) {
-		console.log(results.data);
+		console.log(results.data,"tommy r table",$scope.rtable );
       $scope.numApprovals = results.data[0];
       start_date = moment();
       fdate = start_date.subtract(90, "days");
       fdate = fdate.format("YYYY-MM-DD");
       tdate = moment().format("YYYY-MM-DD");
-      if ($scope.rtable == "div_code" || $scope.rtable == "dept_code") {
+      if ($scope.rtable == "div_code" || $scope.rtable == "dept_code" || $scope.rtable =="company_code"  ) {
         adminFactory.countPendingActualOT(fdate, tdate, empid, rtable, rno).then(function(res) {
           $scope.numApprovals.countActual = res.data;
           $scope.numApprovals.totalApproval = parseInt($scope.numApprovals.totalApproval) + parseInt($scope.numApprovals.countActual);

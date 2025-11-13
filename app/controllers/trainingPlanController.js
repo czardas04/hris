@@ -253,6 +253,103 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
         });
     };
 
+    // View signup details by department and division
+    $scope.viewSignupDetails = function(detail) {
+        if (!detail.signup_count || detail.signup_count === 0) {
+            bootbox.alert('No signups for this training course yet.');
+            return;
+        }
+
+        // Show loading message
+        var loadingDialog = bootbox.dialog({
+            message: '<div style="text-align: center;"><i class="fa fa-spinner fa-spin" style="font-size: 24px;"></i><br><br>Loading signup details...</div>',
+            closeButton: false
+        });
+
+        adminFactory.getSignupDetails($scope.currentPlan.id, detail.training_course_id).then(function(response) {
+            loadingDialog.modal('hide');
+
+            if (response.data.status === 'success') {
+                var signups = response.data.signups;
+
+                if (!signups || signups.length === 0) {
+                    bootbox.alert('No signup details found.');
+                    return;
+                }
+
+                // Build modal content with scrollable container
+                // FIXED: November 13, 2025 - Added max-height and overflow for scrollbar
+                var modalContent = '<div style="max-height: 500px; overflow-y: auto; padding: 15px;">';
+                modalContent += '<h4 style="margin-top: 0; color: #337ab7;"><i class="fa fa-users"></i> Signup Details</h4>';
+                modalContent += '<p><strong>Training Course:</strong> ' + detail.course_title + '</p>';
+                modalContent += '<p><strong>Total Signups:</strong> <span class="badge" style="background-color: #337ab7; font-size: 14px;">' + detail.signup_count + '</span></p>';
+                modalContent += '<hr>';
+
+                // Group by department
+                var deptGroups = {};
+                signups.forEach(function(signup) {
+                    var deptKey = signup.dept_id + '_' + signup.dept_name;
+                    if (!deptGroups[deptKey]) {
+                        deptGroups[deptKey] = {
+                            dept_name: signup.dept_name,
+                            divisions: []
+                        };
+                    }
+                    deptGroups[deptKey].divisions.push(signup);
+                });
+
+                // Display by department and division
+                Object.keys(deptGroups).forEach(function(deptKey) {
+                    var dept = deptGroups[deptKey];
+                    var deptTotal = dept.divisions.reduce(function(sum, div) { return sum + div.participant_count; }, 0);
+
+                    modalContent += '<div style="margin-bottom: 20px; border: 2px solid #337ab7; border-radius: 4px; padding: 10px; background-color: #f8f9fa;">';
+                    modalContent += '<h5 style="margin-top: 0; color: #337ab7;"><i class="fa fa-building"></i> ' + dept.dept_name + ' <span class="badge" style="background-color: #5cb85c;">' + deptTotal + ' total</span></h5>';
+
+                    dept.divisions.forEach(function(div) {
+                        modalContent += '<div style="margin-left: 20px; margin-bottom: 10px; padding: 8px; background-color: white; border-left: 3px solid #5cb85c; border-radius: 3px;">';
+                        modalContent += '<strong><i class="fa fa-sitemap"></i> ' + div.div_name + '</strong> ';
+                        modalContent += '<span class="badge" style="background-color: #f0ad4e;">' + div.participant_count + ' participants</span>';
+                        modalContent += '<div style="margin-top: 8px; font-size: 12px;">';
+                        modalContent += '<strong>Employees:</strong><br>';
+                        
+                        // Display employee names and codes
+                        div.participants.forEach(function(participant, index) {
+                            if (index > 0) modalContent += '<br>';
+                            modalContent += '<span style="color: #333;">' + participant.emp_name + '</span> ';
+                            modalContent += '<span style="color: #999;">(' + participant.emp_code + ')</span>';
+                        });
+                        
+                        modalContent += '</div>';
+                        modalContent += '</div>';
+                    });
+
+                    modalContent += '</div>';
+                });
+
+                modalContent += '</div>';
+
+                bootbox.dialog({
+                    title: '<i class="fa fa-info-circle"></i> Signup Details - ' + detail.course_code,
+                    message: modalContent,
+                    size: 'large',
+                    buttons: {
+                        ok: {
+                            label: '<i class="fa fa-times"></i> Close',
+                            className: 'btn-primary'
+                        }
+                    }
+                });
+            } else {
+                bootbox.alert('Error loading signup details: ' + (response.data.message || 'Unknown error'));
+            }
+        }, function(error) {
+            loadingDialog.modal('hide');
+            console.error('Error fetching signup details:', error);
+            bootbox.alert('Error loading signup details. Please try again.');
+        });
+    };
+
     // Load plan for editing
     function loadPlanForEdit(planId) {
         adminFactory.getTrainingPlanById(planId).then(function(result) {
@@ -297,6 +394,11 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                 
                 // Parse JSON fields in details
                 $scope.planDetails.forEach(function(detail) {
+                    // Debug class time
+                    console.log('Detail ID:', detail.id, 'Course:', detail.course_title);
+                    console.log('  class_time_from:', detail.class_time_from, 'type:', typeof detail.class_time_from);
+                    console.log('  class_time_to:', detail.class_time_to, 'type:', typeof detail.class_time_to);
+                    
                     // Parse plan_dates
                     if (detail.plan_dates && typeof detail.plan_dates === 'string') {
                         try {
@@ -1243,7 +1345,7 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
         detail.planDates = [];
         detail.actualDates = [];
         
-        // Initialize calendars to current month BUT use the FORM'S YEAR
+        // UPDATED: November 13, 2025 - Initialize calendars to JANUARY of the FORM'S YEAR
         var today = new Date();
         var formYear = parseInt($scope.currentPlan.tp_year);
         
@@ -1256,9 +1358,9 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
             console.warn('Form year was invalid, using next year:', formYear);
         }
         
-        detail.planCalendarMonth = monthNames[today.getMonth()];
+        detail.planCalendarMonth = monthNames[0]; // Start at January (month 0)
         detail.planCalendarYear = formYear; // Use form's year, not current year
-        detail.actualCalendarMonth = monthNames[today.getMonth()];
+        detail.actualCalendarMonth = monthNames[0]; // Start at January (month 0)
         detail.actualCalendarYear = formYear; // Use form's year, not current year
         
         console.log('SET detail.planCalendarYear to:', detail.planCalendarYear);
@@ -1297,13 +1399,13 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
         detail.planDates = schedule.plan_dates ? schedule.plan_dates.split(',').map(function(d) { return d.trim(); }) : [];
         detail.actualDates = schedule.actual_dates ? schedule.actual_dates.split(',').map(function(d) { return d.trim(); }) : [];
         
-        // Initialize calendars to current month BUT use the FORM'S YEAR
+        // UPDATED: November 13, 2025 - Initialize calendars to JANUARY of the FORM'S YEAR
         var today = new Date();
         var formYear = parseInt($scope.currentPlan.tp_year) || today.getFullYear();
         
-        detail.planCalendarMonth = monthNames[today.getMonth()];
+        detail.planCalendarMonth = monthNames[0]; // Start at January (month 0)
         detail.planCalendarYear = formYear; // Use form's year, not current year
-        detail.actualCalendarMonth = monthNames[today.getMonth()];
+        detail.actualCalendarMonth = monthNames[0]; // Start at January (month 0)
         detail.actualCalendarYear = formYear; // Use form's year, not current year
         
         // Render both calendars after a brief delay to ensure DOM is ready
@@ -1386,49 +1488,54 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
     };
     
     // Plan Calendar Navigation
+    // UPDATED: November 13, 2025 - Restrict calendar navigation to training plan year only
     $scope.prevPlanMonth = function(detail) {
         var monthIndex = monthNames.indexOf(detail.planCalendarMonth);
-        if (monthIndex === 0) {
-            detail.planCalendarMonth = monthNames[11];
-            detail.planCalendarYear--;
-        } else {
+        var formYear = parseInt($scope.currentPlan.tp_year);
+        
+        // Only allow navigation within the same year
+        if (monthIndex > 0) {
             detail.planCalendarMonth = monthNames[monthIndex - 1];
+            renderPlanCalendar(detail);
         }
-        renderPlanCalendar(detail);
+        // Do nothing if already at January - prevent going to previous year
     };
     
     $scope.nextPlanMonth = function(detail) {
         var monthIndex = monthNames.indexOf(detail.planCalendarMonth);
-        if (monthIndex === 11) {
-            detail.planCalendarMonth = monthNames[0];
-            detail.planCalendarYear++;
-        } else {
+        var formYear = parseInt($scope.currentPlan.tp_year);
+        
+        // Only allow navigation within the same year
+        if (monthIndex < 11) {
             detail.planCalendarMonth = monthNames[monthIndex + 1];
+            renderPlanCalendar(detail);
         }
-        renderPlanCalendar(detail);
+        // Do nothing if already at December - prevent going to next year
     };
     
     // Actual Calendar Navigation
     $scope.prevActualMonth = function(detail) {
         var monthIndex = monthNames.indexOf(detail.actualCalendarMonth);
-        if (monthIndex === 0) {
-            detail.actualCalendarMonth = monthNames[11];
-            detail.actualCalendarYear--;
-        } else {
+        var formYear = parseInt($scope.currentPlan.tp_year);
+        
+        // Only allow navigation within the same year
+        if (monthIndex > 0) {
             detail.actualCalendarMonth = monthNames[monthIndex - 1];
+            renderActualCalendar(detail);
         }
-        renderActualCalendar(detail);
+        // Do nothing if already at January - prevent going to previous year
     };
     
     $scope.nextActualMonth = function(detail) {
         var monthIndex = monthNames.indexOf(detail.actualCalendarMonth);
-        if (monthIndex === 11) {
-            detail.actualCalendarMonth = monthNames[0];
-            detail.actualCalendarYear++;
-        } else {
+        var formYear = parseInt($scope.currentPlan.tp_year);
+        
+        // Only allow navigation within the same year
+        if (monthIndex < 11) {
             detail.actualCalendarMonth = monthNames[monthIndex + 1];
+            renderActualCalendar(detail);
         }
-        renderActualCalendar(detail);
+        // Do nothing if already at December - prevent going to next year
     };
     
     // Toggle Plan Date Selection
@@ -2331,12 +2438,12 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
         var currentUser = authService.authentication.userAccount;
         var status = $scope.currentPlan.status;
         
-        // FR status - must be reviewed_by
+        // FR status - must be noted_by (the person who reviews)
         if (status === 'FR' || status === 'For Review') {
-            return currentUser === $scope.currentPlan.reviewed_by;
+            return currentUser === $scope.currentPlan.noted_by;
         }
         
-        // FN status - must be noted_by
+        // FN status - must be noted_by (the person who notes)
         if (status === 'FN') {
             return currentUser === $scope.currentPlan.noted_by;
         }
@@ -2389,7 +2496,7 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
             actionLabel = 'review';
             actionVerb = 'Review';
             successMessage = 'Master Training Plan reviewed successfully!';
-        } else if (currentStatus === 'R' || currentStatus === 'Reviewed') {
+        } else if (currentStatus === 'FP' || currentStatus === 'For Planning') {
             actionLabel = 'mark for notation';
             actionVerb = 'Mark for Notation';
             successMessage = 'Master Training Plan marked for notation successfully!';
@@ -2443,16 +2550,16 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
         });
     };
 
-    // Reject Master Training Plan
+    // Revert Master Training Plan (formerly Reject)
     $scope.rejectMasterPlan = function(planId) {
         bootbox.prompt({
-            title: '<i class="fa fa-exclamation-triangle" style="color: #d9534f;"></i> Reject Master Training Plan',
-            message: 'Please provide a reason for rejection:',
+            title: '<i class="fa fa-undo" style="color: #f0ad4e;"></i> Revert Master Training Plan ',
+            message: 'Please provide a reason for reverting this plan back to Draft status:',
             inputType: 'textarea',
             buttons: {
                 confirm: {
-                    label: '<i class="fa fa-times"></i> Reject',
-                    className: 'btn-danger'
+                    label: '<i class="fa fa-undo"></i> Revert to Draft',
+                    className: 'btn-warning'
                 },
                 cancel: {
                     label: '<i class="fa fa-ban"></i> Cancel',
@@ -2461,11 +2568,12 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
             },
             callback: function(reason) {
                 if (reason !== null && reason.trim() !== '') {
-                    adminFactory.rejectTrainingPlan(planId, reason)
+                    var currentUser = $scope.authentication ? $scope.authentication.userAccount : null;
+                    adminFactory.rejectTrainingPlan(planId, reason, currentUser)
                         .then(function(response) {
                             if (response.data && response.data.status === 'success') {
                                 bootbox.alert({
-                                    message: '<i class="fa fa-check-circle" style="font-size: 24px; color: #5cb85c;"></i><br><br>Master Training Plan rejected successfully!',
+                                    message: '<i class="fa fa-check-circle" style="font-size: 24px; color: #5cb85c;"></i><br><br>Master Training Plan reverted to Draft successfully!<br><small>The preparer can now make changes and resubmit.</small>',
                                     className: 'success-alert',
                                     callback: function() {
                                         // Reload the current plan to show updated status
@@ -2473,15 +2581,15 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                                     }
                                 });
                             } else {
-                                bootbox.alert('Error rejecting Master Training Plan: ' + (response.data.message || 'Unknown error'));
+                                bootbox.alert('Error reverting Master Training Plan: ' + (response.data.message || 'Unknown error'));
                             }
                         })
                         .catch(function(error) {
-                            console.error('Error rejecting master training plan:', error);
-                            bootbox.alert('Error rejecting Master Training Plan. Please try again.');
+                            console.error('Error reverting master training plan:', error);
+                            bootbox.alert('Error reverting Master Training Plan. Please try again.');
                         });
                 } else if (reason !== null) {
-                    bootbox.alert('Please provide a reason for rejection.');
+                    bootbox.alert('Please provide a reason for reverting.');
                 }
             }
         });
@@ -2515,7 +2623,7 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
             case 'Draft': return 'label-default';
             case 'FR': return 'label-warning'; // For Review - orange/yellow
             case 'For Review': return 'label-warning'; // For Review (legacy) - orange/yellow
-            case 'R': return 'label-success'; // Reviewed - green
+            case 'FP': return 'label-success'; // For Planning - green
             case 'FN': return 'label-warning'; // For Notation - orange/yellow
             case 'FVP': return 'label-info'; // For VP Approval - blue
             case 'FAP': return 'label-info'; // For All Approvers - blue
@@ -2533,7 +2641,7 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
             case 'FR': // For Review
             case 'For Review': // For Review (legacy)
                 return 'border: 3px solid #f0ad4e; box-shadow: 0 0 10px rgba(240, 173, 78, 0.5);';
-            case 'R': // Reviewed
+            case 'FP': // For Planning
                 return 'border: 3px solid #5cb85c; box-shadow: 0 0 10px rgba(92, 184, 92, 0.5);';
             case 'FN': // For Notation
                 return 'border: 3px solid #f0ad4e; box-shadow: 0 0 10px rgba(240, 173, 78, 0.5);';
@@ -2549,11 +2657,13 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
 
     // Get label text for "Noted By" or "Reviewed By" based on status
     $scope.getReviewerLabel = function(status) {
-        if (status === 'FR' || status === 'For Review') {
+        if (status === 'D' || status === 'Draft') {
+            return 'REVIEWED BY';
+        } else if (status === 'FR' || status === 'For Review') {
             return 'FOR REVIEW';
         } else if (status === 'FN') {
             return 'FOR NOTATION';
-        } else if (status === 'R') {
+        } else if (status === 'FP') {
             return 'REVIEWED BY';
         } else {
             return 'NOTED BY';
@@ -2566,7 +2676,7 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
             case 'D': return 'Draft';
             case 'FR': return 'For Review';
             case 'For Review': return 'For Review'; // Legacy support
-            case 'R': return 'Reviewed';
+            case 'FP': return 'For Planning';
             case 'FN': return 'For Notation';
             case 'FVP': return 'For VP Approval';
             case 'FAP': return 'For Approval';
@@ -2645,7 +2755,10 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
 
     // Format time from SQL time format to 0800H-0900H format
     $scope.formatClassTime = function(timeFrom, timeTo) {
+        console.log('formatClassTime called with:', timeFrom, timeTo);
+        
         if (!timeFrom || !timeTo) {
+            console.log('formatClassTime: Missing timeFrom or timeTo');
             return '';
         }
         
@@ -2654,6 +2767,7 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
         var toParts = timeTo.toString().split(':');
         
         if (fromParts.length < 2 || toParts.length < 2) {
+            console.log('formatClassTime: Invalid time format');
             return '';
         }
         
@@ -2662,7 +2776,27 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
         var toHour = toParts[0].padStart(2, '0');
         var toMin = toParts[1].padStart(2, '0');
         
-        return fromHour + fromMin + 'H-' + toHour + toMin + 'H';
+        var result = fromHour + fromMin + 'H-' + toHour + toMin + 'H';
+        console.log('formatClassTime result:', result);
+        return result;
+    };
+
+    // Get class time from schedules (for display when detail.class_time_from is null)
+    $scope.getClassTimeFromSchedules = function(detail) {
+        // First check if detail has direct class_time_from and class_time_to
+        if (detail.class_time_from && detail.class_time_to) {
+            return $scope.formatClassTime(detail.class_time_from, detail.class_time_to);
+        }
+        
+        // Otherwise, get from first schedule
+        if (detail.schedules && Array.isArray(detail.schedules) && detail.schedules.length > 0) {
+            var schedule = detail.schedules[0];
+            if (schedule.class_time_from && schedule.class_time_to) {
+                return $scope.formatClassTime(schedule.class_time_from, schedule.class_time_to);
+            }
+        }
+        
+        return '';
     };
 
     // Group training details by classification
@@ -3034,8 +3168,16 @@ app.controller('trainingPlanListController', ['$scope', '$state', 'adminFactory'
     $scope.myTrainingPlanDivisions = [];
     $scope.authentication = authService.authentication;
     
-    // Status options for dropdown filter
-    $scope.statusOptions = ['Draft', 'Submitted', 'Approved', 'Rejected'];
+    // Status options for dropdown filter - UPDATED: November 13, 2025 - Use status codes with display text
+    $scope.statusOptions = [
+        { code: 'D', label: 'Draft' },
+        { code: 'FR', label: 'For Review' },
+        { code: 'FP', label: 'For Planning' },
+        { code: 'FN', label: 'For Notation' },
+        { code: 'FVP', label: 'For VP Approval' },
+        { code: 'FAP', label: 'For Approval' },
+        { code: 'X', label: 'Completed' }
+    ];
     
     // Check if current user can edit a plan (must be preparer and status must be Draft)
     $scope.canEditPlan = function(planDiv) {
@@ -3357,11 +3499,11 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
         console.log('Loading available master training plans...');
         adminFactory.getTrainingPlans().then(function(result) {
             if (result.data && result.data.status === 'success') {
-                // Filter to show only Reviewed (R) status plans
+                // Filter to show only For Planning (FP) status plans
                 $scope.masterTrainingPlans = result.data.data.filter(function(plan) {
-                    return plan.status === 'R' || plan.status === 'Reviewed';
+                    return plan.status === 'FP' || plan.status === 'For Planning';
                 });
-                console.log('Reviewed master training plans loaded:', $scope.masterTrainingPlans);
+                console.log('For Planning master training plans loaded:', $scope.masterTrainingPlans);
             } else {
                 $scope.masterTrainingPlans = [];
                 bootbox.alert('Error loading training plans. Please try again.');
@@ -3789,6 +3931,14 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                 // ADDED: October 27, 2025 - Override division_name with the one from currentPlanDiv
                 if ($scope.currentPlanDiv && $scope.currentPlanDiv.di_name) {
                     $scope.currentPlan.division_name = $scope.currentPlanDiv.di_name;
+                }
+                
+                // ADDED: November 13, 2025 - Override signatories with division-specific ones
+                if ($scope.currentPlanDiv) {
+                    $scope.currentPlan.submitted_by_name = $scope.currentPlanDiv.submitted_by_name;
+                    $scope.currentPlan.submitted_at = $scope.currentPlanDiv.submitted_at;
+                    $scope.currentPlan.dept_approver_name = $scope.currentPlanDiv.dept_approver_name;
+                    $scope.currentPlan.dept_approved_date = $scope.currentPlanDiv.dept_approved_date;
                 }
                 
                 console.log('Current Plan:', $scope.currentPlan);

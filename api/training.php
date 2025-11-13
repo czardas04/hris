@@ -651,21 +651,43 @@ function getTrainingPlanById(){
 		// Get plan with full names from comp201 table
 		// UPDATED: October 27, 2025 - Join with training_plan_div to get submitted_by and dept_approver
 		// UPDATED: October 27, 2025 - Join with division_list table to get division_name
+		// UPDATED: November 13, 2025 - Added reverted_by_name
+		// UPDATED: November 13, 2025 - Format dates to ISO 8601 for Angular date filter
 		$sql = "SELECT 
-					tp.*,
+					tp.id,
+					tp.tp_year,
+					tp.status,
+					tp.prepared_by,
+					tp.noted_by,
+					tp.vp_approver,
+					tp.aspac_approver,
+					tp.alkhemy_approver,
+					tp.superhawk_approver,
+					tp.reverted_by,
+					tp.reverted_reason,
+					CONVERT(varchar(23), tp.created_at, 126) as created_at,
+					CONVERT(varchar(23), tp.updated_at, 126) as updated_at,
+					CONVERT(varchar(23), tp.reviewed_date, 126) as reviewed_date,
+					CONVERT(varchar(23), tp.noted_date, 126) as noted_date,
+					CONVERT(varchar(23), tp.vp_approved_date, 126) as vp_approved_date,
+					CONVERT(varchar(23), tp.aspac_approved_date, 126) as aspac_approved_date,
+					CONVERT(varchar(23), tp.alkhemy_approved_date, 126) as alkhemy_approved_date,
+					CONVERT(varchar(23), tp.superhawk_approved_date, 126) as superhawk_approved_date,
+					CONVERT(varchar(23), tp.reverted_date, 126) as reverted_date,
 					tpd.submitted_by,
 					tpd.dept_approver,
-					tpd.submitted_at,
-					tpd.dept_approved_date,
+					CONVERT(varchar(23), tpd.submitted_at, 126) as submitted_at,
+					CONVERT(varchar(23), tpd.dept_approved_date, 126) as dept_approved_date,
 					d.di_name as division_name,
-					e1.emp_lname + ', ' + e1.emp_fname + ' ' + ISNULL(e1.emp_mid, '') + ' ' + ISNULL(e1.emp_suffix, '') as prepared_by_name,
-					e2.emp_lname + ', ' + e2.emp_fname + ' ' + ISNULL(e2.emp_mid, '') + ' ' + ISNULL(e2.emp_suffix, '') as noted_by_name,
-					e3.emp_lname + ', ' + e3.emp_fname + ' ' + ISNULL(e3.emp_mid, '') + ' ' + ISNULL(e3.emp_suffix, '') as vp_approver_name,
-					e4.emp_lname + ', ' + e4.emp_fname + ' ' + ISNULL(e4.emp_mid, '') + ' ' + ISNULL(e4.emp_suffix, '') as aspac_approver_name,
-					e5.emp_lname + ', ' + e5.emp_fname + ' ' + ISNULL(e5.emp_mid, '') + ' ' + ISNULL(e5.emp_suffix, '') as alkhemy_approver_name,
-					e6.emp_lname + ', ' + e6.emp_fname + ' ' + ISNULL(e6.emp_mid, '') + ' ' + ISNULL(e6.emp_suffix, '') as superhawk_approver_name,
-					e7.emp_lname + ', ' + e7.emp_fname + ' ' + ISNULL(e7.emp_mid, '') + ' ' + ISNULL(e7.emp_suffix, '') as submitted_by_name,
-					e8.emp_lname + ', ' + e8.emp_fname + ' ' + ISNULL(e8.emp_mid, '') + ' ' + ISNULL(e8.emp_suffix, '') as dept_approver_name
+					RTRIM(e1.emp_lname + ', ' + e1.emp_fname + ' ' + CASE WHEN e1.emp_suffix IN ('NA', 'na', 'N/A', 'n/a') OR e1.emp_suffix IS NULL THEN '' ELSE e1.emp_suffix END) as prepared_by_name,
+					RTRIM(e2.emp_lname + ', ' + e2.emp_fname + ' ' + CASE WHEN e2.emp_suffix IN ('NA', 'na', 'N/A', 'n/a') OR e2.emp_suffix IS NULL THEN '' ELSE e2.emp_suffix END) as noted_by_name,
+					RTRIM(e3.emp_lname + ', ' + e3.emp_fname + ' ' + CASE WHEN e3.emp_suffix IN ('NA', 'na', 'N/A', 'n/a') OR e3.emp_suffix IS NULL THEN '' ELSE e3.emp_suffix END) as vp_approver_name,
+					RTRIM(e4.emp_lname + ', ' + e4.emp_fname + ' ' + CASE WHEN e4.emp_suffix IN ('NA', 'na', 'N/A', 'n/a') OR e4.emp_suffix IS NULL THEN '' ELSE e4.emp_suffix END) as aspac_approver_name,
+					RTRIM(e5.emp_lname + ', ' + e5.emp_fname + ' ' + CASE WHEN e5.emp_suffix IN ('NA', 'na', 'N/A', 'n/a') OR e5.emp_suffix IS NULL THEN '' ELSE e5.emp_suffix END) as alkhemy_approver_name,
+					RTRIM(e6.emp_lname + ', ' + e6.emp_fname + ' ' + CASE WHEN e6.emp_suffix IN ('NA', 'na', 'N/A', 'n/a') OR e6.emp_suffix IS NULL THEN '' ELSE e6.emp_suffix END) as superhawk_approver_name,
+					RTRIM(e7.emp_lname + ', ' + e7.emp_fname + ' ' + CASE WHEN e7.emp_suffix IN ('NA', 'na', 'N/A', 'n/a') OR e7.emp_suffix IS NULL THEN '' ELSE e7.emp_suffix END) as submitted_by_name,
+					RTRIM(e8.emp_lname + ', ' + e8.emp_fname + ' ' + CASE WHEN e8.emp_suffix IN ('NA', 'na', 'N/A', 'n/a') OR e8.emp_suffix IS NULL THEN '' ELSE e8.emp_suffix END) as dept_approver_name,
+					RTRIM(e9.emp_lname + ', ' + e9.emp_fname + ' ' + CASE WHEN e9.emp_suffix IN ('NA', 'na', 'N/A', 'n/a') OR e9.emp_suffix IS NULL THEN '' ELSE e9.emp_suffix END) as reverted_by_name
 				FROM training_plan tp
 				LEFT JOIN training_plan_div tpd ON tp.id = tpd.training_plan_id
 				LEFT JOIN division_list d ON tpd.div_id = d.id
@@ -677,6 +699,7 @@ function getTrainingPlanById(){
 				LEFT JOIN comp201 e6 ON tp.superhawk_approver = e6.emp_code
 				LEFT JOIN comp201 e7 ON tpd.submitted_by = e7.emp_code
 				LEFT JOIN comp201 e8 ON tpd.dept_approver = e8.emp_code
+				LEFT JOIN comp201 e9 ON tp.reverted_by = e9.emp_code
 				WHERE tp.id = ?";
 		$stmt = $db->prepare($sql);
 		$stmt->execute(array($plan_id));
@@ -690,6 +713,8 @@ function getTrainingPlanById(){
 		}
 		
 		// Get details with course information
+		// Calculate signup_count by summing up plan_participants counts from training_plan_participants
+		// Only count participants from training_plan_div with status 'S' (Submitted) or 'A' (Approved)
 		$sql = "SELECT 
 					tpd.id,
 					tpd.training_plan_id,
@@ -698,8 +723,8 @@ function getTrainingPlanById(){
 					tpd.class_hours,
 					tpd.project_classes_count,
 					tpd.signup_count,
-					tpd.class_time_from,
-					tpd.class_time_to,
+					CONVERT(varchar(8), tpd.class_time_from, 108) as class_time_from,
+					CONVERT(varchar(8), tpd.class_time_to, 108) as class_time_to,
 					tpd.target_participants as participants,
 					tpd.plan_dates,
 					tpd.actual_plan_dates,
@@ -708,7 +733,20 @@ function getTrainingPlanById(){
 					tc.title as course_title,
 					tc.cost_per_hour,
 					tc.cost_per_pax as training_cost,
-					tcl.classification as classification_name
+					tcl.classification as classification_name,
+					(SELECT SUM(
+						CASE 
+							WHEN tpp.plan_participants IS NOT NULL AND tpp.plan_participants != '' 
+							THEN (LEN(tpp.plan_participants) - LEN(REPLACE(tpp.plan_participants, ',', '')) + 1)
+							ELSE 0 
+						END
+					)
+					 FROM training_plan_div tpdiv
+					 INNER JOIN training_plan_participants tpp ON tpdiv.id = tpp.training_plan_div_id
+					 INNER JOIN training_plan_details tpd_div ON tpp.training_plan_details_id = tpd_div.id
+					 WHERE tpdiv.training_plan_id = tpd.training_plan_id
+					 AND tpdiv.status = 'A'
+					 AND tpd_div.training_course_id = tpd.training_course_id) as actual_signup_count
 				FROM training_plan_details tpd
 				LEFT JOIN training_courses tc ON tpd.training_course_id = tc.id
 				LEFT JOIN training_classification tcl ON tpd.classification_id = tcl.id
@@ -717,6 +755,12 @@ function getTrainingPlanById(){
 		$stmt = $db->prepare($sql);
 		$stmt->execute(array($plan_id));
 		$details = $stmt->fetchAll(PDO::FETCH_ASSOC);
+		
+		// Replace signup_count with actual_signup_count (default to 0 if NULL)
+		foreach($details as &$detail) {
+			$detail['signup_count'] = $detail['actual_signup_count'] !== null ? (int)$detail['actual_signup_count'] : 0;
+			unset($detail['actual_signup_count']);
+		}
 		
 		// Don't parse schedules here - let the frontend handle it
 		// Frontend will parse the JSON string
@@ -972,8 +1016,8 @@ function updateTrainingPlan(){
 		$current_status = $current_row ? $current_row['status'] : null;
 		$stmt_check->closeCursor();
 		
-		// Determine which status to use: keep current status if it's 'R', otherwise use the new status
-		$status_to_save = ($current_status === 'R') ? 'R' : (string)$plan['status'];
+		// Determine which status to use: keep current status if it's 'FP', otherwise use the new status
+		$status_to_save = ($current_status === 'FP') ? 'FP' : (string)$plan['status'];
 		
 		// Update plan - DO NOT update reviewed_by
 		$sql = "UPDATE training_plan SET
@@ -999,14 +1043,36 @@ function updateTrainingPlan(){
 			(int)$plan['id']
 		));
 		
-		// Delete existing details
-		$sql = "DELETE FROM training_plan_details WHERE training_plan_id = ?";
-		$stmt_del = $db->prepare($sql);
-		$stmt_del->execute(array($plan['id']));
-		$stmt_del->closeCursor();
+		// Get existing detail IDs to determine which to update vs insert
+		$sql = "SELECT id, training_course_id FROM training_plan_details WHERE training_plan_id = ?";
+		$stmt_existing = $db->prepare($sql);
+		$stmt_existing->execute(array($plan['id']));
+		$existing_details = $stmt_existing->fetchAll(PDO::FETCH_ASSOC);
+		$stmt_existing->closeCursor();
 		
-		// Insert new details
-		$sql = "INSERT INTO training_plan_details (
+		// Create a map of existing details by training_course_id
+		$existing_map = array();
+		foreach($existing_details as $existing){
+			$existing_map[(int)$existing['training_course_id']] = (int)$existing['id'];
+		}
+		
+		// Track which detail IDs we've processed
+		$processed_ids = array();
+		
+		// Update or Insert details
+		$sql_update = "UPDATE training_plan_details SET
+						classification_id = ?,
+						class_hours = ?,
+						project_classes_count = ?,
+						class_time_from = ?,
+						class_time_to = ?,
+						target_participants = ?,
+						plan_dates = ?,
+						actual_plan_dates = ?,
+						schedules = ?
+					WHERE id = ?";
+		
+		$sql_insert = "INSERT INTO training_plan_details (
 					training_plan_id, 
 					training_course_id,
 					classification_id, 
@@ -1021,7 +1087,8 @@ function updateTrainingPlan(){
 					schedules
 				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 		
-		$stmt2 = $db->prepare($sql);
+		$stmt_update = $db->prepare($sql_update);
+		$stmt_insert = $db->prepare($sql_insert);
 		
 		foreach($details as $detail){
 			// Convert plan_dates array to comma-separated string if it's an array
@@ -1046,23 +1113,60 @@ function updateTrainingPlan(){
 				$schedules_json = json_encode($detail['schedules']);
 			}
 			
-			$stmt2->execute(array(
-				(int)$plan['id'],
-				(int)$detail['training_course_id'],
-				isset($detail['classification_id']) ? (int)$detail['classification_id'] : null,
-				isset($detail['class_hours']) ? (string)$detail['class_hours'] : '0',
-				isset($detail['project_classes_count']) ? (int)$detail['project_classes_count'] : 1,
-				0, // signup_count - always 0, will be auto-computed later
-				isset($detail['class_time_from']) ? (string)$detail['class_time_from'] : null,
-				isset($detail['class_time_to']) ? (string)$detail['class_time_to'] : null,
-				isset($detail['participants']) ? (string)$detail['participants'] : null,
-				$plan_dates_str,
-				$actual_dates_str,
-				$schedules_json
-			));
+			$course_id = (int)$detail['training_course_id'];
+			
+			// Check if this course already exists in the plan
+			if(isset($existing_map[$course_id])){
+				// UPDATE existing detail
+				$detail_id = $existing_map[$course_id];
+				$stmt_update->execute(array(
+					isset($detail['classification_id']) ? (int)$detail['classification_id'] : null,
+					isset($detail['class_hours']) ? (string)$detail['class_hours'] : '0',
+					isset($detail['project_classes_count']) ? (int)$detail['project_classes_count'] : 1,
+					isset($detail['class_time_from']) ? (string)$detail['class_time_from'] : null,
+					isset($detail['class_time_to']) ? (string)$detail['class_time_to'] : null,
+					isset($detail['participants']) ? (string)$detail['participants'] : null,
+					$plan_dates_str,
+					$actual_dates_str,
+					$schedules_json,
+					$detail_id
+				));
+				$processed_ids[] = $detail_id;
+			} else {
+				// INSERT new detail
+				$stmt_insert->execute(array(
+					(int)$plan['id'],
+					$course_id,
+					isset($detail['classification_id']) ? (int)$detail['classification_id'] : null,
+					isset($detail['class_hours']) ? (string)$detail['class_hours'] : '0',
+					isset($detail['project_classes_count']) ? (int)$detail['project_classes_count'] : 1,
+					0, // signup_count - always 0, will be auto-computed later
+					isset($detail['class_time_from']) ? (string)$detail['class_time_from'] : null,
+					isset($detail['class_time_to']) ? (string)$detail['class_time_to'] : null,
+					isset($detail['participants']) ? (string)$detail['participants'] : null,
+					$plan_dates_str,
+					$actual_dates_str,
+					$schedules_json
+				));
+			}
 		}
 		
-		$stmt2->closeCursor();
+		// Delete details that were removed (not in the current submission)
+		if(!empty($existing_map)){
+			$all_existing_ids = array_values($existing_map);
+			$ids_to_delete = array_diff($all_existing_ids, $processed_ids);
+			
+			if(!empty($ids_to_delete)){
+				$placeholders = implode(',', array_fill(0, count($ids_to_delete), '?'));
+				$sql_delete = "DELETE FROM training_plan_details WHERE id IN ($placeholders)";
+				$stmt_delete = $db->prepare($sql_delete);
+				$stmt_delete->execute($ids_to_delete);
+				$stmt_delete->closeCursor();
+			}
+		}
+		
+		$stmt_update->closeCursor();
+		$stmt_insert->closeCursor();
 		
 		$db->commit();
 		$db = null;
@@ -1541,23 +1645,28 @@ function getMyTrainingPlanDivisions(){
 					tpd.dept_id,
 					tpd.div_id,
 					tpd.created_by,
+					tpd.submitted_by,
 					tpd.status,
 					tpd.remarks,
-					tpd.submitted_at,
-					tpd.created_at,
+					CONVERT(varchar(23), tpd.submitted_at, 126) as submitted_at,
+					CONVERT(varchar(23), tpd.created_at, 126) as created_at,
 					tpd.dept_approver,
-					tpd.dept_approved_date,
+					CONVERT(varchar(23), tpd.dept_approved_date, 126) as dept_approved_date,
 					tp.tp_year,
 					dh.dept_name,
 					dl.Div_name,
 					dl.di_name,
-					c.emp_fname + ' ' + c.emp_lname + ' ' + ISNULL(c.emp_suffix, '') as created_by_name,
+					RTRIM(c.emp_lname + ', ' + c.emp_fname + ' ' + CASE WHEN c.emp_suffix IN ('NA', 'na', 'N/A', 'n/a') OR c.emp_suffix IS NULL THEN '' ELSE c.emp_suffix END) as created_by_name,
+					RTRIM(sb.emp_lname + ', ' + sb.emp_fname + ' ' + CASE WHEN sb.emp_suffix IN ('NA', 'na', 'N/A', 'n/a') OR sb.emp_suffix IS NULL THEN '' ELSE sb.emp_suffix END) as submitted_by_name,
+					RTRIM(da.emp_lname + ', ' + da.emp_fname + ' ' + CASE WHEN da.emp_suffix IN ('NA', 'na', 'N/A', 'n/a') OR da.emp_suffix IS NULL THEN '' ELSE da.emp_suffix END) as dept_approver_name,
 					(SELECT COUNT(*) FROM training_plan_participants tpp WHERE tpp.training_plan_div_id = tpd.id) as participant_count
 				FROM training_plan_div tpd
 				INNER JOIN training_plan tp ON tpd.training_plan_id = tp.id
 				LEFT JOIN department_head dh ON tpd.dept_id = dh.dept_id
 				LEFT JOIN division_list dl ON tpd.div_id = dl.id
 				LEFT JOIN comp201 c ON tpd.created_by = c.emp_code
+				LEFT JOIN comp201 sb ON tpd.submitted_by = sb.emp_code
+				LEFT JOIN comp201 da ON tpd.dept_approver = da.emp_code
 				WHERE (tpd.dept_approver = CAST(? AS VARCHAR(255)) OR tpd.created_by = CAST(? AS VARCHAR(255)))
 				ORDER BY tpd.created_at DESC";
 		
@@ -1672,22 +1781,22 @@ function createTrainingPlanDivision(){
 			$deptHeadStmt->closeCursor();
 		}
 		
-		// Log incoming data for debugging
-		error_log("createTrainingPlanDivision called");
-		error_log("Participants count: " . count($participants));
-		
-		// Set submitted_at if status is not Draft (D)
-		$submitted_at = ($status != 'D') ? 'GETDATE()' : 'NULL';
-		$dept_approved_date = ($dept_approver && $status != 'D') ? 'GETDATE()' : 'NULL';
-		
-		// UPDATED: November 10, 2025 - Include dept_approver and dept_approved_date in INSERT
-		// Insert training_plan_div
-		$sql = "INSERT INTO training_plan_div 
-				(training_plan_id, dept_id, div_id, created_by, submitted_by, dept_approver, status, submitted_at, dept_approved_date, created_at, updated_at)
-				OUTPUT INSERTED.id
-				VALUES (?, ?, ?, ?, ?, ?, ?, " . $submitted_at . ", " . $dept_approved_date . ", GETDATE(), GETDATE())";
-		
-		$stmt = $db->prepare($sql);
+	// Log incoming data for debugging
+	error_log("createTrainingPlanDivision called");
+	error_log("Participants count: " . count($participants));
+	
+	// Set submitted_at if status is not Draft (D)
+	$submitted_at = ($status != 'D') ? 'GETDATE()' : 'NULL';
+	// FIXED: November 13, 2025 - dept_approved_date should always be NULL on creation
+	// It will only be set when the department head approves the plan (status = 'A')
+	$dept_approved_date = 'NULL';
+	
+	// UPDATED: November 10, 2025 - Include dept_approver and dept_approved_date in INSERT
+	// Insert training_plan_div
+	$sql = "INSERT INTO training_plan_div 
+			(training_plan_id, dept_id, div_id, created_by, submitted_by, dept_approver, status, submitted_at, dept_approved_date, created_at, updated_at)
+			OUTPUT INSERTED.id
+			VALUES (?, ?, ?, ?, ?, ?, ?, " . $submitted_at . ", " . $dept_approved_date . ", GETDATE(), GETDATE())";		$stmt = $db->prepare($sql);
 		$stmt->execute(array($training_plan_id, $dept_id, $div_id, $created_by, $submitted_by, $dept_approver, $status));
 		
 		// Get the inserted ID from OUTPUT clause
@@ -2119,8 +2228,8 @@ function saveTrainingPlanParticipants(){
 
 /**
  * Get Training Plans for Approval
- * Excludes D (Disapproved) and R (Reviewed) status
-a * Returns plans that need approval action
+ * Excludes D (Disapproved) and FP (For Planning) status
+ * Returns plans that need approval action
  */
 function getTrainingPlansForApproval(){
 	$app = Slim::getInstance();
@@ -2239,15 +2348,15 @@ function getTrainingPlanDivForApproval(){
 					tpd.created_by,
 					tpd.submitted_by,
 					tpd.dept_approver,
-					tpd.dept_approved_date,
-					tpd.submitted_at,
-					tpd.created_at,
-					tpd.updated_at,
+					CONVERT(varchar(23), tpd.dept_approved_date, 126) as dept_approved_date,
+					CONVERT(varchar(23), tpd.submitted_at, 126) as submitted_at,
+					CONVERT(varchar(23), tpd.created_at, 126) as created_at,
+					CONVERT(varchar(23), tpd.updated_at, 126) as updated_at,
 					tp.tp_year as training_year,
 					div.di_name as div_name,
 					dh.dept_name,
-					submitted_by_emp.emp_fname + ' ' + submitted_by_emp.emp_lname as div_head_name,
-					dept_approver_emp.emp_fname + ' ' + dept_approver_emp.emp_lname as dept_approver_name
+					RTRIM(submitted_by_emp.emp_lname + ', ' + submitted_by_emp.emp_fname + ' ' + CASE WHEN submitted_by_emp.emp_suffix IN ('NA', 'na', 'N/A', 'n/a') OR submitted_by_emp.emp_suffix IS NULL THEN '' ELSE submitted_by_emp.emp_suffix END) as div_head_name,
+					RTRIM(dept_approver_emp.emp_lname + ', ' + dept_approver_emp.emp_fname + ' ' + CASE WHEN dept_approver_emp.emp_suffix IN ('NA', 'na', 'N/A', 'n/a') OR dept_approver_emp.emp_suffix IS NULL THEN '' ELSE dept_approver_emp.emp_suffix END) as dept_approver_name
 				FROM training_plan_div tpd
 				INNER JOIN training_plan tp ON tpd.training_plan_id = tp.id
 				LEFT JOIN division_list div ON tpd.div_id = div.id
@@ -2311,35 +2420,33 @@ function approveTrainingPlan(){
 		
 		// Determine next status and execute update
 		switch($currentStatus) {
-			case 'FR': // For Review -> Reviewed
-				// Verify user is the reviewer
-				$stmt = $db->prepare("SELECT reviewed_by FROM training_plan WHERE id = ?");
-				$stmt->execute(array($planId));
-				$reviewData = $stmt->fetch(PDO::FETCH_ASSOC);
-				$stmt->closeCursor();
-				
-				if ($currentUser !== $reviewData['reviewed_by']) {
-					throw new Exception('You are not authorized to review this plan.');
-				}
-				
-				$nextStatus = 'R';
-				// Only update status and reviewed_date, don't change reviewed_by
-				$stmt = $db->prepare("UPDATE training_plan 
-					SET status = ?, reviewed_date = ?, updated_at = ?
-					WHERE id = ?");
-				$stmt->execute(array($nextStatus, $currentDateTime, $currentDateTime, $planId));
-				break;
-				
-			case 'R': // Rejected/Reviewed -> For Notation
-				$nextStatus = 'FN';
-				$stmt = $db->prepare("UPDATE training_plan 
-					SET status = ?, updated_at = ?
-					WHERE id = ?");
-				$stmt->execute(array($nextStatus, $currentDateTime, $planId));
-				$message = 'Master Training Plan marked for notation successfully!';
-				break;
-				
-			case 'FN': // For Notation -> For VP Approval
+		case 'FR': // For Review -> For Planning
+			// Verify user is the reviewer
+			$stmt = $db->prepare("SELECT reviewed_by FROM training_plan WHERE id = ?");
+			$stmt->execute(array($planId));
+			$reviewData = $stmt->fetch(PDO::FETCH_ASSOC);
+			$stmt->closeCursor();
+			
+			if ($currentUser !== $reviewData['reviewed_by']) {
+				throw new Exception('You are not authorized to review this plan.');
+			}
+			
+			$nextStatus = 'FP';
+			// Only update status and reviewed_date, don't change reviewed_by
+			$stmt = $db->prepare("UPDATE training_plan 
+				SET status = ?, reviewed_date = ?, updated_at = ?
+				WHERE id = ?");
+			$stmt->execute(array($nextStatus, $currentDateTime, $currentDateTime, $planId));
+			break;
+			
+		case 'FP': // For Planning -> For Notation
+			$nextStatus = 'FN';
+			$stmt = $db->prepare("UPDATE training_plan 
+				SET status = ?, updated_at = ?
+				WHERE id = ?");
+			$stmt->execute(array($nextStatus, $currentDateTime, $planId));
+			$message = 'Master Training Plan marked for notation successfully!';
+			break;			case 'FN': // For Notation -> For VP Approval
 				// Verify user is the noter
 				$stmt = $db->prepare("SELECT noted_by FROM training_plan WHERE id = ?");
 				$stmt->execute(array($planId));
@@ -2386,53 +2493,57 @@ function approveTrainingPlan(){
 				$planData = $stmt->fetch(PDO::FETCH_ASSOC);
 				$stmt->closeCursor();
 
-				// Determine which approver type the current user is
-				// Check all roles - user can approve multiple times if assigned to multiple roles
-				$approverType = null;
+				// Check which approver roles the current user has and build update fields
+				$updateFields = array();
 				$isApprover = false;
-				$allApproved = true;
+				$alreadyApproved = true;
 				
 				// Check ASPAC approver
 				if ($currentUser === $planData['aspac_approver']) {
 					$isApprover = true;
 					if (!$planData['aspac_approved_date']) {
-						$approverType = 'aspac';
-						$allApproved = false;
+						$updateFields[] = 'aspac_approved_date';
+						$alreadyApproved = false;
 					}
 				}
 				
-				// Check Alkhemy approver (don't use elseif - same person can be multiple approvers)
+				// Check Alkhemy approver
 				if ($currentUser === $planData['alkhemy_approver']) {
 					$isApprover = true;
-					if (!$planData['alkhemy_approved_date'] && !$approverType) {
-						$approverType = 'alkhemy';
-						$allApproved = false;
+					if (!$planData['alkhemy_approved_date']) {
+						$updateFields[] = 'alkhemy_approved_date';
+						$alreadyApproved = false;
 					}
 				}
 				
-				// Check Superhawk approver (don't use elseif - same person can be multiple approvers)
+				// Check Superhawk approver
 				if ($currentUser === $planData['superhawk_approver']) {
 					$isApprover = true;
-					if (!$planData['superhawk_approved_date'] && !$approverType) {
-						$approverType = 'superhawk';
-						$allApproved = false;
+					if (!$planData['superhawk_approved_date']) {
+						$updateFields[] = 'superhawk_approved_date';
+						$alreadyApproved = false;
 					}
 				}
 				
-				// Better error messages
+				// Validation
 				if (!$isApprover) {
 					throw new Exception('You are not authorized to approve this plan. Only designated company approvers can approve.');
 				}
 				
-				if (!$approverType) {
+				if ($alreadyApproved) {
 					throw new Exception('You have already approved this training plan for all your assigned roles.');
 				}
 				
-				// Update only this approver's approval date
+				// Build dynamic SQL to update all roles for this user at once
+				$setClause = implode(' = ?, ', $updateFields) . ' = ?';
+				$params = array_fill(0, count($updateFields), $currentDateTime);
+				$params[] = $currentDateTime; // updated_at
+				$params[] = $planId; // WHERE id
+				
 				$stmt = $db->prepare("UPDATE training_plan 
-					SET {$approverType}_approved_date = ?, updated_at = ?
+					SET {$setClause}, updated_at = ?
 					WHERE id = ?");
-				$stmt->execute(array($currentDateTime, $currentDateTime, $planId));
+				$stmt->execute($params);
 				$stmt->closeCursor();
 				
 				// Check if all approvers have approved
@@ -2441,6 +2552,12 @@ function approveTrainingPlan(){
 				$stmt->execute(array($planId));
 				$row = $stmt->fetch(PDO::FETCH_ASSOC);
 				$stmt->closeCursor();
+				
+				// Build approval message based on how many roles were approved
+				$roleCount = count($updateFields);
+				$roleMessage = $roleCount > 1 
+					? "Your approval has been recorded for all {$roleCount} of your assigned company roles."
+					: "Your approval has been recorded.";
 				
 				if($row['aspac_approved_date'] && $row['alkhemy_approved_date'] && $row['superhawk_approved_date']) {
 					// All approved - mark as completed
@@ -2451,7 +2568,7 @@ function approveTrainingPlan(){
 					
 					echo json_encode(array(
 						'status' => 'success',
-						'message' => 'Training plan fully approved! All approvers have signed off.',
+						'message' => 'Training plan fully approved! All company approvers have signed off.',
 						'finalStatus' => 'X',
 						'allApproved' => true
 					));
@@ -2461,7 +2578,7 @@ function approveTrainingPlan(){
 				// Not all approved yet
 				echo json_encode(array(
 					'status' => 'success',
-					'message' => 'Your approval has been recorded. Waiting for other approvers.',
+					'message' => $roleMessage . ' Waiting for other approvers.',
 					'finalStatus' => 'FAP',
 					'allApproved' => false
 				));
@@ -2491,8 +2608,8 @@ function approveTrainingPlan(){
 }
 
 /**
- * Reject Training Plan
- * Sets status to D (Disapproved) with reason
+ * Revert Training Plan (formerly Reject)
+ * Sets status back to D (Draft) with revert details
  */
 function rejectTrainingPlan(){
 	$app = Slim::getInstance();
@@ -2501,20 +2618,24 @@ function rejectTrainingPlan(){
 	$data = get_object_vars($post);
 	
 	$planId = $data['planId'];
-	$reason = isset($data['reason']) ? $data['reason'] : 'Rejected';
+	$reason = isset($data['reason']) ? $data['reason'] : 'Reverted';
+	$currentUser = isset($data['currentUser']) ? $data['currentUser'] : null;
 	
 	try {
 		$db = getConnection();
 		$currentDateTime = date('Y-m-d H:i:s');
 		
-		// Note: rejection_reason column needs to be added to table if not exists
+		// Update status to D (Draft) and save revert details
 		$sql = "UPDATE training_plan 
 				SET status = 'D',
+					reverted_by = ?,
+					reverted_date = ?,
+					reverted_reason = ?,
 					updated_at = ?
 				WHERE id = ?";
 		
 		$stmt = $db->prepare($sql);
-		$stmt->execute(array($currentDateTime, $planId));
+		$stmt->execute(array($currentUser, $currentDateTime, $reason, $currentDateTime, $planId));
 		
 		$db = null;
 		
@@ -2522,13 +2643,13 @@ function rejectTrainingPlan(){
 		
 		echo json_encode(array(
 			'status' => 'success',
-			'message' => 'Training plan rejected successfully'
+			'message' => 'Training plan reverted to Draft successfully'
 		));
 		
 	} catch(PDOException $e) {
 		echo json_encode(array(
 			'status' => 'error',
-			'message' => 'Error rejecting training plan: ' . $e->getMessage()
+			'message' => 'Error reverting training plan: ' . $e->getMessage()
 		));
 	}
 }
@@ -2702,6 +2823,128 @@ function revertTrainingPlanDiv(){
 		echo json_encode(array(
 			'status' => 'error',
 			'message' => $e->getMessage()
+		));
+	}
+}
+
+/**
+ * Get Signup Details by Department and Division
+ * Shows who signed up for a specific training course detail
+ */
+function getSignupDetails(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$training_plan_id = $data['training_plan_id'];
+	$training_course_id = $data['training_course_id'];
+	
+	try {
+		$db = getConnection();
+		
+		// Get all divisions that signed up for this training course in this master plan
+		$sql = "SELECT 
+					tpdiv.id as div_plan_id,
+					tpdiv.dept_id,
+					tpdiv.div_id,
+					tpdiv.status as div_status,
+					dept.d_name as dept_name,
+					div.di_name as div_name,
+					tpp.training_plan_details_id,
+					tpp.plan_participants,
+					tpd.training_course_id
+				FROM training_plan_div tpdiv
+				INNER JOIN training_plan_participants tpp ON tpdiv.id = tpp.training_plan_div_id
+				INNER JOIN training_plan_details tpd ON tpp.training_plan_details_id = tpd.id
+				LEFT JOIN department_list dept ON tpdiv.dept_id = dept.id
+				LEFT JOIN division_list div ON tpdiv.div_id = div.id
+				WHERE tpdiv.training_plan_id = ?
+				AND tpd.training_course_id = ?
+				AND tpdiv.status = 'A'
+				AND tpp.plan_participants IS NOT NULL
+				AND tpp.plan_participants != ''
+				ORDER BY dept.d_name, div.di_name";
+		
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array($training_plan_id, $training_course_id));
+		$results = $stmt->fetchAll(PDO::FETCH_ASSOC);
+		
+		// Process results to count participants and organize by dept/div
+		$signups = array();
+		foreach($results as $row){
+			$participants = $row['plan_participants'];
+			$participantArray = array_filter(array_map('trim', explode(',', $participants)));
+			$count = count($participantArray);
+			
+			// Get employee names from comp201
+			$participantDetails = array();
+			foreach($participantArray as $empCode){
+				if(!empty($empCode)){
+					$empSql = "SELECT emp_code, 
+								RTRIM(emp_lname + ', ' + emp_fname + ' ' + CASE WHEN emp_suffix IN ('NA', 'na', 'N/A', 'n/a') OR emp_suffix IS NULL THEN '' ELSE emp_suffix END) as emp_name
+								FROM comp201
+								WHERE emp_code = ?";
+					$empStmt = $db->prepare($empSql);
+					$empStmt->execute(array($empCode));
+					$empData = $empStmt->fetch(PDO::FETCH_ASSOC);
+					$empStmt->closeCursor();
+					
+					if($empData){
+						$participantDetails[] = array(
+							'emp_code' => $empData['emp_code'],
+							'emp_name' => trim($empData['emp_name'])
+						);
+					} else {
+						// Employee not found, add placeholder
+						$participantDetails[] = array(
+							'emp_code' => $empCode,
+							'emp_name' => 'Unknown Employee'
+						);
+					}
+				}
+			}
+			
+			// Better handling of NULL/empty division names
+			$deptName = $row['dept_name'];
+			$divName = $row['div_name'];
+			
+			// If division name is empty/null but we have a div_id, show the ID
+			if (empty($divName) && !empty($row['div_id'])) {
+				$divName = 'Division ID: ' . $row['div_id'];
+			} else if (empty($divName)) {
+				$divName = 'No Division Assigned';
+			}
+			
+			// Same for department
+			if (empty($deptName) && !empty($row['dept_id'])) {
+				$deptName = 'Department ID: ' . $row['dept_id'];
+			} else if (empty($deptName)) {
+				$deptName = 'No Department Assigned';
+			}
+			
+			$signups[] = array(
+				'dept_id' => $row['dept_id'],
+				'dept_name' => $deptName,
+				'div_id' => $row['div_id'],
+				'div_name' => $divName,
+				'participant_count' => $count,
+				'participants' => $participantDetails,
+				'status' => $row['div_status']
+			);
+		}
+		
+		$db = null;
+		
+		echo json_encode(array(
+			'status' => 'success',
+			'signups' => $signups
+		));
+		
+	} catch(PDOException $e) {
+		echo json_encode(array(
+			'status' => 'error',
+			'message' => 'Database error: ' . $e->getMessage()
 		));
 	}
 }

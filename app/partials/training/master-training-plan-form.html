@@ -431,24 +431,32 @@
                             <hr>
                             <div class="row">
                                 <div class="col-md-12 text-right">
-                                    <!-- Save/Update Draft Button - Hide when status is 'R' -->
+                                    <!-- Save/Update Draft Button - Hide when status is 'FP' -->
                                     <button type="button" class="btn btn-primary" ng-click="savePlan('D')" 
-                                            ng-if="!isEditMode || (isEditMode && currentPlan.status !== 'R')"
+                                            ng-if="!isEditMode || (isEditMode && currentPlan.status !== 'FP')"
                                             style="background-color: #337ab7; border-color: #2e6da4;">
                                         <i class="fa fa-save"></i> {{isEditMode ? 'Update Draft' : 'Save Draft'}}
                                     </button>
                                     
-                                    <!-- Update Button for Status 'R' (Reviewed/Rejected) -->
-                                    <button type="button" class="btn btn-primary" ng-click="savePlan('R')" 
-                                            ng-if="isEditMode && currentPlan.status === 'R'"
+                                    <!-- Update Button for Status 'FP' (For Planning) -->
+                                    <button type="button" class="btn btn-primary" ng-click="savePlan('FP')" 
+                                            ng-if="isEditMode && currentPlan.status === 'FP'"
                                             ng-disabled="!currentPlan.tp_year || planDetails.length === 0">
                                         <i class="fa fa-save"></i> Update
                                     </button>
                                     
-                                    <!-- Submit for Review Button - Show when creating or editing -->
+                                    <!-- Submit for Review/Notation Button - Show when creating or editing -->
                                     <button type="button" class="btn btn-success" ng-click="savePlan('FR')" 
+                                            ng-if="!isEditMode || (isEditMode && currentPlan.status !== 'FP')"
                                             ng-disabled="!currentPlan.tp_year || planDetails.length === 0">
                                         <i class="fa fa-paper-plane"></i> Submit for Review
+                                    </button>
+                                    
+                                    <!-- Submit for Notation Button - Show when status is 'FP' -->
+                                    <button type="button" class="btn btn-success" ng-click="savePlan('FN')" 
+                                            ng-if="isEditMode && currentPlan.status === 'FP'"
+                                            ng-disabled="!currentPlan.tp_year || planDetails.length === 0">
+                                        <i class="fa fa-sticky-note"></i> Submit for Notation
                                     </button>
                                     
                                     <button type="button" class="btn btn-default" ng-click="cancel()">

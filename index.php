@@ -120,11 +120,11 @@
 									<li><a ui-sref="pmes-evaluation">Evaluation</a></li>
 								</ul>
 							</li>
-							<!-- Training Menu - 251016 -->
-							<li ng-if="authentication.isAuth && (authentication.isHr || authentication.isAdmin)" class="dropdown">
+							<!-- Training Menu - 251016 --> 
+							<li ng-if="authentication.isAuth && (authentication.isHr || authentication.isAdmin || authentication.rtable =='div_code' || authentication.rtable =='company_code' || authentication.rtable =='dept_code')" class="dropdown">
 								<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-expanded="false" aria-haspopup="true">Training <span class="caret"></span></a>
 								<ul class="dropdown-menu" role="menu">
-									<li ng-if="authentication.isHr || authentication.isAdmin"><a ui-sref="master-training-plan">Master Training Plan</a></li>
+									<li ng-if="authentication.isHr"><a ui-sref="master-training-plan">Master Training Plan</a></li>
 									<li><a ui-sref="training-plan-list">Training Plan</a></li>
 									<li><a ui-sref="trainings">Training Enrollment</a></li>
 								</ul>

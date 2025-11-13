@@ -19,7 +19,7 @@
                                     <input type="text" ng-model="search.$" class="form-control input-sm" placeholder="Search">
                                 </div>
                             </div>
-                            <select class="form-control input-sm" ng-model="search.status" ng-options="status for status in statusOptions">
+                            <select class="form-control input-sm" ng-model="search.status" ng-options="opt.code as opt.label for opt in statusOptions">
                                 <option value="">All Status</option>
                             </select>
                         </form>

@@ -569,6 +569,9 @@ $app->post('/getTrainingPlanDivForApproval', 'getTrainingPlanDivForApproval');
 $app->post('/approveTrainingPlanDiv', 'approveTrainingPlanDiv');
 $app->post('/revertTrainingPlanDiv', 'revertTrainingPlanDiv');
 
+// Get Signup Details - 251113
+$app->post('/getSignupDetails', 'getSignupDetails');
+
 $app->run();
 
 /* new code 250115 */

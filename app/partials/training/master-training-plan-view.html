@@ -21,18 +21,18 @@
                 <th colspan="12" style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact;text-align: center; vertical-align: middle;">TRAINING SCHEDULE</th>
             </tr>
             <tr>
-                <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact;">JANUARY</th>
-                <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact;">FEBRUARY</th>
-                <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact;">MARCH</th>
-                <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact;">APRIL</th>
-                <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact;">MAY</th>
-                <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact;">JUNE</th>
-                <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact;">JULY</th>
-                <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact;">AUGUST</th>
-                <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact;">SEPTEMBER</th>
-                <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact;">OCTOBER</th>
-                <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact;">NOVEMBER</th>
-                <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact;">DECEMBER</th>
+                <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact; width: 60px;">JANUARY</th>
+                <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact; width: 60px;">FEBRUARY</th>
+                <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact; width: 60px;">MARCH</th>
+                <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact; width: 60px;">APRIL</th>
+                <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact; width: 60px;">MAY</th>
+                <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact; width: 60px;">JUNE</th>
+                <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact; width: 60px;">JULY</th>
+                <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact; width: 60px;">AUGUST</th>
+                <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact; width: 60px;">SEPTEMBER</th>
+                <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact; width: 60px;">OCTOBER</th>
+                <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact; width: 60px;">NOVEMBER</th>
+                <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact; width: 60px;">DECEMBER</th>
             </tr>
         </thead>
         <tbody ng-repeat="group in groupByClassification()" ng-init="groupIndex = $index">
@@ -51,117 +51,153 @@
                         <td rowspan="2" style="text-align: center; vertical-align: middle;">{{detail.class_hours}}</td>
                         <td rowspan="2" style="text-align: center; vertical-align: middle;">{{detail.project_classes_count}}</td>
                         <td rowspan="2" style="text-align: center; vertical-align: middle;">{{detail.signup_count}}</td>
-                        <td rowspan="2" style="text-align: center; vertical-align: middle; font-size: 8px;">{{formatClassTime(detail.class_time_from, detail.class_time_to)}}</td>
+                        <td rowspan="2" style="text-align: center; vertical-align: middle; font-size: 8px;">{{getClassTimeFromSchedules(detail)}}</td>
                         <td rowspan="2" style="font-size: 8px; vertical-align: middle;">{{detail.participants}}</td>
                         <!-- Month columns - GREEN background for PLAN dates, WHITE if empty, ROWSPAN 2 if both empty -->
-                        <td ng-if="getMonthDates(detail.plan_dates, 1) || getMonthDates(detail.actual_plan_dates, 1)" ng-style="getMonthDates(detail.plan_dates, 1) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;">
+                        <td ng-if="getMonthDates(detail.plan_dates, 1) || getMonthDates(detail.actual_plan_dates, 1)" 
+                            ng-attr-rowspan="{{getMonthDates(detail.actual_plan_dates, 1) ? 1 : 2}}"
+                            ng-style="getMonthDates(detail.plan_dates, 1) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" 
+                            style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;">
                             {{getMonthDatesWithName(detail.plan_dates, 1)}}
                         </td>
                         <td ng-if="!getMonthDates(detail.plan_dates, 1) && !getMonthDates(detail.actual_plan_dates, 1)" rowspan="2" style="background-color: #FFFFFF; font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;"></td>
                         
-                        <td ng-if="getMonthDates(detail.plan_dates, 2) || getMonthDates(detail.actual_plan_dates, 2)" ng-style="getMonthDates(detail.plan_dates, 2) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;">
+                        <td ng-if="getMonthDates(detail.plan_dates, 2) || getMonthDates(detail.actual_plan_dates, 2)" 
+                            ng-attr-rowspan="{{getMonthDates(detail.actual_plan_dates, 2) ? 1 : 2}}"
+                            ng-style="getMonthDates(detail.plan_dates, 2) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" 
+                            style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;">
                             {{getMonthDatesWithName(detail.plan_dates, 2)}}
                         </td>
                         <td ng-if="!getMonthDates(detail.plan_dates, 2) && !getMonthDates(detail.actual_plan_dates, 2)" rowspan="2" style="background-color: #FFFFFF; font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;"></td>
                         
-                        <td ng-if="getMonthDates(detail.plan_dates, 3) || getMonthDates(detail.actual_plan_dates, 3)" ng-style="getMonthDates(detail.plan_dates, 3) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;">
+                        <td ng-if="getMonthDates(detail.plan_dates, 3) || getMonthDates(detail.actual_plan_dates, 3)" 
+                            ng-attr-rowspan="{{getMonthDates(detail.actual_plan_dates, 3) ? 1 : 2}}"
+                            ng-style="getMonthDates(detail.plan_dates, 3) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" 
+                            style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;">
                             {{getMonthDatesWithName(detail.plan_dates, 3)}}
                         </td>
                         <td ng-if="!getMonthDates(detail.plan_dates, 3) && !getMonthDates(detail.actual_plan_dates, 3)" rowspan="2" style="background-color: #FFFFFF; font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;"></td>
                         
-                        <td ng-if="getMonthDates(detail.plan_dates, 4) || getMonthDates(detail.actual_plan_dates, 4)" ng-style="getMonthDates(detail.plan_dates, 4) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;">
+                        <td ng-if="getMonthDates(detail.plan_dates, 4) || getMonthDates(detail.actual_plan_dates, 4)" 
+                            ng-attr-rowspan="{{getMonthDates(detail.actual_plan_dates, 4) ? 1 : 2}}"
+                            ng-style="getMonthDates(detail.plan_dates, 4) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" 
+                            style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;">
                             {{getMonthDatesWithName(detail.plan_dates, 4)}}
                         </td>
                         <td ng-if="!getMonthDates(detail.plan_dates, 4) && !getMonthDates(detail.actual_plan_dates, 4)" rowspan="2" style="background-color: #FFFFFF; font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;"></td>
                         
-                        <td ng-if="getMonthDates(detail.plan_dates, 5) || getMonthDates(detail.actual_plan_dates, 5)" ng-style="getMonthDates(detail.plan_dates, 5) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;">
+                        <td ng-if="getMonthDates(detail.plan_dates, 5) || getMonthDates(detail.actual_plan_dates, 5)" 
+                            ng-attr-rowspan="{{getMonthDates(detail.actual_plan_dates, 5) ? 1 : 2}}"
+                            ng-style="getMonthDates(detail.plan_dates, 5) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" 
+                            style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;">
                             {{getMonthDatesWithName(detail.plan_dates, 5)}}
                         </td>
                         <td ng-if="!getMonthDates(detail.plan_dates, 5) && !getMonthDates(detail.actual_plan_dates, 5)" rowspan="2" style="background-color: #FFFFFF; font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;"></td>
                         
-                        <td ng-if="getMonthDates(detail.plan_dates, 6) || getMonthDates(detail.actual_plan_dates, 6)" ng-style="getMonthDates(detail.plan_dates, 6) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;">
+                        <td ng-if="getMonthDates(detail.plan_dates, 6) || getMonthDates(detail.actual_plan_dates, 6)" 
+                            ng-attr-rowspan="{{getMonthDates(detail.actual_plan_dates, 6) ? 1 : 2}}"
+                            ng-style="getMonthDates(detail.plan_dates, 6) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" 
+                            style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;">
                             {{getMonthDatesWithName(detail.plan_dates, 6)}}
                         </td>
                         <td ng-if="!getMonthDates(detail.plan_dates, 6) && !getMonthDates(detail.actual_plan_dates, 6)" rowspan="2" style="background-color: #FFFFFF; font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;"></td>
                         
-                        <td ng-if="getMonthDates(detail.plan_dates, 7) || getMonthDates(detail.actual_plan_dates, 7)" ng-style="getMonthDates(detail.plan_dates, 7) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;">
+                        <td ng-if="getMonthDates(detail.plan_dates, 7) || getMonthDates(detail.actual_plan_dates, 7)" 
+                            ng-attr-rowspan="{{getMonthDates(detail.actual_plan_dates, 7) ? 1 : 2}}"
+                            ng-style="getMonthDates(detail.plan_dates, 7) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" 
+                            style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;">
                             {{getMonthDatesWithName(detail.plan_dates, 7)}}
                         </td>
                         <td ng-if="!getMonthDates(detail.plan_dates, 7) && !getMonthDates(detail.actual_plan_dates, 7)" rowspan="2" style="background-color: #FFFFFF; font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;"></td>
                         
-                        <td ng-if="getMonthDates(detail.plan_dates, 8) || getMonthDates(detail.actual_plan_dates, 8)" ng-style="getMonthDates(detail.plan_dates, 8) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;">
+                        <td ng-if="getMonthDates(detail.plan_dates, 8) || getMonthDates(detail.actual_plan_dates, 8)" 
+                            ng-attr-rowspan="{{getMonthDates(detail.actual_plan_dates, 8) ? 1 : 2}}"
+                            ng-style="getMonthDates(detail.plan_dates, 8) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" 
+                            style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;">
                             {{getMonthDatesWithName(detail.plan_dates, 8)}}
                         </td>
                         <td ng-if="!getMonthDates(detail.plan_dates, 8) && !getMonthDates(detail.actual_plan_dates, 8)" rowspan="2" style="background-color: #FFFFFF; font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;"></td>
                         
-                        <td ng-if="getMonthDates(detail.plan_dates, 9) || getMonthDates(detail.actual_plan_dates, 9)" ng-style="getMonthDates(detail.plan_dates, 9) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;">
+                        <td ng-if="getMonthDates(detail.plan_dates, 9) || getMonthDates(detail.actual_plan_dates, 9)" 
+                            ng-attr-rowspan="{{getMonthDates(detail.actual_plan_dates, 9) ? 1 : 2}}"
+                            ng-style="getMonthDates(detail.plan_dates, 9) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" 
+                            style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;">
                             {{getMonthDatesWithName(detail.plan_dates, 9)}}
                         </td>
                         <td ng-if="!getMonthDates(detail.plan_dates, 9) && !getMonthDates(detail.actual_plan_dates, 9)" rowspan="2" style="background-color: #FFFFFF; font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;"></td>
                         
-                        <td ng-if="getMonthDates(detail.plan_dates, 10) || getMonthDates(detail.actual_plan_dates, 10)" ng-style="getMonthDates(detail.plan_dates, 10) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;">
+                        <td ng-if="getMonthDates(detail.plan_dates, 10) || getMonthDates(detail.actual_plan_dates, 10)" 
+                            ng-attr-rowspan="{{getMonthDates(detail.actual_plan_dates, 10) ? 1 : 2}}"
+                            ng-style="getMonthDates(detail.plan_dates, 10) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" 
+                            style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;">
                             {{getMonthDatesWithName(detail.plan_dates, 10)}}
                         </td>
                         <td ng-if="!getMonthDates(detail.plan_dates, 10) && !getMonthDates(detail.actual_plan_dates, 10)" rowspan="2" style="background-color: #FFFFFF; font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;"></td>
                         
-                        <td ng-if="getMonthDates(detail.plan_dates, 11) || getMonthDates(detail.actual_plan_dates, 11)" ng-style="getMonthDates(detail.plan_dates, 11) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;">
+                        <td ng-if="getMonthDates(detail.plan_dates, 11) || getMonthDates(detail.actual_plan_dates, 11)" 
+                            ng-attr-rowspan="{{getMonthDates(detail.actual_plan_dates, 11) ? 1 : 2}}"
+                            ng-style="getMonthDates(detail.plan_dates, 11) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" 
+                            style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;">
                             {{getMonthDatesWithName(detail.plan_dates, 11)}}
                         </td>
                         <td ng-if="!getMonthDates(detail.plan_dates, 11) && !getMonthDates(detail.actual_plan_dates, 11)" rowspan="2" style="background-color: #FFFFFF; font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;"></td>
                         
-                        <td ng-if="getMonthDates(detail.plan_dates, 12) || getMonthDates(detail.actual_plan_dates, 12)" ng-style="getMonthDates(detail.plan_dates, 12) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;">
+                        <td ng-if="getMonthDates(detail.plan_dates, 12) || getMonthDates(detail.actual_plan_dates, 12)" 
+                            ng-attr-rowspan="{{getMonthDates(detail.actual_plan_dates, 12) ? 1 : 2}}"
+                            ng-style="getMonthDates(detail.plan_dates, 12) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" 
+                            style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;">
                             {{getMonthDatesWithName(detail.plan_dates, 12)}}
                         </td>
                         <td ng-if="!getMonthDates(detail.plan_dates, 12) && !getMonthDates(detail.actual_plan_dates, 12)" rowspan="2" style="background-color: #FFFFFF; font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top;"></td>
                     </tr>
-                    <!-- Second Row: Actual Dates (YELLOW background, WHITE if empty) -->
+                    <!-- Second Row: Actual Dates (YELLOW background) - Only show cell if actual date exists -->
                     <tr ng-repeat-end>
-                        <!-- Month columns - YELLOW background for ACTUAL dates, only show if there are plan or actual dates -->
-                        <td ng-if="getMonthDates(detail.plan_dates, 1) || getMonthDates(detail.actual_plan_dates, 1)" ng-style="getMonthDates(detail.actual_plan_dates, 1) ? {'background-color': '#FFFF99'} : {'background-color': '#FFFFFF'}" style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top; border-top: none;">
+                        <!-- Month columns - YELLOW background for ACTUAL dates, only show if actual dates exist -->
+                        <td ng-if="getMonthDates(detail.actual_plan_dates, 1)" style="background-color: #FFFF99; font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top; border-top: none;">
                             {{getMonthDatesWithName(detail.actual_plan_dates, 1)}}
                         </td>
                         
-                        <td ng-if="getMonthDates(detail.plan_dates, 2) || getMonthDates(detail.actual_plan_dates, 2)" ng-style="getMonthDates(detail.actual_plan_dates, 2) ? {'background-color': '#FFFF99'} : {'background-color': '#FFFFFF'}" style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top; border-top: none;">
+                        <td ng-if="getMonthDates(detail.actual_plan_dates, 2)" style="background-color: #FFFF99; font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top; border-top: none;">
                             {{getMonthDatesWithName(detail.actual_plan_dates, 2)}}
                         </td>
                         
-                        <td ng-if="getMonthDates(detail.plan_dates, 3) || getMonthDates(detail.actual_plan_dates, 3)" ng-style="getMonthDates(detail.actual_plan_dates, 3) ? {'background-color': '#FFFF99'} : {'background-color': '#FFFFFF'}" style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top; border-top: none;">
+                        <td ng-if="getMonthDates(detail.actual_plan_dates, 3)" style="background-color: #FFFF99; font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top; border-top: none;">
                             {{getMonthDatesWithName(detail.actual_plan_dates, 3)}}
                         </td>
                         
-                        <td ng-if="getMonthDates(detail.plan_dates, 4) || getMonthDates(detail.actual_plan_dates, 4)" ng-style="getMonthDates(detail.actual_plan_dates, 4) ? {'background-color': '#FFFF99'} : {'background-color': '#FFFFFF'}" style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top; border-top: none;">
+                        <td ng-if="getMonthDates(detail.actual_plan_dates, 4)" style="background-color: #FFFF99; font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top; border-top: none;">
                             {{getMonthDatesWithName(detail.actual_plan_dates, 4)}}
                         </td>
                         
-                        <td ng-if="getMonthDates(detail.plan_dates, 5) || getMonthDates(detail.actual_plan_dates, 5)" ng-style="getMonthDates(detail.actual_plan_dates, 5) ? {'background-color': '#FFFF99'} : {'background-color': '#FFFFFF'}" style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top; border-top: none;">
+                        <td ng-if="getMonthDates(detail.actual_plan_dates, 5)" style="background-color: #FFFF99; font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top; border-top: none;">
                             {{getMonthDatesWithName(detail.actual_plan_dates, 5)}}
                         </td>
                         
-                        <td ng-if="getMonthDates(detail.plan_dates, 6) || getMonthDates(detail.actual_plan_dates, 6)" ng-style="getMonthDates(detail.actual_plan_dates, 6) ? {'background-color': '#FFFF99'} : {'background-color': '#FFFFFF'}" style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top; border-top: none;">
+                        <td ng-if="getMonthDates(detail.actual_plan_dates, 6)" style="background-color: #FFFF99; font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top; border-top: none;">
                             {{getMonthDatesWithName(detail.actual_plan_dates, 6)}}
                         </td>
                         
-                        <td ng-if="getMonthDates(detail.plan_dates, 7) || getMonthDates(detail.actual_plan_dates, 7)" ng-style="getMonthDates(detail.actual_plan_dates, 7) ? {'background-color': '#FFFF99'} : {'background-color': '#FFFFFF'}" style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top; border-top: none;">
+                        <td ng-if="getMonthDates(detail.actual_plan_dates, 7)" style="background-color: #FFFF99; font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top; border-top: none;">
                             {{getMonthDatesWithName(detail.actual_plan_dates, 7)}}
                         </td>
                         
-                        <td ng-if="getMonthDates(detail.plan_dates, 8) || getMonthDates(detail.actual_plan_dates, 8)" ng-style="getMonthDates(detail.actual_plan_dates, 8) ? {'background-color': '#FFFF99'} : {'background-color': '#FFFFFF'}" style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top; border-top: none;">
+                        <td ng-if="getMonthDates(detail.actual_plan_dates, 8)" style="background-color: #FFFF99; font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top; border-top: none;">
                             {{getMonthDatesWithName(detail.actual_plan_dates, 8)}}
                         </td>
                         
-                        <td ng-if="getMonthDates(detail.plan_dates, 9) || getMonthDates(detail.actual_plan_dates, 9)" ng-style="getMonthDates(detail.actual_plan_dates, 9) ? {'background-color': '#FFFF99'} : {'background-color': '#FFFFFF'}" style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top; border-top: none;">
+                        <td ng-if="getMonthDates(detail.actual_plan_dates, 9)" style="background-color: #FFFF99; font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top; border-top: none;">
                             {{getMonthDatesWithName(detail.actual_plan_dates, 9)}}
                         </td>
                         
-                        <td ng-if="getMonthDates(detail.plan_dates, 10) || getMonthDates(detail.actual_plan_dates, 10)" ng-style="getMonthDates(detail.actual_plan_dates, 10) ? {'background-color': '#FFFF99'} : {'background-color': '#FFFFFF'}" style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top; border-top: none;">
+                        <td ng-if="getMonthDates(detail.actual_plan_dates, 10)" style="background-color: #FFFF99; font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top; border-top: none;">
                             {{getMonthDatesWithName(detail.actual_plan_dates, 10)}}
                         </td>
                         
-                        <td ng-if="getMonthDates(detail.plan_dates, 11) || getMonthDates(detail.actual_plan_dates, 11)" ng-style="getMonthDates(detail.actual_plan_dates, 11) ? {'background-color': '#FFFF99'} : {'background-color': '#FFFFFF'}" style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top; border-top: none;">
+                        <td ng-if="getMonthDates(detail.actual_plan_dates, 11)" style="background-color: #FFFF99; font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top; border-top: none;">
                             {{getMonthDatesWithName(detail.actual_plan_dates, 11)}}
                         </td>
                         
-                        <td ng-if="getMonthDates(detail.plan_dates, 12) || getMonthDates(detail.actual_plan_dates, 12)" ng-style="getMonthDates(detail.actual_plan_dates, 12) ? {'background-color': '#FFFF99'} : {'background-color': '#FFFFFF'}" style="font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top; border-top: none;">
+                        <td ng-if="getMonthDates(detail.actual_plan_dates, 12)" style="background-color: #FFFF99; font-size: 7px; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 2px; vertical-align: top; border-top: none;">
                             {{getMonthDatesWithName(detail.actual_plan_dates, 12)}}
                         </td>
                     </tr>
@@ -176,37 +212,49 @@
                     <strong>Prepared by</strong><br><br>
                     <strong style="text-decoration: underline;">{{currentPlan.prepared_by_name || 'N/A'}}</strong><br>
                     <span>Quality Systems Coordinator</span><br>
-                    <span>DATE SIGNED:</span>
+                    <span ng-if="currentPlan.created_at">{{currentPlan.created_at | date:'MMMM d, yyyy'}}</span>
+                    <span ng-if="!currentPlan.created_at">_______________</span><br>
+                    <span ng-if="currentPlan.created_at" style="font-size: 7pt; color: #666; font-style: italic;">Electronically Signed</span>
                 </td>
                 <td style="width: 16.66%; vertical-align: top; padding: 10px; text-align: left;">
                     <strong>Noted by</strong><br><br>
                     <strong style="text-decoration: underline;">{{currentPlan.noted_by_name || 'N/A'}}</strong><br>
                     <span>Manager - HR & Admin</span><br>
-                    <span>DATE SIGNED:</span>
+                    <span ng-if="currentPlan.noted_date">{{currentPlan.noted_date | date:'MMMM d, yyyy'}}</span>
+                    <span ng-if="!currentPlan.noted_date">_______________</span><br>
+                    <span ng-if="currentPlan.noted_date" style="font-size: 7pt; color: #666; font-style: italic;">Electronically Signed</span>
                 </td>
                 <td style="width: 16.66%; vertical-align: top; padding: 10px; text-align: left;">
                     <strong>Approved By:</strong><br><br>
                     <strong style="text-decoration: underline;">{{currentPlan.vp_approver_name || 'N/A'}}</strong><br>
                     <span>Vice President - Finance & Admin</span><br>
-                    <span>DATE SIGNED:</span>
+                    <span ng-if="currentPlan.vp_approved_date">{{currentPlan.vp_approved_date | date:'MMMM d, yyyy'}}</span>
+                    <span ng-if="!currentPlan.vp_approved_date">_______________</span><br>
+                    <span ng-if="currentPlan.vp_approved_date" style="font-size: 7pt; color: #666; font-style: italic;">Electronically Signed</span>
                 </td>
                 <td style="width: 16.66%; vertical-align: top; padding: 10px; text-align: left;">
                     <br><br>
                     <strong style="text-decoration: underline;">{{currentPlan.aspac_approver_name || 'N/A'}}</strong><br>
                     <span>President - ASPAC International Inc.</span><br>
-                    <span>DATE SIGNED:</span>
+                    <span ng-if="currentPlan.aspac_approved_date">{{currentPlan.aspac_approved_date | date:'MMMM d, yyyy'}}</span>
+                    <span ng-if="!currentPlan.aspac_approved_date">_______________</span><br>
+                    <span ng-if="currentPlan.aspac_approved_date" style="font-size: 7pt; color: #666; font-style: italic;">Electronically Signed</span>
                 </td>
                 <td style="width: 16.66%; vertical-align: top; padding: 10px; text-align: left;">
                     <br><br>
                     <strong style="text-decoration: underline;">{{currentPlan.alkhemy_approver_name || 'N/A'}}</strong><br>
                     <span>President - Alkhemy Properties Inc.</span><br>
-                    <span>DATE SIGNED:</span>
+                    <span ng-if="currentPlan.alkhemy_approved_date">{{currentPlan.alkhemy_approved_date | date:'MMMM d, yyyy'}}</span>
+                    <span ng-if="!currentPlan.alkhemy_approved_date">_______________</span><br>
+                    <span ng-if="currentPlan.alkhemy_approved_date" style="font-size: 7pt; color: #666; font-style: italic;">Electronically Signed</span>
                 </td>
                 <td style="width: 16.66%; vertical-align: top; padding: 10px; text-align: left;">
                     <br><br>
                     <strong style="text-decoration: underline;">{{currentPlan.superhawk_approver_name || 'N/A'}}</strong><br>
                     <span>President - SuperhawkLogistics Inc.</span><br>
-                    <span>DATE SIGNED:</span>
+                    <span ng-if="currentPlan.superhawk_approved_date">{{currentPlan.superhawk_approved_date | date:'MMMM d, yyyy'}}</span>
+                    <span ng-if="!currentPlan.superhawk_approved_date">_______________</span><br>
+                    <span ng-if="currentPlan.superhawk_approved_date" style="font-size: 7pt; color: #666; font-style: italic;">Electronically Signed</span>
                 </td>
             </tr>
         </table>
@@ -241,6 +289,20 @@
                 <div class="col-md-12">
                     <div class="">
                         <div class="panel-body" style="background-color: #f9f9f9;">
+                            <!-- REVERT NOTICE - Show when plan has been reverted -->
+                            <div class="row" style="margin-bottom: 15px;" ng-if="currentPlan.status === 'D' && currentPlan.reverted_reason">
+                                <div class="col-md-12">
+                                    <div style="padding: 10px 15px; background-color: #fff3cd; border-left: 4px solid #f0ad4e; border-radius: 3px;">
+                                        <div style="color: #856404; font-size: 13px;">
+                                            <i class="fa fa-undo"></i> <strong>Reverted to Draft</strong>
+                                            <br>by {{currentPlan.reverted_by_name || currentPlan.reverted_by}} on {{currentPlan.reverted_date | date:'MMMM d, yyyy h:mm a'}}
+                                       
+                                            <br><strong>Reason:</strong> {{currentPlan.reverted_reason}}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
                             <div class="row">
                                 <div class="col-md-3 col-sm-6" style="margin-bottom: 10px;">
                                     <div style="padding: 10px; background-color: white; border-left: 3px solid #337ab7; border-radius: 3px; height: 70px; display: flex; flex-direction: column; justify-content: center;">
@@ -268,7 +330,7 @@
                                          ng-class="{'for-review-animation': currentPlan.status === 'FR' || currentPlan.status === 'For Review' || currentPlan.status === 'FN'}">
                                         <small style="color: #999; display: block; margin-bottom: 5px;">{{getReviewerLabel(currentPlan.status)}}</small>
                                         <strong style="font-size: 13px; line-height: 1.3;">{{currentPlan.noted_by_name || 'N/A'}}</strong>
-                                        <small ng-if="(currentPlan.status === 'R' || currentPlan.status === 'Reviewed') && currentPlan.reviewed_date" style="color: #5cb85c; margin-top: 5px; font-weight: bold;">
+                                        <small ng-if="(currentPlan.status === 'FP' || currentPlan.status === 'For Planning') && currentPlan.reviewed_date" style="color: #5cb85c; margin-top: 5px; font-weight: bold;">
                                             <i class="fa fa-calendar-check-o"></i> Reviewed: {{currentPlan.reviewed_date | date:'MMMM d, yyyy h:mm a'}}
                                         </small>
                                         <small ng-if="currentPlan.noted_date" style="color: #5cb85c; margin-top: 5px; font-weight: bold;">
@@ -378,7 +440,7 @@
             <div class="row no-print" style="margin-top: 30px;">
                 <div class="col-md-12">
                     <h4 style="display: inline-block; margin-top: 8px;"><strong>Training Courses</strong></h4>
-                    <div class="pull-right" ng-if="isUserHR()">
+                    <div class="pull-right" ng-if="isUserHR() || isUserPreparer()">
                         <button type="button" class="btn btn-primary" onclick="window.print()">
                             <i class="fa fa-print"></i> Print
                         </button>
@@ -402,9 +464,8 @@
                                     <th>Training Course</th>
                                     <th width="100">Class Hours</th>
                                     <th width="100">Classes Count</th>
-                                    <th width="100">Signup Count</th>
-                                    <th>Schedules (Plan Dates)</th>
-                                    <th>Schedules (Actual Dates)</th>
+                                    <th width="150">Signup Count</th>
+                                    <th>Schedules</th>
                                     <th>Target Participants</th>
                                 </tr>
                             </thead>
@@ -416,7 +477,12 @@
                                     </td>
                                     <td class="text-center">{{detail.class_hours}}</td>
                                     <td class="text-center">{{detail.project_classes_count}}</td>
-                                    <td class="text-center">{{detail.signup_count}}</td>
+                                    <td class="text-center">
+                                        <span class="badge" style="background-color: #5cb85c; font-size: 13px; padding: 6px 10px;">{{detail.signup_count}}</span>
+                                        <button type="button" class="btn btn-xs btn-info" ng-click="viewSignupDetails(detail)" ng-if="detail.signup_count > 0" style="margin-left: 8px;">
+                                            <i class="fa fa-eye"></i> View
+                                        </button>
+                                    </td>
                                     <td style="vertical-align: top;">
                                         <div ng-if="detail.schedules && detail.schedules.length > 0">
                                             <div ng-repeat="schedule in detail.schedules track by $index" style="margin-bottom: 8px; padding: 5px; background-color: #f8f9fa; border-left: 3px solid #337ab7; border-radius: 3px;">
@@ -425,23 +491,6 @@
                                                         {{formatScheduleDates(schedule.plan_dates)}}
                                                     </span>
                                                     <button type="button" class="btn btn-xs btn-info" ng-click="viewScheduleDetails(detail, $index)" style="margin-left: 10px;">
-                                                        <i class="fa fa-eye"></i> View
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div ng-if="!detail.schedules || detail.schedules.length === 0">
-                                            <span class="text-muted">No schedules</span>
-                                        </div>
-                                    </td>
-                                    <td style="vertical-align: top;">
-                                        <div ng-if="detail.schedules && detail.schedules.length > 0">
-                                            <div ng-repeat="schedule in detail.schedules track by $index" style="margin-bottom: 8px; padding: 5px; background-color: #fff8e1; border-left: 3px solid #f0ad4e; border-radius: 3px;">
-                                                <div style="display: flex; align-items: center; justify-content: space-between;">
-                                                    <span style="color: #f0ad4e; font-weight: 500; flex: 1;">
-                                                        {{formatScheduleDates(schedule.actual_dates)}}
-                                                    </span>
-                                                    <button type="button" class="btn btn-xs btn-warning" ng-click="viewScheduleDetails(detail, $index)" style="margin-left: 10px;">
                                                         <i class="fa fa-eye"></i> View
                                                     </button>
                                                 </div>
@@ -463,7 +512,7 @@
                                     </td>
                                 </tr>
                                 <tr ng-if="planDetails.length === 0">
-                                    <td colspan="8" class="text-center">No training courses in this master training plan.</td>
+                                    <td colspan="7" class="text-center">No training courses in this master training plan.</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -481,35 +530,35 @@
                      -->
                     <!-- Action buttons - Right aligned -->
                     <div class="pull-right">
-                        <!-- Edit button for Draft status or Reviewed/Rejected status (R) - Only for preparer -->
-                        <button type="button" class="btn btn-warning" ng-click="editPlan(currentPlan.id)" ng-if="(currentPlan.status == 'D' || currentPlan.status === 'R' || currentPlan.status === 'Reviewed') && isUserPreparer()">
+                        <!-- Edit button for Draft status or For Planning status (FP) - Only for preparer -->
+                        <button type="button" class="btn btn-warning" ng-click="editPlan(currentPlan.id)" ng-if="(currentPlan.status == 'D' || currentPlan.status === 'FP' || currentPlan.status === 'For Planning') && isUserPreparer()">
                             <i class="fa fa-edit"></i> Edit Master Plan
                         </button>
                         
                         <!-- Approval buttons - only show if user is the designated approver -->
                         <!-- For Review status (FR) - Show Review button -->
-                        <button type="button" class="btn btn-success" ng-if="(currentPlan.status === 'FR' || currentPlan.status === 'For Review') && canUserApprove()" ng-click="approveMasterPlan(currentPlan.id)" title="Mark as Reviewed" style="margin-left: 8px;">
-                            <i class="fa fa-check"></i> Review
+                        <button type="button" class="btn btn-success" ng-if="(currentPlan.status === 'FR' || currentPlan.status === 'For Review') && canUserApprove()" ng-click="approveMasterPlan(currentPlan.id)" title="Mark as For Planning" style="margin-left: 8px;">
+                            <i class="fa fa-check"></i> Reviewed
                         </button>
-                        <!-- Reviewed/Rejected status (R) - Show For Notation button - Only for preparer -->
-                        <button type="button" class="btn btn-success" ng-if="(currentPlan.status === 'R' || currentPlan.status === 'Reviewed') && isUserPreparer()" ng-click="approveMasterPlan(currentPlan.id)" title="Mark for Notation" style="margin-left: 8px;">
-                            <i class="fa fa-sticky-note"></i> For Notation
+                        <!-- For Planning status (FP) - Show For Notation button - Only for preparer -->
+                        <button type="button" class="btn btn-success" ng-if="(currentPlan.status === 'FP' || currentPlan.status === 'For Planning') && isUserPreparer()" ng-click="approveMasterPlan(currentPlan.id)" title="Mark for Notation" style="margin-left: 8px;">
+                            <i class="fa fa-sticky-note"></i> Submit for Notation
                         </button>
                         <!-- For Notation status (FN) - Show Note button -->
                         <button type="button" class="btn btn-success" ng-if="currentPlan.status === 'FN' && canUserApprove()" ng-click="approveMasterPlan(currentPlan.id)" title="Mark as Noted" style="margin-left: 8px;">
-                            <i class="fa fa-check"></i> Note
+                            <i class="fa fa-check"></i> Noted
                         </button>
                         <!-- For VP Approval status (FVP) - Show Approve button -->
                         <button type="button" class="btn btn-success" ng-if="currentPlan.status === 'FVP' && canUserApprove()" ng-click="approveMasterPlan(currentPlan.id)" title="VP Approval" style="margin-left: 8px;">
-                            <i class="fa fa-check"></i> Approve
+                            <i class="fa fa-check"></i> Approved
                         </button>
                         <!-- For All Approvers status (FAP) - Show Approve button -->
                         <button type="button" class="btn btn-success" ng-if="currentPlan.status === 'FAP' && canUserApprove()" ng-click="approveMasterPlan(currentPlan.id)" title="Approve" style="margin-left: 8px;">
-                            <i class="fa fa-check"></i> Approve
+                            <i class="fa fa-check"></i> Approved
                         </button>
-                        <!-- Reject button for FR and FN - only for designated approver -->
-                        <button type="button" class="btn btn-danger" ng-if="((currentPlan.status === 'FR' || currentPlan.status === 'For Review' || currentPlan.status === 'FN') && canUserApprove())" ng-click="rejectMasterPlan(currentPlan.id)" title="Reject" style="margin-left: 8px;">
-                            <i class="fa fa-times"></i> Reject
+                        <!-- Revert button for FR and FN - only for designated approver -->
+                        <button type="button" class="btn btn-warning" ng-if="((currentPlan.status === 'FR' || currentPlan.status === 'For Review' || currentPlan.status === 'FN' || currentPlan.status === 'FVP' || currentPlan.status === 'FAP') && canUserApprove())" ng-click="rejectMasterPlan(currentPlan.id)" title="Revert to Draft" style="margin-left: 8px;">
+                            <i class="fa fa-undo"></i> Reverted
                         </button>
                     </div>
                 </div>

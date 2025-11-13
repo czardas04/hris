@@ -49,16 +49,18 @@
             <tr>
                 <!-- Left Side: Division Head (submitted_by) -->
                 <td style="width: 50%; vertical-align: bottom; padding: 10px; text-align: center;">
-                    <div style="border-bottom: 1px solid #000; width: 250px; margin: 0 auto 5px auto;"></div>
                     <div><strong>{{currentPlan.submitted_by_name || '___________________________'}}</strong></div>
-                    <div style="font-size: 8pt; font-style: italic;">{{currentPlan.submitted_at ? (currentPlan.submitted_at | date:'dd MMM yyyy') : '_______________'}}</div>
+                    <div style="border-bottom: 1px solid #000; width: 250px; margin: 5px auto;"></div>
+                    <div style="font-size: 8pt; font-style: italic;">{{currentPlan.submitted_at ? (currentPlan.submitted_at | date:'MMMM d, yyyy') : '_______________'}}</div>
+                    <div ng-if="currentPlan.submitted_at" style="font-size: 7pt; color: #666; margin-top: 3px;">Electronically Signed</div>
                     <div style="font-size: 9pt; margin-top: 5px;">Division Head</div>
                 </td>
                 <!-- Right Side: Department Head (dept_approver) -->
                 <td style="width: 50%; vertical-align: bottom; padding: 10px; text-align: center;">
-                    <div style="border-bottom: 1px solid #000; width: 250px; margin: 0 auto 5px auto;"></div>
                     <div><strong>{{currentPlan.dept_approver_name || '___________________________'}}</strong></div>
-                    <div style="font-size: 8pt; font-style: italic;">{{currentPlan.dept_approved_date ? (currentPlan.dept_approved_date | date:'dd MMM yyyy') : '_______________'}}</div>
+                    <div style="border-bottom: 1px solid #000; width: 250px; margin: 5px auto;"></div>
+                    <div style="font-size: 8pt; font-style: italic;">{{currentPlan.dept_approved_date ? (currentPlan.dept_approved_date | date:'MMMM d, yyyy') : '_______________'}}</div>
+                    <div ng-if="currentPlan.dept_approved_date" style="font-size: 7pt; color: #666; margin-top: 3px;">Electronically Signed</div>
                     <div style="font-size: 9pt; margin-top: 5px;">Department Head</div>
                 </td>
             </tr>
