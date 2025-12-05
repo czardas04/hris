@@ -417,28 +417,28 @@ app.controller('overtimeApplicationController', function($scope, $compile, $filt
           animate: true,
           title: "HRIS+",
           buttons: {
-              submit: {
-                label: "Submit for Approval",
-                className: "btn btn-primary",
-                callback: function() {
-                    statusCode = 'FA';
-                    adminFactory.getDateToday().then(function(res){
-                      startDate = moment($scope.otdet[0].fdate);
-                      endDate = moment(res.data);
-                      diff = endDate.diff(startDate, 'days')
-                      if(diff <= 0){
-                        adminFactory.updateOT(headID, statusCode).then(function(results){
-                          CallBootBox(results.data);
-                          displayOT($scope.userID, oldStatus);
-                        })
-                      }else{
-                        bootbox.hideAll();
-                        bootbox.alert("Your application can not be submitted because the OT date indicated has already passed.");
-                      }
-                    })
-                    return true;
-                }
-              },
+              // submit: {
+              //   label: "Submit for Approval",
+              //   className: "btn btn-primary",
+              //   callback: function() {
+              //       statusCode = 'FA';
+              //       adminFactory.getDateToday().then(function(res){
+              //         startDate = moment($scope.otdet[0].fdate);
+              //         endDate = moment(res.data);
+              //         diff = endDate.diff(startDate, 'days')
+              //         if(diff <= 0){
+              //           adminFactory.updateOT(headID, statusCode).then(function(results){
+              //             CallBootBox(results.data);
+              //             displayOT($scope.userID, oldStatus);
+              //           })
+              //         }else{
+              //           bootbox.hideAll();
+              //           bootbox.alert("Your application can not be submitted because the OT date indicated has already passed.");
+              //         }
+              //       })
+              //       return true;
+              //   }
+              // },
               cancel: {
               label: "Cancel Application",
               className: "btn btn-danger",

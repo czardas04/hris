@@ -1867,6 +1867,51 @@ function getPmaReportList(){
 	echo json_encode(utf8ize($datas));
 }
 
+function updatePmaDates() {
+	$app = Slim::getInstance();   
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+
+	try {
+		$id = $data['id'];
+		$emp_hdate = $data['emp_hdate'];
+		$effectivity_date = $data['effectivity_date'];
+
+		// Convert dates to proper format
+		$formatted_hdate = convertDate($emp_hdate);
+		$formatted_effectivity = convertDate($effectivity_date);
+
+		// Database connection
+		$db = getConnection();
+
+		// Update the PMA form with new dates
+		$sql = "UPDATE pma_form SET 
+				emp_hdate = :emp_hdate, 
+				effectivity_date = :effectivity_date, 
+				updated_at = GETDATE()
+				WHERE id = :id";
+
+		$stmt = $db->prepare($sql);
+		$stmt->bindParam(':emp_hdate', $formatted_hdate);
+		$stmt->bindParam(':effectivity_date', $formatted_effectivity);
+		$stmt->bindParam(':id', $id);
+
+		if ($stmt->execute()) {
+			$response = array('message' => 'Dates updated successfully', 'status' => 'success');
+		} else {
+			$response = array('message' => 'Failed to update dates', 'status' => 'error');
+		}
+
+		$db = null;
+
+	} catch (PDOException $e) {
+		$response = array('message' => 'Database error: ' . $e->getMessage(), 'status' => 'error');
+	}
+
+	echo json_encode($response);
+}
+
 function getAllPma(){
 	$app = Slim::getInstance();   
 	$app->response()->header("Content-Type", "application/json");
@@ -9305,6 +9350,28 @@ function getAppCancellation(){
 				$data[] = $row;
 			}
 		}
+		else if($app_type == 'Suspension'){
+
+			$sqlSuspension = "SELECT * FROM suspension_header WHERE ss_fdate BETWEEN ? AND ? AND ss_emp_name LIKE '%$emp_name%' ";
+			$db = getConnection();
+			$stmt = $db->prepare($sqlSuspension);	
+			$stmt->execute(array(
+				$date_from,
+				$date_to
+			));
+			while($row = $stmt->fetch()){
+				$row["id"] = $row["ss_id"];
+				$row["type"] = "Suspension";
+				$row["emp_code"] = $row["ss_emp_code"];
+				$row["emp_name"] = $row["ss_emp_name"];
+				$row["status"] = $row["ss_status"];
+				$row["suspensionType"] = $row["ss_type"];
+				$row["date_from"] = $row["ss_fdate"];
+				$row["date_to"] = $row["ss_tdate"];
+				$row["reason"] = $row["ss_reason"];
+				$data[] = $row;
+			}
+		}
 
 	}catch(PDOException $e){
 		$data["message"] = "Error: " . $e;
@@ -9477,6 +9544,16 @@ function updateCancllationStatus(){
 				$stmt = $db->prepare($sqlLeaveTbl);	
 				$stmt->execute(array($id));
 				$data['leave_header_result'] = "Success Leave Header Update";
+				$db = null;
+			}
+			else if($type == 'Suspension'){
+				// Update suspension status to cancelled
+				$sqlSuspensionHdr = "UPDATE suspension_header SET ss_status = 'C' WHERE ss_id = ?";
+
+				$db = getConnection();
+				$stmt = $db->prepare($sqlSuspensionHdr);	
+				$stmt->execute(array($id));
+				$data['suspension_header_result'] = "Success Suspension Header Update";
 				$db = null;
 			}
 
@@ -10342,33 +10419,45 @@ function updTraining(){
 			$id = $employee->id;
 			$train_date = $employee->train_date;
 			$training = $employee->training;
+			$code = isset($employee->code) ? $employee->code : '';
+			$classification = isset($employee->classification) ? $employee->classification : '';
+			$type = isset($employee->type) ? $employee->type : '';
+			$provider = isset($employee->provider) ? $employee->provider : '';
 			
 			if($id===0){
-				$sqlInsert="INSERT INTO res_training(id_no, train_date, training) VALUES(?, ?, ?)";
+				$sqlInsert="INSERT INTO res_training(id_no, train_date, training, code, classification, type, provider) VALUES(?, ?, ?, ?, ?, ?, ?)";
 				$db3 = getConnection();
 				$stmt3 = $db3->prepare($sqlInsert);
 				$stmt3->execute(array(
 					$emp_code,
 					convertDate($train_date),
-					$training
+					$training,
+					$code,
+					$classification,
+					$type,
+					$provider
 				));
 				$data["message"] = "success";
 				$db3 = null;
 			}
 			else{
-				$sqlUpd="UPDATE res_training SET train_date=?, training=? WHERE id_no='".$emp_code."' and id='".$id."'";
+				$sqlUpd="UPDATE res_training SET train_date=?, training=?, code=?, classification=?, type=?, provider=? WHERE id_no='".$emp_code."' and id='".$id."'";
 				$db2 = getConnection();
 				$stmt2 = $db2->prepare($sqlUpd);	
 				$stmt2->execute(array(
 					convertDate($train_date),
-					$training
+					$training,
+					$code,
+					$classification,
+					$type,
+					$provider
 				));
 				$data["message"] = "success";	
 				$db2 = null;
 			}
 			
 		}
-		$data["message1"] = "Successfuly uploaded to HRIS";
+		$data["message1"] = "Successfully uploaded to HRIS";
 	}
 	catch(PDOException $e){
 		$data["message"] = "Error: " . $e;

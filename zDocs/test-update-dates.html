@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test PMA Dates Update</title>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+</head>
+<body>
+    <h2>Test PMA Dates Update API</h2>
+    
+    <form id="testForm">
+        <label>Employee Code:</label><br>
+        <input type="text" id="emp_code" name="emp_code" value="TEST001" required><br><br>
+        
+        <label>Hiring Date (MM/dd/yyyy):</label><br>
+        <input type="date" id="emp_hdate" name="emp_hdate" required><br><br>
+        
+        <label>Effectivity Date (MM/dd/yyyy):</label><br>
+        <input type="date" id="effectivity_date" name="effectivity_date" required><br><br>
+        
+        <button type="button" onclick="testUpdateDates()">Test Update Dates</button>
+    </form>
+    
+    <div id="result" style="margin-top: 20px; padding: 10px; border: 1px solid #ccc;"></div>
+
+    <script>
+        function testUpdateDates() {
+            const data = {
+                emp_code: $('#emp_code').val(),
+                emp_hdate: $('#emp_hdate').val(),
+                effectivity_date: $('#effectivity_date').val()
+            };
+
+            $.ajax({
+                url: 'api/index.php/updatePmaDates',
+                type: 'POST',
+                dataType: 'json',
+                contentType: 'application/json',
+                data: JSON.stringify(data),
+                success: function(response) {
+                    $('#result').html(
+                        '<h3>Success!</h3>' +
+                        '<p>Status: ' + response.status + '</p>' +
+                        '<p>Message: ' + response.message + '</p>'
+                    ).css('background-color', '#d4edda');
+                },
+                error: function(xhr, status, error) {
+                    $('#result').html(
+                        '<h3>Error!</h3>' +
+                        '<p>Status: ' + status + '</p>' +
+                        '<p>Error: ' + error + '</p>' +
+                        '<p>Response: ' + xhr.responseText + '</p>'
+                    ).css('background-color', '#f8d7da');
+                }
+            });
+        }
+    </script>
+</body>
+</html>

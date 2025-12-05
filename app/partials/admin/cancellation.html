@@ -1,5 +1,5 @@
 <div class="col-xs-12">
-    <h3>Application Type (OT, OB, CWS, Leave) Cancellation</h3>
+    <h3>Application Type (OT, OB, CWS, Leave, Suspension) Cancellation</h3>
     <p style="color:red;"><b>REMINDER: SEEK CLEARANCE FROM PAYROLL, PRIOR TO PERFORMING CANCELLATIONS.</b></p>
 </div>
 <div>
@@ -16,6 +16,7 @@
                 <option value="OB">Official Business</option>
                 <option value="CWS">Change of Work Schedule</option>
                 <option value="Leave">Leave of Absence</option>
+                <option value="Suspension">Suspension</option>
             </select>
         </div>
         <div class="col-xs-12 col-sm-6 col-md-2">
@@ -77,8 +78,8 @@
                         <input type="hidden" name="type" value="{{result.type}}"/>
                     </td>
                 </tr>
-                <tr ng-if="$scope.logs == 0">
-                    <td colspan="6">No Record Found...</td>
+                <tr ng-if="cancellationResult.length == 0">
+                    <td colspan="8" style="text-align:center;">No Record Found...</td>
                 </tr>
             </tbody>
         </table>

@@ -116,13 +116,13 @@
                                         <tbody>
                                             <tr ng-repeat="activity in role.activities" ng-click="activitySelection($index)" ng-style="selectedCompetency == $index && {'background-color':'#F1F1F1'}">
                                                 <td>
-                                                    <textarea class="form-control" rows="4" style="resize: none;" ng-model="activity.workActivity"  ng-disabled="profileStatus != 'A' && dvhEdit != true"></textarea>
+                                                    <textarea class="form-control" rows="4" style="resize: none;" ng-model="activity.workActivity"  ng-disabled="profileStatus != 'A' && edit != true"></textarea>
                                                 </td>
                                                 <td>
-                                                    <textarea class="form-control" rows="4" style="resize: none;" ng-model="activity.enablingOutput"  ng-disabled="profileStatus != 'A' && dvhEdit != true"></textarea>
+                                                    <textarea class="form-control" rows="4" style="resize: none;" ng-model="activity.enablingOutput"  ng-disabled="profileStatus != 'A' && edit != true"></textarea>
                                                 </td>
                                                 <td>
-                                                    <textarea class="form-control" rows="4" style="resize: none;" ng-model="activity.terminalOutput"  ng-disabled="profileStatus != 'A' && dvhEdit != true"></textarea>
+                                                    <textarea class="form-control" rows="4" style="resize: none;" ng-model="activity.terminalOutput"  ng-disabled="profileStatus != 'A' && edit != true"></textarea>
                                                 </td>
                                                 <td align="center">
                                                     <button class="btn btn-primary" ng-click="removeCompetency($index)" ng-show="profileStatus == 'A'"><i class="glyphicon glyphicon-minus"></i></button>

@@ -389,40 +389,43 @@ function getPositionList2(){
 	$selectedPosition = false;
 	$data = array();
 
-	//$sql = "SELECT id, Post_title as pos_title, dh, dvh, sh, dept_id, div_id FROM position_list WHERE dept_id = " . $dept_id;
-	$sql = "SELECT id, Post_title as pos_title, dh, dvh, sh, dept_id, div_id FROM position_list where dept_id = '".$dept_id."' AND div_id = '".$div_id."' ORDER BY pos_title ASC";
-
+	// Get positions, but exclude those with sect_id that doesn't have a dept_id in section_list
+	$sql = "SELECT pl.id, pl.Post_title as pos_title, pl.dh, pl.dvh, pl.sh, pl.dept_id, pl.div_id 
+	        FROM position_list pl
+	        WHERE pl.dept_id = ? AND pl.div_id = ?
+	        AND (pl.sect_id IS NULL 
+	             OR pl.sect_id IN (SELECT id FROM section_list WHERE dept_id IS NOT NULL))
+	        ORDER BY pl.Post_title ASC";
+	
 	$db = getConnection();
 	$stmt = $db->prepare($sql);
-	$stmt->execute();
+	$stmt->execute(array($dept_id, $div_id));
 
 	if($stmt->rowCount() != 0) {
-		$x = 0;
-		while($row = $stmt->fetch()){
-			$level = 0;
-			if($row['dh'] == 'Y' || $row['dvh'] == 'Y' || $row['sh'] == 'Y'){
-				$level = 1;
-			}
-			if($selectedPosition){
-				if($pos_id == $row['id']){
-					$data[] = array('id' => $row['id'], 'pos_title' => $row['pos_title'], 'level' => $level, 'selected' => true, 'dept_id' => $row['dept_id'], 'div_id' => $row['div_id']);
-				}else{
-					$data[] = array('id' => $row['id'], 'pos_title' => $row['pos_title'], 'level' => $level, 'selected' => false, 'dept_id' => $row['dept_id'], 'div_id' => $row['div_id']);
+			$x = 0;
+			while($row = $stmt->fetch()){
+				$level = 0;
+				if($row['dh'] == 'Y' || $row['dvh'] == 'Y' || $row['sh'] == 'Y'){
+					$level = 1;
 				}
-			}else{
-				if($x == 0){
-					$data[] = array('id' => $row['id'], 'pos_title' => $row['pos_title'], 'level' => $level, 'selected' => true, 'dept_id' => $row['dept_id'], 'div_id' => $row['div_id']);
+				if($selectedPosition){
+					if($pos_id == $row['id']){
+						$data[] = array('id' => $row['id'], 'pos_title' => $row['pos_title'], 'level' => $level, 'selected' => true, 'dept_id' => $row['dept_id'], 'div_id' => $row['div_id']);
+					}else{
+						$data[] = array('id' => $row['id'], 'pos_title' => $row['pos_title'], 'level' => $level, 'selected' => false, 'dept_id' => $row['dept_id'], 'div_id' => $row['div_id']);
+					}
 				}else{
-					$data[] = array('id' => $row['id'], 'pos_title' => $row['pos_title'], 'level' => $level, 'selected' => false, 'dept_id' => $row['dept_id'], 'div_id' => $row['div_id']);
+					if($x == 0){
+						$data[] = array('id' => $row['id'], 'pos_title' => $row['pos_title'], 'level' => $level, 'selected' => true, 'dept_id' => $row['dept_id'], 'div_id' => $row['div_id']);
+					}else{
+						$data[] = array('id' => $row['id'], 'pos_title' => $row['pos_title'], 'level' => $level, 'selected' => false, 'dept_id' => $row['dept_id'], 'div_id' => $row['div_id']);
+					}
 				}
-			}
 			$x++;
 		}
 	}
 	echo json_encode($data);
 }
-
-
 function saveProfile(){
 	$app = Slim::getInstance();   
 	$app->response()->header("Content-Type", "application/json");

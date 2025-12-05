@@ -504,6 +504,7 @@ $app->post('/getAllPma2', 'getAllPma2');
 $app->post('/insertPmaForm', 'insertPmaForm');
 $app->post('/getPmaFormList', 'getPmaFormList');
 $app->post('/updatePmaForm', 'updatePmaForm');
+$app->post('/updatePmaDates', 'updatePmaDates');
 $app->post('/getPmaReportList', 'getPmaReportList');
 $app->post('/insertPma', 'insertPma');
 $app->post('/getPositionTitleById', 'getPositionTitleById');
@@ -517,6 +518,9 @@ $app->get('/getTrainingCourses', 'getTrainingCourses');
 $app->post('/getTrainingCourseById', 'getTrainingCourseById');
 $app->post('/updateTrainingCourse', 'updateTrainingCourse');
 $app->post('/deleteTrainingCourse', 'deleteTrainingCourse');
+$app->post('/getNextCourseCode', 'getNextCourseCode');
+$app->post('/getNextCourseCodeByPrefix', 'getNextCourseCodeByPrefix');
+$app->post('/updateCourseStatus', 'updateCourseStatus');
 $app->get('/getPositionLevels', 'getPositionLevels');
 
 // Training Classification CRUD API - 251014
@@ -530,6 +534,12 @@ $app->get('/getTrainingProviders', 'getTrainingProviders');
 $app->post('/insertTrainingProvider', 'insertTrainingProvider');
 $app->post('/updateTrainingProvider', 'updateTrainingProvider');
 $app->post('/deleteTrainingProvider', 'deleteTrainingProvider');
+
+// Training Type CRUD API - 251125
+$app->get('/getTrainingTypes', 'getTrainingTypes');
+$app->post('/insertTrainingType', 'insertTrainingType');
+$app->post('/updateTrainingType', 'updateTrainingType');
+$app->post('/deleteTrainingType', 'deleteTrainingType');
 
 // Training Plan API - 251016
 $app->get('/getTrainingPlans', 'getTrainingPlans');
@@ -545,6 +555,12 @@ $app->post('/getDivisionsByDepartment', 'getDivisionsByDepartment');
 $app->post('/getEmployeesByDeptAndDivision', 'getEmployeesByDeptAndDivision');
 // ADDED: October 21, 2025 - Get employees by division_list.id
 $app->post('/getEmployeesByDivisionId', 'getEmployeesByDivisionId');
+// ADDED: November 27, 2025 - Get all employees by division (for training requests)
+$app->post('/getAllEmployeesByDivisionId', 'getAllEmployeesByDivisionId');
+$app->post('/saveTrainingPlanRequests', 'saveTrainingPlanRequests');
+$app->post('/getTrainingPlanRequests', 'getTrainingPlanRequests');
+$app->post('/getMasterTrainingPlanRequests', 'getMasterTrainingPlanRequests');
+$app->post('/checkDuplicateParticipants', 'checkDuplicateParticipants');
 // ADDED: October 21, 2025 - Get employee training history from res_training
 $app->post('/getEmployeeTrainingHistory', 'getEmployeeTrainingHistory');
 
@@ -554,9 +570,11 @@ $app->post('/checkExistingTrainingPlanDiv', 'checkExistingTrainingPlanDiv');
 $app->post('/createTrainingPlanDivision', 'createTrainingPlanDivision');
 $app->post('/updateTrainingPlanDivision', 'updateTrainingPlanDivision');
 $app->post('/deleteTrainingPlanDivision', 'deleteTrainingPlanDivision');
+$app->post('/cancelTrainingPlanDivision', 'cancelTrainingPlanDivision');
 $app->post('/submitTrainingPlanDivision', 'submitTrainingPlanDivision');
 $app->post('/saveTrainingPlanParticipants', 'saveTrainingPlanParticipants');
 $app->post('/getTrainingPlanDivParticipants', 'getTrainingPlanDivParticipants');
+$app->get('/getTrainingPlanParticipants', 'getTrainingPlanParticipants');
 
 // Training Approval Workflow API - 251104
 $app->post('/getTrainingPlansForApproval', 'getTrainingPlansForApproval');

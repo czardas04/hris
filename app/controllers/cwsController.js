@@ -378,30 +378,30 @@ app.controller('CWSApplicationController', function($scope, $filter, authService
           title: "HRIS+",
           size: "large",
           buttons: {
-            submit: {
-              label: "Submit for Approval",
-              className: "btn btn-primary",
-              callback: function() {
-                console.log(results.data[0].id);
-                cwsStat = "FA";
-                adminFactory.getDateToday().then(function(res) {
-                  startDate = moment(results.data[0].effFrom);
-                  endDate = moment(res.data);
-                  diff = endDate.diff(startDate, 'days')
-                  if (diff <= 0) {
-                    adminFactory.updateCWS(results.data[0].id, cwsStat).then(function(results) {
-                      dispCWS($scope.userID, statFlag);
-                      bootbox.hideAll();
-                      bootbox.alert("You have successfuly submitted your CWS Application for Approval!");
-                    })
-                  } else {
-                    bootbox.hideAll();
-                    bootbox.alert("Your application can not be submitted because the CWS date indicated has already passed.");
-                  }
-                });
-                return true;
-              }
-            },
+            // submit: {
+            //   label: "Submit for Approval",
+            //   className: "btn btn-primary",
+            //   callback: function() {
+            //     console.log(results.data[0].id);
+            //     cwsStat = "FA";
+            //     adminFactory.getDateToday().then(function(res) {
+            //       startDate = moment(results.data[0].effFrom);
+            //       endDate = moment(res.data);
+            //       diff = endDate.diff(startDate, 'days')
+            //       if (diff <= 0) {
+            //         adminFactory.updateCWS(results.data[0].id, cwsStat).then(function(results) {
+            //           dispCWS($scope.userID, statFlag);
+            //           bootbox.hideAll();
+            //           bootbox.alert("You have successfuly submitted your CWS Application for Approval!");
+            //         })
+            //       } else {
+            //         bootbox.hideAll();
+            //         bootbox.alert("Your application can not be submitted because the CWS date indicated has already passed.");
+            //       }
+            //     });
+            //     return true;
+            //   }
+            // },
             close: {
               label: "Cancel Application",
               className: "btn btn-primary",

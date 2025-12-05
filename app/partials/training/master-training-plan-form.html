@@ -28,6 +28,32 @@
         transition: background-color 0.2s ease;
     }
     
+    /* Holiday highlighting */
+    .holiday-date {
+        background-color: #FFB6C1 !important;
+        color: #8B0000 !important;
+        font-weight: bold !important;
+        position: relative;
+    }
+    
+    .holiday-date:hover {
+        background-color: #FFA0B4 !important;
+        color: #8B0000 !important;
+    }
+    
+    /* Calendar cell positioning for holiday icon */
+    .multi-date-calendar {
+        position: relative;
+    }
+    
+    .multi-date-calendar .holiday-icon {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        font-size: 10px;
+        pointer-events: none;
+    }
+    
     /* Schedule table stripe colors */
     .schedule-odd-row {
         background-color: #ffffff !important;
@@ -48,6 +74,53 @@
         color: white !important;
         font-weight: bold !important;
         border: 1px solid #2d6aa2 !important;
+    }
+    
+    /* Toggle Switch Styles */
+    .toggle-switch {
+        position: relative;
+        display: inline-block;
+        vertical-align: middle;
+    }
+    
+    .toggle-switch input[type="checkbox"] {
+        display: none;
+    }
+    
+    .toggle-switch .slider {
+        position: relative;
+        display: inline-block;
+        width: 50px;
+        height: 24px;
+        background-color: #ccc;
+        border-radius: 24px;
+        cursor: pointer;
+        transition: background-color 0.3s;
+        vertical-align: middle;
+    }
+    
+    .toggle-switch .slider:before {
+        content: "";
+        position: absolute;
+        height: 18px;
+        width: 18px;
+        left: 3px;
+        bottom: 3px;
+        background-color: white;
+        border-radius: 50%;
+        transition: transform 0.3s;
+    }
+    
+    .toggle-switch input[type="checkbox"]:checked + .slider {
+        background-color: #5bc0de;
+    }
+    
+    .toggle-switch input[type="checkbox"]:checked + .slider:before {
+        transform: translateX(26px);
+    }
+    
+    .course-selection-hidden {
+        display: none !important;
     }
 </style>
 <div class="row">
@@ -76,390 +149,253 @@
                             <hr>
                             <div class="row">
                                 <div class="col-md-12">
-                                    <h4>Training Details 
-                                        <button type="button" class="btn btn-success btn-sm pull-right" ng-click="toggleCourseSelection()">
-                                            <i class="fa" ng-class="showCourseSelection ? 'fa-times' : 'fa-list-ul'"></i> 
-                                            {{showCourseSelection ? 'Close' : 'Select Training Courses'}}
+                                    <div class="pull-left">
+                                        <h4 style="display: inline-block; margin-top: 8px; margin-right: 20px; vertical-align: middle;">Training Details</h4>
+                                        <label class="toggle-switch" style="display: inline-block; margin-top: 8px; margin-right: 15px; vertical-align: middle;">
+                                            <input type="checkbox" ng-model="filterSignupsOnly">
+                                            <span class="slider"></span>
+                                            <span style="margin-left: 10px; font-weight: normal; vertical-align: middle;">Consolidate</span>
+                                        </label>
+                                    </div>
+                                    <div class="pull-right">
+                                        <!-- Add Training Course Button - blue color, hide when course selection is showing or no courses available -->
+                                        <button type="button" class="btn btn-sm" ng-click="toggleCourseSelection()" 
+                                                ng-if="(!isEditMode || (isEditMode && currentPlan.status === 'D')) && !showCourseSelection && hasAvailableCoursesToAdd()"
+                                                style="background-color: #337ab7; border-color: #337ab7; color: white;">
+                                            <i class="fa fa-plus"></i> Add Training Course
                                         </button>
-                                    </h4>
+                                    </div>
+                                    <div style="clear: both;"></div>
                                 </div>
                             </div>
                             <br>
 
-                            <!-- Course Selection Panel (Angular Native) -->
-                            <div ng-show="showCourseSelection" style="border: 2px solid #337ab7; border-radius: 4px; padding: 15px; margin-bottom: 20px; background-color: #f0f8ff;">
-                                <h4 style="margin-top: 0; color: #337ab7;">
-                                    <i class="fa fa-list-ul"></i> Select Training Courses
-                                </h4>
-                                
-                                <!-- Grouped Courses by Classification -->
-                                <div ng-repeat="classification in groupedCourses track by classification.id" style="margin-bottom: 15px;">
-                                    <!-- Classification Header -->
-                                    <div style="background-color: #337ab7; color: white; padding: 10px; cursor: pointer; border-radius: 4px;" 
-                                         ng-click="classification.expanded = !classification.expanded">
-                                        <i class="fa" ng-class="classification.expanded ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
-                                        <strong>{{classification.name}}</strong> 
-                                        <span style="font-size: 12px; color: white;">({{classification.courses.length}} courses)</span>
-                                        <span style="margin-left: 15px; font-weight: normal;">
-                                            <button type="button" class="btn btn-xs btn-success" 
-                                                    ng-click="toggleAllCoursesInClassification(classification); $event.stopPropagation();"
-                                                    style="padding: 2px 8px; font-size: 11px; margin-right: 5px;">
-                                                <i class="fa fa-check"></i> Select All
-                                            </button>
-                                            <button type="button" class="btn btn-xs btn-danger" 
-                                                    ng-click="uncheckAllInClassification(classification); $event.stopPropagation();"
-                                                    style="padding: 2px 8px; font-size: 11px;">
-                                                <i class="fa fa-times"></i> Uncheck All
-                                            </button>
-                                        </span>
+                            <!-- Course Selection Panel -->
+                            <div ng-show="showCourseSelection" style="margin-bottom: 20px; border: 1px solid #ddd; border-radius: 4px; background-color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                                <div style="background-color: #337ab7; padding: 12px; border-radius: 4px 4px 0 0; color: white;">
+                                    <h4 style="margin: 0; display: inline-block; font-size: 16px; font-weight: 600;">
+                                        <i class="fa fa-plus-circle" style="margin-right: 8px;"></i> Select Training Courses to Add
+                                    </h4>
+                                    <button type="button" class="btn btn-sm" ng-click="closeCourseSelection()" 
+                                            style="float: right; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3); color: white; padding: 4px 8px;">
+                                        <i class="fa fa-times"></i> Close
+                                    </button>
+                                    <div style="clear: both;"></div>
+                                </div>
+                                <div style="padding: 20px;">
+                                    <!-- Course Selection by Type -->
+                                    <div ng-repeat="type in groupedCourses" style="margin-bottom: 15px; border: 1px solid #ddd; border-radius: 4px; overflow: hidden;">
+                                        <div class="course-type-header" style="background-color: #f5f5f5; padding: 12px; cursor: pointer; border-bottom: 1px solid #ddd;" 
+                                             ng-click="type.expanded = !type.expanded">
+                                            <h5 style="margin: 0; color: #333; font-size: 14px;">
+                                                <i class="fa" ng-class="type.expanded ? 'fa-chevron-down' : 'fa-chevron-right'" style="width: 15px; color: #337ab7;"></i>
+                                                <strong>{{type.name}}</strong>
+                                                <span class="label label-primary" style="margin-left: 10px; background-color: #337ab7;">
+                                                    {{type.courses.length}}
+                                                </span>
+                                                <button type="button" class="btn btn-xs btn-primary" ng-click="toggleAllCoursesInClassification(type); $event.stopPropagation();" 
+                                                        ng-if="type.courses.length > 0" style="float: right;">
+                                                    <i class="fa fa-check"></i> Select All
+                                                </button>
+                                            </h5>
+                                        </div>
+                                        <div style="background-color: #fff;" ng-show="type.expanded">
+                                            <div ng-if="type.courses.length === 0" style="text-align: center; color: #999; padding: 20px;">
+                                                <i class="fa fa-info-circle" style="font-size: 24px; margin-bottom: 10px;"></i>
+                                                <p style="margin: 0;">No available courses in this category</p>
+                                            </div>
+                                            
+                                            <!-- Table format matching existing training courses -->
+                                            <table class="table table-bordered table-striped" style="font-size: 12px; margin-bottom: 0;" ng-if="type.courses.length > 0">
+                                                <thead>
+                                                    <tr>
+                                                        <th width="40" style="text-align: center;">
+                                                            <input type="checkbox" ng-click="toggleAllCoursesInClassification(type); $event.stopPropagation();" 
+                                                                   ng-checked="type.allSelected"
+                                                                   title="Select/Deselect All">
+                                                        </th>
+                                                        <th width="50">#</th>
+                                                        <th width="200">Training Course</th>
+                                                        <th width="300">Description</th>
+                                                        <th width="120">Classification</th>
+                                                        <th width="80">Type</th>
+                                                        <th width="80">Class Hours</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr ng-repeat="course in type.courses track by $index" 
+                                                        style="vertical-align: middle; cursor: pointer;"
+                                                        ng-class="{'success': course.isSelected}"
+                                                        ng-click="course.isSelected = !course.isSelected; updateGroupSelection(type)">
+                                                        <td style="text-align: center; vertical-align: middle;">
+                                                            <input type="checkbox" ng-model="course.isSelected" ng-click="updateGroupSelection(type); $event.stopPropagation();">
+                                                        </td>
+                                                        <td style="vertical-align: middle;">{{$index + 1}}</td>
+                                                        <td style="vertical-align: middle;">
+                                                            <strong>{{course.code}} - {{course.title}}</strong>
+                                                        </td>
+                                                        <td style="font-size: 12px; vertical-align: middle; line-height: 1.3;">{{course.description}}</td>
+                                                        <td style="vertical-align: middle;">{{course.classification}}</td>
+                                                        <td style="vertical-align: middle;">{{type.name}}</td>
+                                                        <td style="vertical-align: middle; text-align: center;">
+                                                            {{course.class_hours}}
+                                                        </td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
                                     </div>
                                     
-                                    <!-- Courses List -->
-                                    <div ng-show="classification.expanded" style="padding: 10px; background-color: white; border: 1px solid #337ab7; border-top: none; border-radius: 0 0 4px 4px;">
-                                        <div ng-repeat="course in classification.courses track by course.id" style="padding: 8px; border-bottom: 1px solid #eee;">
-                                            <label style="margin: 0; font-weight: normal; cursor: pointer;">
-                                                <input type="checkbox" ng-model="course.isSelected" 
-                                                       ng-change="updateClassificationSelectAll(classification)"
-                                                       style="margin-right: 8px;">
-                                                <strong>{{course.code}}</strong> - {{course.title}}
-                                                <span style="color: #666; font-size: 12px;">({{course.class_hours || 0}} hrs)</span>
-                                            </label>
-                                        </div>
+                                    <!-- No courses available message -->
+                                    <div ng-if="groupedCourses.length === 0" class="alert alert-info">
+                                        <i class="fa fa-info-circle"></i> All available active training courses have already been added to this plan.
                                     </div>
-                                </div>
-                                
-                                <!-- Add Selected Button -->
-                                <div style="margin-top: 15px; text-align: right; border-top: 1px solid #ddd; padding-top: 15px;">
-                                    <button type="button" class="btn btn-primary" ng-click="addSelectedCourses()" style="background-color: #337ab7; border-color: #2e6da4;">
-                                        <i class="fa fa-check"></i> Add Selected Courses
-                                    </button>
-                                    <button type="button" class="btn btn-default" ng-click="cancelCourseSelection()">
-                                        <i class="fa fa-times"></i> Cancel
-                                    </button>
+
+                                    <!-- Action buttons -->
+                                    <div class="text-center" style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #eee;">
+                                        <button type="button" class="btn btn-primary" ng-click="addSelectedCourses()" ng-disabled="!hasSelectedCourses()" style="background-color: #337ab7; border-color: #337ab7;">
+                                            <i class="fa fa-plus"></i> Add Selected Courses
+                                        </button>
+                                        <button type="button" class="btn btn-default" ng-click="closeCourseSelection()" style="margin-left: 10px;">
+                                            <i class="fa fa-times"></i> Cancel
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
 
-                            <!-- Training Items Grouped by Classification -->
-                            <div ng-repeat="group in groupedPlanDetails track by group.classification_id" style="margin-bottom: 25px;">
-                                <!-- Classification Header (Just a Label, Not Collapsible) -->
-                                <div style="background-color: #337ab7; color: white; padding: 12px; border-radius: 4px 4px 0 0;">
-                                    <strong>{{group.classification_name}}</strong>
-                                    <span style="font-size: 12px; color: white;">({{group.details.length}} training{{group.details.length > 1 ? 's' : ''}})</span>
-                                </div>
-                                
-                                <!-- Training Items in this Classification -->
-                                <div style="border: 2px solid #337ab7; border-top: none; padding: 10px; background-color: #f8f9fa;">
-                                    <div ng-repeat="detail in group.details track by $index" style="border: 2px solid #bce8f1; background-color: #d9edf7; padding: 15px; margin-bottom: 15px; border-radius: 4px;">
-                                        <div style="border-bottom: 1px solid #bce8f1; padding-bottom: 10px; margin-bottom: 15px; cursor: pointer;" ng-click="detail.collapsed = !detail.collapsed">
-                                            <strong style="color: #31708f;">
-                                                <i class="fa" ng-class="detail.collapsed ? 'fa-chevron-right' : 'fa-chevron-down'"></i>
-                                                Training #{{detail.displayIndex}}
-                                                <span ng-if="detail.course_title" style="font-weight: normal; font-size: 12px;"> - {{detail.course_title}}</span>
-                                            </strong>
-                                            <button type="button" class="btn btn-danger btn-xs pull-right" ng-click="removeTrainingFromGroup(group, $index); $event.stopPropagation();">
-                                                <i class="fa fa-trash"></i> Remove
-                                            </button>
-                                        </div>
-                                        <div ng-show="!detail.collapsed">
-                                            <div class="row">
-                                                <!-- Training Course (Read-only display) -->
-                                                <div class="col-md-6">
-                                                    <div class="form-group">
-                                                        <label>Training Course</label>
-                                                        <input type="text" class="form-control" 
-                                                               ng-value="detail.course_code + ' - ' + detail.course_title" 
-                                                               readonly style="background-color: #f9f9f9;">
-                                                    </div>
-                                                </div>
-
-                                                <!-- Class Hours (Auto-filled) -->
-                                                <div class="col-md-3">
-                                                    <div class="form-group">
-                                                        <label>Class Hours</label>
-                                                        <input type="number" class="form-control" ng-model="detail.class_hours" step="0.5" readonly style="background-color: #f9f9f9;">
-                                                    </div>
-                                                </div>
-
-                                                <!-- Project Classes Count -->
-                                                <div class="col-md-6">
-                                                    <div class="form-group">
-                                                        <label>Project Classes Count (Total Schedules)</label>
-                                                        <input type="number" class="form-control" ng-model="detail.project_classes_count" min="1" readonly style="background-color: #f5f5f5;">
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            <div class="row">
-                                                <!-- Target Participants -->
-                                                <div class="col-md-12">
-                                                    <div class="form-group">
-                                                        <label>Target Participants (Optional)</label>
-                                                        <textarea class="form-control" ng-model="detail.participants" rows="2" 
-                                                                  ></textarea>
-                                                        <small class="text-muted">Employee codes separated by commas (optional)</small>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            <!-- SCHEDULES SECTION -->
-                                            <hr style="margin: 20px 0;">
-                                            <div class="row">
-                                                <div class="col-md-12">
-                                                    <h5 style="margin-bottom: 15px;">
-                                                        <i class="fa fa-calendar"></i> Schedules
-                                                        <button type="button" class="btn btn-primary btn-sm pull-right" ng-click="showScheduleForm(detail)" ng-if="!detail.showScheduleForm">
-                                                            <i class="fa fa-plus"></i> Add Schedule
+                            <!-- Training Courses Table View - Grouped by Type -->
+                            <div style="overflow-x: auto; margin-top: 20px;">
+                                <!-- Loop through each type group -->
+                                <div ng-repeat="group in groupedPlanDetails track by group.type_id" ng-init="groupIndex = $index" 
+                                     ng-if="(group.details | filter:signupFilter).length > 0" style="margin-bottom: 25px;">
+                                    <!-- Type Header - Collapsible -->
+                                    <div style="background-color: #337ab7; color: white; padding: 12px; border-radius: 4px 4px 0 0; cursor: pointer;" 
+                                         ng-click="group.collapsed = !group.collapsed">
+                                        <i class="fa" ng-class="group.collapsed ? 'fa-chevron-right' : 'fa-chevron-down'"></i>
+                                        <strong>{{group.type_name}}</strong>
+                                        <span style="font-size: 12px; color: white;">({{(group.details | filter:signupFilter).length}} training{{(group.details | filter:signupFilter).length > 1 ? 's' : ''}})</span>
+                                    </div>
+                                    
+                                    <!-- Table for this type - Collapsible Content -->
+                                    <div ng-show="!group.collapsed">
+                                        <table class="table table-bordered table-striped" style="font-size: 12px; margin-bottom: 0; border-top: none;">
+                                            <thead>
+                                                <tr>
+                                                    <th width="50">#</th>
+                                                    <th width="200">Training Course</th>
+                                                    <th width="300">Description</th>
+                                                    <th width="100">Classification</th>
+                                                    <th width="100">Type</th>
+                                                    <th width="80">Class Hours</th>
+                                                    <th width="80">Classes Count</th>
+                                                    <th width="100">Signup Count</th>
+                                                    <th width="200">Schedules</th>
+                                                    <th width="200">Target Participants</th>
+                                                    <th width="100">Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr ng-repeat="detail in group.details | filter:signupFilter track by $index" style="vertical-align: middle;">
+                                                    <td style="vertical-align: middle;">{{getContinuousIndex(groupIndex, $index)}}</td>
+                                                    <td style="vertical-align: middle;">
+                                                        <strong>{{detail.course_code}} - {{detail.course_title}}</strong>
+                                                    </td>
+                                                    <td style="font-size: 12px; vertical-align: middle;">{{detail.course_description}}</td>
+                                                    <td style="vertical-align: middle;">{{detail.classification_name}}</td>
+                                                    <td style="vertical-align: middle;">{{detail.type_name}}</td>
+                                                    <td class="text-center" style="vertical-align: middle;">{{detail.class_hours}}</td>
+                                                    <td class="text-center" style="vertical-align: middle;">{{detail.project_classes_count}}</td>
+                                                    <td class="text-center" style="vertical-align: middle;">
+                                                        <span ng-if="isEditMode && currentPlan.status === 'FP'">{{detail.signup_count || 0}}</span>
+                                                        <span ng-if="!isEditMode || currentPlan.status !== 'FP'">-</span>
+                                                    </td>
+                                                    <td style="vertical-align: middle;">
+                                                        <div ng-if="detail.schedules && detail.schedules.length > 0">
+                                                            <div ng-repeat="schedule in detail.schedules track by $index" style="margin-bottom: 5px;">
+                                                                <span style="font-size: 11px;">{{formatScheduleDates(schedule.plan_dates)}}</span>
+                                                            </div>
+                                                        </div>
+                                                        <span class="text-muted" ng-if="!detail.schedules || detail.schedules.length === 0">No schedules</span>
+                                                    </td>
+                                                    <td style="vertical-align: middle;">
+                                                        <span ng-if="detail.participants" style="font-size: 11px;">{{detail.participants}}</span>
+                                                        <span class="text-muted" ng-if="!detail.participants">-</span>
+                                                    </td>
+                                                    <td class="text-center" style="vertical-align: middle;">
+                                                        <button type="button" class="btn btn-xs btn-primary" ng-click="editTrainingDetail(detail, $index)" style="display: block; margin: 0 auto 5px auto; width: 60px;">
+                                                            <i class="fa fa-pencil"></i> Edit
                                                         </button>
-                                                    </h5>
-                                                    
-                                                    <!-- INLINE SCHEDULE FORM -->
-                                                    <div ng-show="detail.showScheduleForm" style="border: 2px solid #2196f3; border-radius: 4px; padding: 15px; margin-bottom: 20px; background-color: #e3f2fd;">
-                                                        <h5 style="margin-top: 0; color: #2196f3;">
-                                                            <i class="fa fa-calendar-plus-o"></i> {{detail.editingScheduleIndex !== null ? 'Edit' : 'Add'}} Schedule
-                                                        </h5>
-                                                        
-                                                        <!-- Time and Participants Fields Row -->
-                                                        <div class="row" style="margin-bottom: 15px;">
-                                                            <div class="col-md-4">
-                                                                <label>Time From</label>
-                                                                <input type="time" class="form-control" ng-model="detail.scheduleTimeFrom">
-                                                            </div>
-                                                            <div class="col-md-4">
-                                                                <label>Time To</label>
-                                                                <input type="time" class="form-control" ng-model="detail.scheduleTimeTo">
-                                                            </div>
-                                                            <div class="col-md-4">
-                                                                <label>Number of Participants</label>
-                                                                <input type="number" class="form-control" ng-model="detail.scheduleParticipants" placeholder="e.g., 10 (optional)" min="0">
-                                                            </div>
-                                                        </div>
-                                                        
-                                                        <!-- Side-by-Side Calendars -->
-                                                        <div class="row">
-                                                            <!-- Plan Dates Calendar -->
-                                                            <div class="col-md-6">
-                                                                <div style="border: 2px solid #4caf50; border-radius: 4px; padding: 10px; background-color: #f1f8e9;">
-                                                                    <h6 style="margin-top: 0; color: #4caf50;">
-                                                                        <i class="fa fa-calendar"></i> Plan Dates
-                                                                    </h6>
-                                                                    
-                                                                    <!-- Month Navigation -->
-                                                                    <div style="text-align: center; margin-bottom: 10px;">
-                                                                        <button type="button" class="btn btn-xs btn-default" ng-click="prevPlanMonth(detail)">&lt;</button>
-                                                                        <strong style="margin: 0 10px;">{{detail.planCalendarMonth}} {{detail.planCalendarYear}}</strong>
-                                                                        <button type="button" class="btn btn-xs btn-default" ng-click="nextPlanMonth(detail)">&gt;</button>
-                                                                    </div>
-                                                                    
-                                                                    <!-- Calendar Grid -->
-                                                                    <table style="width: 100%; border-collapse: collapse;">
-                                                                        <thead>
-                                                                            <tr>
-                                                                                <th style="text-align: center; padding: 5px; font-size: 11px;">Sun</th>
-                                                                                <th style="text-align: center; padding: 5px; font-size: 11px;">Mon</th>
-                                                                                <th style="text-align: center; padding: 5px; font-size: 11px;">Tue</th>
-                                                                                <th style="text-align: center; padding: 5px; font-size: 11px;">Wed</th>
-                                                                                <th style="text-align: center; padding: 5px; font-size: 11px;">Thu</th>
-                                                                                <th style="text-align: center; padding: 5px; font-size: 11px;">Fri</th>
-                                                                                <th style="text-align: center; padding: 5px; font-size: 11px;">Sat</th>
-                                                                            </tr>
-                                                                        </thead>
-                                                                        <tbody>
-                                                                            <tr ng-repeat="week in detail.planCalendarWeeks track by $index">
-                                                                                <td ng-repeat="day in week track by $index" 
-                                                                                    ng-click="day.day && togglePlanDate(detail, day.dateStr)"
-                                                                                    ng-class="{'date-cell-active': day.day, 'date-cell-empty': !day.day}"
-                                                                                    style="text-align: center; padding: 8px; font-size: 12px; border: 1px solid #ddd;"
-                                                                                    ng-style="{'background-color': day.selected ? '#4caf50' : (day.day ? 'white' : '#f5f5f5'), 'color': day.selected ? 'white' : 'black', 'cursor': day.day ? 'pointer' : 'default'}">
-                                                                                    {{day.day || ''}}
-                                                                                </td>
-                                                                            </tr>
-                                                                        </tbody>
-                                                                    </table>
-                                                                    
-                                                                    <!-- Selected Dates Display -->
-                                                                    <div style="margin-top: 10px; min-height: 30px;">
-                                                                        <small><strong>Selected ({{(detail.planDates || []).length}}):</strong></small><br>
-                                                                        <span ng-repeat="date in detail.planDates" class="label label-success" style="margin: 2px; font-size: 10px;">{{date}}</span>
-                                                                        <span ng-if="!detail.planDates || detail.planDates.length === 0" class="text-muted" style="font-size: 11px;">No dates selected</span>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                            
-                                                            <!-- Actual Dates Calendar -->
-                                                            <div class="col-md-6">
-                                                                <div style="border: 2px solid #ff9800; border-radius: 4px; padding: 10px; background-color: #fff3e0;">
-                                                                    <h6 style="margin-top: 0; color: #ff9800;">
-                                                                        <i class="fa fa-calendar"></i> Actual Dates
-                                                                    </h6>
-                                                                    
-                                                                    <!-- Month Navigation -->
-                                                                    <div style="text-align: center; margin-bottom: 10px;">
-                                                                        <button type="button" class="btn btn-xs btn-default" ng-click="prevActualMonth(detail)">&lt;</button>
-                                                                        <strong style="margin: 0 10px;">{{detail.actualCalendarMonth}} {{detail.actualCalendarYear}}</strong>
-                                                                        <button type="button" class="btn btn-xs btn-default" ng-click="nextActualMonth(detail)">&gt;</button>
-                                                                    </div>
-                                                                    
-                                                                    <!-- Calendar Grid -->
-                                                                    <table style="width: 100%; border-collapse: collapse;">
-                                                                        <thead>
-                                                                            <tr>
-                                                                                <th style="text-align: center; padding: 5px; font-size: 11px;">Sun</th>
-                                                                                <th style="text-align: center; padding: 5px; font-size: 11px;">Mon</th>
-                                                                                <th style="text-align: center; padding: 5px; font-size: 11px;">Tue</th>
-                                                                                <th style="text-align: center; padding: 5px; font-size: 11px;">Wed</th>
-                                                                                <th style="text-align: center; padding: 5px; font-size: 11px;">Thu</th>
-                                                                                <th style="text-align: center; padding: 5px; font-size: 11px;">Fri</th>
-                                                                                <th style="text-align: center; padding: 5px; font-size: 11px;">Sat</th>
-                                                                            </tr>
-                                                                        </thead>
-                                                                        <tbody>
-                                                                            <tr ng-repeat="week in detail.actualCalendarWeeks track by $index">
-                                                                                <td ng-repeat="day in week track by $index" 
-                                                                                    ng-click="day.day && toggleActualDate(detail, day.dateStr)"
-                                                                                    ng-class="{'date-cell-active': day.day, 'date-cell-empty': !day.day}"
-                                                                                    style="text-align: center; padding: 8px; font-size: 12px; border: 1px solid #ddd;"
-                                                                                    ng-style="{'background-color': day.selected ? '#ff9800' : (day.day ? 'white' : '#f5f5f5'), 'color': day.selected ? 'white' : 'black', 'cursor': day.day ? 'pointer' : 'default'}">
-                                                                                    {{day.day || ''}}
-                                                                                </td>
-                                                                            </tr>
-                                                                        </tbody>
-                                                                    </table>
-                                                                    
-                                                                    <!-- Selected Dates Display -->
-                                                                    <div style="margin-top: 10px; min-height: 30px;">
-                                                                        <small><strong>Selected ({{(detail.actualDates || []).length}}):</strong></small><br>
-                                                                        <span ng-repeat="date in detail.actualDates" class="label label-warning" style="margin: 2px; font-size: 10px;">{{date}}</span>
-                                                                        <span ng-if="!detail.actualDates || detail.actualDates.length === 0" class="text-muted" style="font-size: 11px;">No dates selected</span>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                        
-                                                        <!-- Form Buttons -->
-                                                        <div style="margin-top: 15px; text-align: right; border-top: 1px solid #ddd; padding-top: 15px;">
-                                                            <button type="button" class="btn btn-primary" ng-click="saveSchedule(detail)" style="background-color: #2196f3;">
-                                                                <i class="fa fa-save"></i> {{detail.editingScheduleIndex !== null ? 'Update' : 'Save'}} Schedule
-                                                            </button>
-                                                            <button type="button" class="btn btn-default" ng-click="cancelScheduleForm(detail)">
-                                                                <i class="fa fa-times"></i> Cancel
-                                                            </button>
-                                                        </div>
-                                                    </div>
-                                                    
-                                                    <!-- Schedules List -->
-                                                    <div ng-if="!detail.schedules || detail.schedules.length === 0" class="alert alert-info">
-                                                        <i class="fa fa-info-circle"></i> No schedules added yet. Click "Add Schedule" to create one.
-                                                    </div>
-                                                    
-                                                    <div ng-if="detail.schedules && detail.schedules.length > 0" style="margin-top: 15px;">
-                                                        <div class="table-responsive" style="border: 1px solid #ddd; border-radius: 4px; overflow: visible;">
-                                                            <table class="table table-bordered table-hover" style="margin-bottom: 0; border: none;">
-                                                                <thead>
-                                                                    <tr style="background-color: #337ab7; color: white;">
-                                                                        <th style="width: 40px; text-align: center; vertical-align: middle; border: 1px solid #2d6aa2;">#</th>
-                                                                        <th style="width: 180px; vertical-align: middle; border: 1px solid #2d6aa2;">Plan Dates</th>
-                                                                        <th style="width: 180px; vertical-align: middle; border: 1px solid #2d6aa2;">Actual Dates</th>
-                                                                        <th style="width: 80px; text-align: center; vertical-align: middle; border: 1px solid #2d6aa2;">Time From</th>
-                                                                        <th style="width: 80px; text-align: center; vertical-align: middle; border: 1px solid #2d6aa2;">Time To</th>
-                                                                        <th style="width: 100px; text-align: center; vertical-align: middle; border: 1px solid #2d6aa2;">Participants</th>
-                                                                        <th style="width: 80px; text-align: center; vertical-align: middle; border: 1px solid #2d6aa2;">Enrolled</th>
-                                                                        <th style="width: 100px; text-align: center; vertical-align: middle; border: 1px solid #2d6aa2;">Actions</th>
-                                                                    </tr>
-                                                                </thead>
-                                                                <tbody>
-                                                                <tr ng-repeat="schedule in detail.schedules track by schedule.id" 
-                                                                    ng-class="{'schedule-odd-row': $even, 'schedule-even-row': $odd}"
-                                                                    style="vertical-align: middle;">
-                                                                    <td style="text-align: center; font-weight: bold;">{{$index + 1}}</td>
-                                                                    <td style="padding: 8px;">
-                                                                        <span ng-if="schedule.plan_dates">
-                                                                            <span ng-repeat="date in schedule.plan_dates.split(',') track by $index" 
-                                                                                  class="label label-success" style="margin: 2px; font-size: 11px; display: inline-block;">
-                                                                                {{date.trim()}}
-                                                                            </span>
-                                                                        </span>
-                                                                        <span ng-if="!schedule.plan_dates" class="text-muted" style="font-style: italic;">No dates</span>
-                                                                    </td>
-                                                                    <td style="padding: 8px;">
-                                                                        <span ng-if="schedule.actual_dates">
-                                                                            <span ng-repeat="date in schedule.actual_dates.split(',') track by $index" 
-                                                                                  class="label label-warning" style="margin: 2px; font-size: 11px; display: inline-block;">
-                                                                                {{date.trim()}}
-                                                                            </span>
-                                                                        </span>
-                                                                        <span ng-if="!schedule.actual_dates" class="text-muted" style="font-style: italic;">No dates</span>
-                                                                    </td>
-                                                                    <td style="text-align: center; font-size: 13px;">
-                                                                        <strong>{{formatTime(schedule.class_time_from)}}</strong>
-                                                                    </td>
-                                                                    <td style="text-align: center; font-size: 13px;">
-                                                                        <strong>{{formatTime(schedule.class_time_to)}}</strong>
-                                                                    </td>
-                                                                    <td style="text-align: center;">
-                                                                        <span class="badge" style="background-color: #2196f3; font-size: 12px; padding: 5px 10px;">{{schedule.participants || 0}}</span>
-                                                                    </td>
-                                                                    <td style="text-align: center;">
-                                                                        <span class="badge" style="background-color: #6c757d; font-size: 12px; padding: 5px 10px;">{{schedule.enrolled_count || 0}}</span>
-                                                                    </td>
-                                                                    <td style="text-align: center;">
-                                                                        <button type="button" class="btn btn-xs btn-info" ng-click="editSchedule(detail, $index)" style="margin-right: 3px;">
-                                                                            <i class="fa fa-edit"></i> Edit
-                                                                        </button>
-                                                                        <button type="button" class="btn btn-xs btn-danger" ng-click="deleteSchedule(detail, $index)">
-                                                                            <i class="fa fa-trash"></i> Delete
-                                                                        </button>
-                                                                    </td>
-                                                                </tr>
-                                                            </tbody>
-                                                        </table>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
+                                                        <button type="button" class="btn btn-xs btn-danger" 
+                                                                ng-click="removeTrainingFromGroup(group, $index)"
+                                                                ng-if="!isEditMode || (isEditMode && currentPlan.status === 'D')" style="display: block; margin: 0 auto; width: 60px;">
+                                                            <i class="fa fa-trash"></i>
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
                                     </div>
                                 </div>
+                                
+                                <!-- Message when consolidate is on but no courses with signups -->
+                                <div ng-if="filterSignupsOnly && groupedPlanDetails && groupedPlanDetails.length > 0 && !hasCoursesWithSignups()" 
+                                     class="text-center" style="padding: 40px; background-color: #fff3cd; border: 1px solid #ffc107; border-radius: 4px; margin-bottom: 20px;">
+                                    <i class="fa fa-info-circle fa-3x" style="color: #856404; margin-bottom: 15px;"></i>
+                                    <p style="font-size: 16px; color: #856404; margin: 0 0 10px 0;"><strong>No training courses with signups yet</strong></p>
+                                    <p style="color: #856404; margin: 0;">The consolidate filter is enabled, but no training courses have employee signups yet. Turn off consolidate to see all courses.</p>
+                                </div>
+                                
+                                <!-- Empty state message when no courses are added -->
+                                <div ng-if="!groupedPlanDetails || groupedPlanDetails.length === 0" class="text-center" style="padding: 40px; background-color: #f9f9f9; border: 1px dashed #ddd; border-radius: 4px; margin-bottom: 20px;">
+                                    <i class="fa fa-graduation-cap fa-3x text-muted" style="margin-bottom: 15px;"></i>
+                                    <p style="font-size: 16px; color: #666; margin: 0 0 10px 0;"><strong>No training courses added yet</strong></p>
+                                    <p style="color: #888; margin: 0 0 15px 0;">Click the "Add Training Course" button above to start building your training plan.</p>
+                                    <button type="button" class="btn btn-success" ng-click="toggleCourseSelection()" ng-if="!isEditMode || (isEditMode && currentPlan.status === 'D')">
+                                        <i class="fa fa-plus"></i> Add Training Course
+                                    </button>
+                                </div>
+                             
                             </div>
-                            <!-- END of ng-repeat for groupedPlanDetails -->
 
-                            <!-- Message if no training added -->
-                            <div ng-if="!groupedPlanDetails || groupedPlanDetails.length === 0" class="alert alert-info">
-                                <i class="fa fa-info-circle"></i> No training courses selected yet. Click "Select Training Courses" to choose courses from the list.
-                            </div>
-
+                            
                             <!-- Action Buttons -->
                             <hr>
                             <div class="row">
                                 <div class="col-md-12 text-right">
-                                    <!-- Save/Update Draft Button - Hide when status is 'FP' -->
+                                    <!-- Save/Update Draft Button - Only show when status is 'D' (Draft) -->
                                     <button type="button" class="btn btn-primary" ng-click="savePlan('D')" 
-                                            ng-if="!isEditMode || (isEditMode && currentPlan.status !== 'FP')"
+                                            ng-if="!isEditMode || (isEditMode && currentPlan.status === 'D' && !savingPlan)"
+                                            ng-disabled="savingPlan || !currentPlan.tp_year || planDetails.length === 0"
                                             style="background-color: #337ab7; border-color: #2e6da4;">
-                                        <i class="fa fa-save"></i> {{isEditMode ? 'Update Draft' : 'Save Draft'}}
+                                        <i class="fa" ng-class="savingPlan ? 'fa-spinner fa-spin' : 'fa-save'"></i> 
+                                        {{savingPlan ? 'Saving...' : (isEditMode ? 'Update Draft' : 'Save Draft')}}
                                     </button>
                                     
                                     <!-- Update Button for Status 'FP' (For Planning) -->
                                     <button type="button" class="btn btn-primary" ng-click="savePlan('FP')" 
-                                            ng-if="isEditMode && currentPlan.status === 'FP'"
-                                            ng-disabled="!currentPlan.tp_year || planDetails.length === 0">
-                                        <i class="fa fa-save"></i> Update
+                                            ng-if="isEditMode && currentPlan.status === 'FP' && !savingPlan"
+                                            ng-disabled="savingPlan || !currentPlan.tp_year || planDetails.length === 0">
+                                        <i class="fa" ng-class="savingPlan ? 'fa-spinner fa-spin' : 'fa-save'"></i> 
+                                        {{savingPlan ? 'Updating...' : 'Update'}}
                                     </button>
                                     
-                                    <!-- Submit for Review/Notation Button - Show when creating or editing -->
+                                    <!-- Submit for Planning Button - Show when creating or editing (initially saves as FP status) -->
+                                    <button type="button" class="btn btn-success" ng-click="savePlan('FP')" 
+                                            ng-if="(!isEditMode || (isEditMode && currentPlan.status !== 'FP')) && !savingPlan"
+                                            ng-disabled="savingPlan || !currentPlan.tp_year || planDetails.length === 0">
+                                        <i class="fa" ng-class="savingPlan ? 'fa-spinner fa-spin' : 'fa-paper-plane'"></i> 
+                                        {{savingPlan ? 'Submitting...' : 'Submit for Planning'}}
+                                    </button>
+                                    
+                                    <!-- Submit for Review Button - Show when status is 'FP' (For Planning) -->
                                     <button type="button" class="btn btn-success" ng-click="savePlan('FR')" 
-                                            ng-if="!isEditMode || (isEditMode && currentPlan.status !== 'FP')"
-                                            ng-disabled="!currentPlan.tp_year || planDetails.length === 0">
-                                        <i class="fa fa-paper-plane"></i> Submit for Review
+                                            ng-if="isEditMode && currentPlan.status === 'FP' && !savingPlan"
+                                            ng-disabled="savingPlan || !currentPlan.tp_year || planDetails.length === 0">
+                                        <i class="fa" ng-class="savingPlan ? 'fa-spinner fa-spin' : 'fa-paper-plane'"></i> 
+                                        {{savingPlan ? 'Submitting...' : 'Submit for Review'}}
                                     </button>
                                     
-                                    <!-- Submit for Notation Button - Show when status is 'FP' -->
-                                    <button type="button" class="btn btn-success" ng-click="savePlan('FN')" 
-                                            ng-if="isEditMode && currentPlan.status === 'FP'"
-                                            ng-disabled="!currentPlan.tp_year || planDetails.length === 0">
-                                        <i class="fa fa-sticky-note"></i> Submit for Notation
-                                    </button>
-                                    
-                                    <button type="button" class="btn btn-default" ng-click="cancel()">
+                                    <button type="button" class="btn btn-default" ng-click="cancel()" ng-disabled="savingPlan">
                                         <i class="fa fa-times"></i> Cancel
                                     </button>
                                 </div>
@@ -485,5 +421,44 @@
         display: inline-block;
         padding: 5px 8px;
         font-size: 12px;
+    }
+    
+    /* Course Card Hover Effects - Match HRIS Theme */
+    .course-card:hover {
+        border-color: #337ab7 !important;
+        box-shadow: 0 2px 4px rgba(51, 122, 183, 0.3) !important;
+        background-color: #f8f9fa !important;
+    }
+    
+    .course-card.selected-course {
+        border-color: #337ab7 !important;
+        background-color: #f0f8ff !important;
+        box-shadow: 0 2px 4px rgba(51, 122, 183, 0.3) !important;
+    }
+    
+    /* Course type header hover - Match existing blue theme */
+    .course-type-header:hover {
+        background-color: #e8f4f8 !important;
+    }
+    
+    /* Smooth animations */
+    .course-card {
+        transition: all 0.2s ease !important;
+    }
+    
+    /* Match existing table styling */
+    .course-card {
+        font-family: inherit;
+        font-size: 12px;
+    }
+    
+    /* No courses message styling */
+    .no-courses-message {
+        background-color: #f9f9f9;
+        border: 1px dashed #ddd;
+        border-radius: 4px;
+        padding: 20px;
+        text-align: center;
+        color: #999;
     }
 </style>

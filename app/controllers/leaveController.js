@@ -1709,49 +1709,49 @@ app.controller('leaveApplicationController', function($scope, $timeout,$http, $f
               bootbox.dialog({
                 message: html,
                 buttons: {
-                  submit: {
-                    label: "Submit for Approval",
-                    className: "btn btn-primary",
-                    callback: function() {
-                      start = moment($scope.leave_det.lv_fdate);
-                      today = moment();
-                      daysBtwnTodayAndStrt = start.diff(today, 'days') + 1;
-                      if ($scope.leave_det.lv_type == "VL") {
-                        if (daysBtwnTodayAndStrt >= parseFloat($scope.leave_det.lv_days)) {
-                          adminFactory.updateLeave($scope.leave_det.lv_id, $scope.leave_det.lv_fdate, $scope.leave_det.lv_tdate, $scope.leave_det.lv_days, "FA", $scope.leave_det.lv_reason).then(function(results) {
-                            /*$subject = "HRIS+ LOA: Request for Approval";
-                            $link = "http://hris.aspacphils.com.ph/hris-plus-version-2.0/#/approvals/leave-of-absence";
-                            adminFactory.sendEmail($subject, $scope.leave_det.lv_emp_name, $scope.leave_det.approver, $scope.leave_det.lv_reason, $link).success(function(res){
-                              console.log(res);
-                            }).error(function(){
-                              console.log("error");
-                            });*/
-                            displayLOA($scope.userID);
-                            message = "You have successfuly submitted your leave application! ";
-                            CallBootBox(message);
-                          })
-                        } else {
-                          displayLOA($scope.userID);
-                          message = "Unable to submit your Vacation Leave Application<br/>Submitting VL application must be prior to the number of days before the starting leave date<br/>Your application must be cancel and create a new VL Application";
-                          CallBootBox(message);
-                        }
-                      } else {
-                        adminFactory.updateLeave($scope.leave_det.lv_id, $scope.leave_det.lv_fdate, $scope.leave_det.lv_tdate, $scope.leave_det.lv_days, "FA", $scope.leave_det.lv_reason).then(function(results) {
-                          /*$subject = "HRIS+ LOA: Request for Approval";
-                          $link = "http://hris.aspacphils.com.ph/hris-plus-version-2.0/#/approvals/leave-of-absence";
-                          adminFactory.sendEmail($subject, $scope.leave_det.lv_emp_name, $scope.leave_det.approver, $scope.leave_det.lv_reason, $link).success(function(res){
-                            console.log(res);
-                          }).error(function(){
-                            console.log("error");
-                          });*/
-                          displayLOA($scope.userID);
-                          message = "You have successfuly submitted your leave application! ";
-                          CallBootBox(message);
-                        })
-                      }
-                      return true;
-                    }
-                  },
+                  // submit: {
+                  //   label: "Submit for Approval",
+                  //   className: "btn btn-primary",
+                  //   callback: function() {
+                  //     start = moment($scope.leave_det.lv_fdate);
+                  //     today = moment();
+                  //     daysBtwnTodayAndStrt = start.diff(today, 'days') + 1;
+                  //     if ($scope.leave_det.lv_type == "VL") {
+                  //       if (daysBtwnTodayAndStrt >= parseFloat($scope.leave_det.lv_days)) {
+                  //         adminFactory.updateLeave($scope.leave_det.lv_id, $scope.leave_det.lv_fdate, $scope.leave_det.lv_tdate, $scope.leave_det.lv_days, "FA", $scope.leave_det.lv_reason).then(function(results) {
+                  //           /*$subject = "HRIS+ LOA: Request for Approval";
+                  //           $link = "http://hris.aspacphils.com.ph/hris-plus-version-2.0/#/approvals/leave-of-absence";
+                  //           adminFactory.sendEmail($subject, $scope.leave_det.lv_emp_name, $scope.leave_det.approver, $scope.leave_det.lv_reason, $link).success(function(res){
+                  //             console.log(res);
+                  //           }).error(function(){
+                  //             console.log("error");
+                  //           });*/
+                  //           displayLOA($scope.userID);
+                  //           message = "You have successfuly submitted your leave application! ";
+                  //           CallBootBox(message);
+                  //         })
+                  //       } else {
+                  //         displayLOA($scope.userID);
+                  //         message = "Unable to submit your Vacation Leave Application<br/>Submitting VL application must be prior to the number of days before the starting leave date<br/>Your application must be cancel and create a new VL Application";
+                  //         CallBootBox(message);
+                  //       }
+                  //     } else {
+                  //       adminFactory.updateLeave($scope.leave_det.lv_id, $scope.leave_det.lv_fdate, $scope.leave_det.lv_tdate, $scope.leave_det.lv_days, "FA", $scope.leave_det.lv_reason).then(function(results) {
+                  //         /*$subject = "HRIS+ LOA: Request for Approval";
+                  //         $link = "http://hris.aspacphils.com.ph/hris-plus-version-2.0/#/approvals/leave-of-absence";
+                  //         adminFactory.sendEmail($subject, $scope.leave_det.lv_emp_name, $scope.leave_det.approver, $scope.leave_det.lv_reason, $link).success(function(res){
+                  //           console.log(res);
+                  //         }).error(function(){
+                  //           console.log("error");
+                  //         });*/
+                  //         displayLOA($scope.userID);
+                  //         message = "You have successfuly submitted your leave application! ";
+                  //         CallBootBox(message);
+                  //       })
+                  //     }
+                  //     return true;
+                  //   }
+                  // },
                   cancel: {
                     label: "Cancel",
                     className: "btn btn-primary",

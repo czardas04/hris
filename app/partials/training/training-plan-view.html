@@ -6,8 +6,9 @@
         <h2 style="margin: 0; padding: 5px 0; font-size: 16pt; font-weight: bold;">{{currentPlan.tp_year}} {{currentPlan.division_name || 'IT'}} TRAINING PLAN</h2>
     </div>
     
-    <!-- Separate table for each classification group -->
-    <div ng-repeat="group in groupByClassification()" style="margin: 0; padding: 0;">
+    <!-- Separate table for each type group -->
+    <!-- UPDATED: December 1, 2025 - Only show groups that have courses with participants -->
+    <div ng-repeat="group in groupByClassification()" ng-if="groupHasParticipants(group)" style="margin: 0; padding: 0;">
         <table class="print-table-simple" style="width: 100%; border-collapse: collapse; font-family: Calibri, sans-serif; margin: 0; border-spacing: 0;">
             <thead>
                 <tr style="background-color: #FFFF00; -webkit-print-color-adjust: exact; print-color-adjust: exact;">
@@ -20,8 +21,8 @@
                 </tr>
             </thead>
             <tbody>
-                <!-- Training rows for this classification -->
-                <tr ng-repeat="detail in group.details track by $index">
+                <!-- Training rows for this type - UPDATED: December 1, 2025 - Show training requests even without participants -->
+                <tr ng-repeat="detail in group.details track by $index" ng-if="(getCourseParticipants(detail.id) && getCourseParticipants(detail.id).participants.length > 0) || detail.is_request">
                     <td style="border: 1px solid #000; padding: 6px; text-align: center; font-size: 9pt; vertical-align: middle; font-weight: normal;">{{getContinuousIndex($parent.$index, $index)}}</td>
                     <td style="border: 1px solid #000; padding: 6px; font-size: 9pt; vertical-align: middle; font-weight: normal;">{{detail.course_title}}</td>
                     <td style="border: 1px solid #000; padding: 6px; text-align: center; font-size: 9pt; vertical-align: middle; font-weight: normal;">{{detail.class_hours}}</td>
@@ -34,8 +35,9 @@
                                 {{participant.emp_name}}
                             </div>
                         </div>
-                        <div ng-if="!getCourseParticipants(detail.id) || getCourseParticipants(detail.id).participants.length === 0" style="color: #999; font-style: italic;">
-                            
+                        <!-- Show message for training requests without participants -->
+                        <div ng-if="detail.is_request && (!getCourseParticipants(detail.id) || getCourseParticipants(detail.id).participants.length === 0)" style="font-style: italic; color: #666;">
+                           -
                         </div>
                     </td>
                 </tr>
@@ -48,20 +50,21 @@
         <table style="width: 70%; margin: 0 auto; border-collapse: collapse; font-family: Calibri, sans-serif; font-size: 10pt;">
             <tr>
                 <!-- Left Side: Division Head (submitted_by) -->
-                <td style="width: 50%; vertical-align: bottom; padding: 10px; text-align: center;">
+                <td style="width: 50%; vertical-align: top; padding: 10px; text-align: center;">
                     <div><strong>{{currentPlan.submitted_by_name || '___________________________'}}</strong></div>
                     <div style="border-bottom: 1px solid #000; width: 250px; margin: 5px auto;"></div>
+                    <div style="font-size: 9pt; margin-top: 5px;">Division Head</div>
                     <div style="font-size: 8pt; font-style: italic;">{{currentPlan.submitted_at ? (currentPlan.submitted_at | date:'MMMM d, yyyy') : '_______________'}}</div>
                     <div ng-if="currentPlan.submitted_at" style="font-size: 7pt; color: #666; margin-top: 3px;">Electronically Signed</div>
-                    <div style="font-size: 9pt; margin-top: 5px;">Division Head</div>
                 </td>
                 <!-- Right Side: Department Head (dept_approver) -->
-                <td style="width: 50%; vertical-align: bottom; padding: 10px; text-align: center;">
+                <td style="width: 50%; vertical-align: top; padding: 10px; text-align: center;">
                     <div><strong>{{currentPlan.dept_approver_name || '___________________________'}}</strong></div>
                     <div style="border-bottom: 1px solid #000; width: 250px; margin: 5px auto;"></div>
-                    <div style="font-size: 8pt; font-style: italic;">{{currentPlan.dept_approved_date ? (currentPlan.dept_approved_date | date:'MMMM d, yyyy') : '_______________'}}</div>
-                    <div ng-if="currentPlan.dept_approved_date" style="font-size: 7pt; color: #666; margin-top: 3px;">Electronically Signed</div>
                     <div style="font-size: 9pt; margin-top: 5px;">Department Head</div>
+                    <!-- Only show date if status is 'A' (Approved) or 'X' (Approved) -->
+                    <div style="font-size: 8pt; font-style: italic;">{{(currentPlanDiv.status === 'A' || currentPlanDiv.status === 'X') && currentPlan.dept_approved_date ? (currentPlan.dept_approved_date | date:'MMMM d, yyyy') : '_______________'}}</div>
+                    <div ng-if="(currentPlanDiv.status === 'A' || currentPlanDiv.status === 'X') && currentPlan.dept_approved_date" style="font-size: 7pt; color: #666; margin-top: 3px;">Electronically Signed</div>
                 </td>
             </tr>
         </table>
@@ -75,7 +78,7 @@
         </div>
         <div style="margin-bottom: 8px;">
             <input type="checkbox" style="margin-right: 5px;"> 
-            <strong>Advantage Courses</strong> are given to the coordinators and up levels.
+            <strong>Advanced Courses</strong> are given to the coordinators and up levels.
         </div>
         <div style="margin-bottom: 8px;">
             <input type="checkbox" style="margin-right: 5px;"> 
@@ -124,14 +127,14 @@
             </tr>
         </thead>
         <tbody ng-repeat="group in groupByClassification()" ng-init="groupIndex = $index">
-            <!-- Classification Header Row -->
+            <!-- Type Header Row -->
             <tr>
                 <td colspan="19" style="background-color: #FFFF00; font-weight: bold; text-align: center; vertical-align: middle; padding: 3px; font-size: 10px; -webkit-print-color-adjust: exact; print-color-adjust: exact;">
                     {{group.name}}
                 </td>
             </tr>
             
-            <!-- Training rows within this classification -->
+            <!-- Training rows within this type -->
             <!-- First Row: Plan Dates (GREEN background) with training info -->
             <tr ng-repeat-start="detail in group.details track by $index" ng-init="detailIndex = $index">
                 <td rowspan="2" style="text-align: center; vertical-align: middle;">{{getContinuousIndex(groupIndex, detailIndex)}}</td>
@@ -365,7 +368,7 @@
                                 <!-- Show selected division if only one available -->
                                 <div class="alert alert-success" ng-if="selectedMasterPlan && availableDivisions.length === 1 && selection.division">
                                     <i class="fa fa-check-circle"></i>
-                                    <strong>Division:</strong> {{selection.division.Div_name || selection.division.di_name}} ({{selection.division.dept_name}})
+                                    <strong>Division:</strong> {{selection.division.Div_name || selection.division.di_name}}<span ng-if="selection.division.dept_name"> ({{selection.division.dept_name}})</span>
                                 </div>
                                 
                                 <!-- UPDATED: October 22, 2025 - Proceed Button (always visible but disabled if no division selected) -->
@@ -441,69 +444,86 @@
                 <div class="col-md-12">
                     <div style="display: flex; justify-content: space-between; align-items: center;">
                         <h4 style="margin: 0;"><strong>Training Courses</strong></h4>
-                        <button class="btn btn-info" onclick="window.print();">
-                            <i class="fa fa-print"></i> Print Training Plan
-                        </button>
+                        <div>
+                            <button class="btn btn-success btn-sm" ng-click="openRequestTrainingModal()" ng-if="!isViewMode" style="margin-right: 10px;">
+                                <i class="fa fa-plus"></i> Request Training
+                            </button>
+                            <button class="btn btn-info btn-sm" onclick="window.print();" ng-if="currentPlanDiv.status === 'S' || currentPlanDiv.status === 'A'">
+                                <i class="fa fa-print"></i> Print Training Plan
+                            </button>
+                        </div>
                     </div>
                     <hr>
                 </div>
             </div>
 
-            <!-- Training Details Table - Grouped by Classification -->
+            <!-- Training Details Table - Grouped by Type -->
             <div class="row">
                 <div class="col-md-12">
                     <div style="overflow-x: auto;">
-                        <!-- Loop through each classification group -->
+                        <!-- Loop through each type group -->
                         <div ng-repeat="group in groupByClassification()" style="margin-bottom: 30px;">
-                            <!-- Classification Header -->
-                            <h5 style="background-color: #f0f0f0; padding: 8px; border-left: 4px solid #337ab7; font-weight: bold;">
+                            <!-- Type Header with Collapse Toggle -->
+                            <h5 style="background-color: #f0f0f0; padding: 8px; border-left: 4px solid #337ab7; font-weight: bold; cursor: pointer; margin-bottom: 0;" 
+                                ng-click="group.collapsed = !group.collapsed">
+                                <i class="fa" ng-class="group.collapsed ? 'fa-chevron-right' : 'fa-chevron-down'" style="margin-right: 8px;"></i>
                                 {{group.name}}
+                                <span class="badge" style="background-color: #337ab7; margin-left: 10px;">{{group.details.length}}</span>
                             </h5>
                             
-                            <!-- Courses Table for this classification -->
-                            <table class="table table-bordered" style="font-size: 12px; margin-bottom: 0;">
-                                <thead>
-                                    <tr style="background-color: #f9f9f9;">
-                                        <th width="60" class="text-center">No. of Training Course</th>
-                                        <th width="250">{{group.name}}</th>
-                                        <th width="120" class="text-center">TOTAL NO. OF CLASS HOURS</th>
-                                        <th width="120" class="text-center">COST PER HOUR (Php)</th>
-                                        <th width="120" class="text-center">TRAINING COST PER PAX (Php)</th>
-                                        <th width="250" class="text-center">Participants</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr ng-repeat="detail in group.details track by $index">
-                                        <td class="text-center">{{getContinuousIndex($parent.$index, $index)}}</td>
-                                        <td>{{detail.course_title}}</td>
-                                        <td class="text-center">{{detail.class_hours}}</td>
-                                        <td class="text-center">{{detail.cost_per_hour | number:2}}</td>
-                                        <td class="text-center">{{detail.training_cost | number:2}}</td>
-                                        <td class="text-center">
-                                            <!-- UPDATED: October 22, 2025 - Show/hide buttons based on mode -->
-                                            <div>
-                                                <!-- Show participants if any -->
-                                                <div ng-if="getCourseParticipants(detail.id) && getCourseParticipants(detail.id).participants.length > 0" style="margin-bottom: 8px;">
-                                                    <div ng-repeat="participant in getCourseParticipants(detail.id).participants" style="padding: 4px 8px; background-color: #e8f4f8; margin-bottom: 3px; border-radius: 3px; display: flex; justify-content: space-between; align-items: center; border-left: 3px solid #5bc0de;">
-                                                        <span style="font-size: 11px;">
-                                                            <strong>{{participant.emp_code}}</strong> - {{participant.emp_name}}
-                                                        </span>
-                                                        <!-- Remove button - only show in create/edit mode (not in view mode) -->
-                                                        <button ng-if="!isViewMode" class="btn btn-danger btn-xs" ng-click="removeParticipant(detail.id, participant.emp_code)" title="Remove" style="padding: 1px 5px; font-size: 10px;">
-                                                            <i class="fa fa-times"></i>
-                                                        </button>
-                                                    </div>
+                            <!-- Courses Table for this type -->
+                            <div ng-show="!group.collapsed">
+                                <table class="table table-bordered" style="font-size: 12px; margin-bottom: 0;">
+                                    <thead>
+                                        <tr style="background-color: #f9f9f9;">
+                                            <th width="60" class="text-center" style="vertical-align: middle;">#</th>
+                                            <th width="250" style="vertical-align: middle;">{{group.name}}</th>
+                                            <th width="120" class="text-center" style="vertical-align: middle;">TOTAL NO. OF CLASS HOURS</th>
+                                            <th width="120" class="text-center" style="vertical-align: middle;">COST PER HOUR (Php)</th>
+                                            <th width="120" class="text-center" style="vertical-align: middle;">TRAINING COST PER PAX (Php)</th>
+                                            <th width="250" class="text-center" style="vertical-align: middle;">Participants</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr ng-repeat="detail in group.details track by $index">
+                                            <td class="text-center">{{getContinuousIndex($parent.$index, $index)}}</td>
+                                            <td>
+                                                {{detail.course_title}}
+                                                <div ng-if="detail.section" style="margin-top: 4px;">
+                                                    <span class="label label-info" style="font-size: 10px;">
+                                                        <i class="fa fa-users"></i> {{detail.section}}
+                                                    </span>
                                                 </div>
-                                                
-                                                <!-- Add button - only show in create/edit mode (not in view mode) -->
-                                                <button ng-if="!isViewMode" class="btn btn-primary btn-xs" ng-click="addParticipants(detail.id, detail.classification_id)" title="Add Participants">
-                                                    <i class="fa fa-plus"></i> Add
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
+                                            </td>
+                                            <td class="text-center">{{detail.class_hours}}</td>
+                                            <td class="text-center">{{detail.cost_per_hour | number:2}}</td>
+                                            <td class="text-center">{{detail.training_cost | number:2}}</td>
+                                            <td class="text-center">
+                                                <!-- UPDATED: October 22, 2025 - Show/hide buttons based on mode -->
+                                                <div>
+                                                    <!-- Show participants if any -->
+                                                    <div ng-if="getCourseParticipants(detail.id) && getCourseParticipants(detail.id).participants.length > 0" style="margin-bottom: 8px;">
+                                                        <div ng-repeat="participant in getCourseParticipants(detail.id).participants" style="padding: 4px 8px; background-color: #e8f4f8; margin-bottom: 3px; border-radius: 3px; display: flex; justify-content: space-between; align-items: center; border-left: 3px solid #5bc0de;">
+                                                            <span style="font-size: 11px;">
+                                                                <strong>{{participant.emp_code}}</strong> - {{participant.emp_name}}
+                                                            </span>
+                                                            <!-- Remove button - only show in create/edit mode (not in view mode) -->
+                                                            <button ng-if="!isViewMode" class="btn btn-danger btn-xs" ng-click="removeParticipant(detail.id, participant.emp_code)" title="Remove" style="padding: 1px 5px; font-size: 10px;">
+                                                                <i class="fa fa-times"></i>
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                    
+                                                    <!-- Add button - only show in create/edit mode (not in view mode) -->
+                                                    <button ng-if="!isViewMode" class="btn btn-primary btn-xs" ng-click="addParticipants(detail.id, detail.type_id)" title="Add Participants">
+                                                        <i class="fa fa-plus"></i> Add
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                         
                         <!-- No courses message -->
@@ -524,18 +544,41 @@
                 </div>
             </div>
             
+            <!-- Request Training Button - Below table, above action buttons -->
+            <div class="row" style="margin-top: 30px;" ng-if="!isViewMode && coursesLoaded">
+                <div class="col-md-12 text-right">
+                    <button class="btn btn-success" data-toggle="modal" data-target="#requestTrainingModal">
+                        <i class="fa fa-plus"></i> Request Training
+                    </button>
+                </div>
+            </div>
+            
             <!-- UPDATED: October 23, 2025 - Show buttons only when courses are fully loaded -->
             <!-- Always show buttons when not in view mode AND courses are loaded -->
             <div class="row" style="margin-top: 30px;" ng-if="!isViewMode && coursesLoaded">
                 <div class="col-md-12 text-center">
+                    <!-- Master Plan Status Warning -->
+                    <div ng-if="selectedMasterPlan && selectedMasterPlan.status !== 'FP'" class="alert alert-warning" style="margin-bottom: 20px; display: inline-block; max-width: 600px; text-align: left;">
+                        <i class="fa fa-exclamation-triangle"></i> 
+                        <strong>Master Plan Status:</strong> 
+                        <span ng-if="selectedMasterPlan.status === 'FR'">For Review</span>
+                        <span ng-if="selectedMasterPlan.status === 'FVP'">For VP Approval</span>
+                        <span ng-if="selectedMasterPlan.status === 'FAP'">For All Approvers</span>
+                        <span ng-if="selectedMasterPlan.status === 'A'">Approved</span>
+                        <span ng-if="selectedMasterPlan.status === 'X'">Completed</span>
+                        <span ng-if="!['FR','FVP','FAP','A','X'].includes(selectedMasterPlan.status)">{{selectedMasterPlan.status}}</span>
+                        - Actions are disabled while master plan is under approval.
+                    </div>
+                    <div style="clear: both;"></div>
+                    
                     <!-- Show different buttons based on create vs edit mode -->
-                    <button ng-if="isCreateMode" class="btn btn-default btn-lg" ng-click="saveDraft()" style="margin-right: 10px;">
+                    <button ng-if="isCreateMode" class="btn btn-default btn-lg" ng-click="saveDraft()" style="margin-right: 10px;" ng-disabled="selectedMasterPlan && selectedMasterPlan.status !== 'FP'">
                         <i class="fa fa-save"></i> Save as Draft
                     </button>
-                    <button ng-if="!isCreateMode" class="btn btn-default btn-lg" ng-click="saveDraft()" style="margin-right: 10px;">
+                    <button ng-if="!isCreateMode" class="btn btn-default btn-lg" ng-click="saveDraft()" style="margin-right: 10px;" ng-disabled="selectedMasterPlan && selectedMasterPlan.status !== 'FP'">
                         <i class="fa fa-save"></i> Update Draft
                     </button>
-                    <button class="btn btn-success btn-lg" ng-click="submitTrainingPlan()">
+                    <button class="btn btn-success btn-lg" ng-click="submitTrainingPlan()" ng-disabled="selectedMasterPlan && selectedMasterPlan.status !== 'FP'">
                         <i class="fa fa-check"></i> Submit Training Plan
                     </button>
                     <p class="text-muted" style="margin-top: 10px; font-size: 12px;">
@@ -553,12 +596,25 @@
                  style="margin: 30px 0 20px 0;">
                 <div class="row">
                     <div class="col-md-12">
+                        <!-- Master Plan Status Warning for Approvers -->
+                        <div ng-if="selectedMasterPlan && selectedMasterPlan.status !== 'FP'" class="alert alert-warning" style="margin-bottom: 15px;">
+                            <i class="fa fa-exclamation-triangle"></i> 
+                            <strong>Master Plan Status:</strong> 
+                            <span ng-if="selectedMasterPlan.status === 'FR'">For Review</span>
+                            <span ng-if="selectedMasterPlan.status === 'FVP'">For VP Approval</span>
+                            <span ng-if="selectedMasterPlan.status === 'FAP'">For All Approvers</span>
+                            <span ng-if="selectedMasterPlan.status === 'A'">Approved</span>
+                            <span ng-if="selectedMasterPlan.status === 'X'">Completed</span>
+                            <span ng-if="!['FR','FVP','FAP','A','X'].includes(selectedMasterPlan.status)">{{selectedMasterPlan.status}}</span>
+                            - Approval actions are disabled while master plan is under approval.
+                        </div>
+                        
                         <div class="text-right">
-                            <button class="btn btn-success btn-md" ng-click="approvePlan()" style="margin-right: 10px;">
-                                <i class="fa fa-check"></i> Approve
+                            <button class="btn btn-success btn-md" ng-click="approvePlan()" style="margin-right: 10px;" ng-disabled="selectedMasterPlan && selectedMasterPlan.status !== 'FP'">
+                                <i class="fa fa-check"></i> Approved
                             </button>
-                            <button class="btn btn-danger btn-md" ng-click="revertPlanDiv()">
-                                <i class="fa fa-times"></i> Revert 
+                            <button class="btn btn-danger btn-md" ng-click="revertPlanDiv()" ng-disabled="selectedMasterPlan && selectedMasterPlan.status !== 'FP'">
+                                <i class="fa fa-undo"></i> Revert
                             </button>
                         </div>
                     </div>
@@ -591,7 +647,7 @@
                 <!-- Show selected division info -->
                 <div class="alert alert-info" style="margin-bottom: 15px;">
                     <i class="fa fa-building"></i> 
-                    <strong>Division:</strong> {{selection.division.Div_name || selection.division.di_name}} ({{selection.division.dept_name}})
+                    <strong>Division:</strong> {{selection.division.Div_name || selection.division.di_name}}<span ng-if="selection.division.dept_name"> ({{selection.division.dept_name}})</span>
                 </div>
                 
                 <!-- Employee lists - always shown since division is pre-selected -->
@@ -950,12 +1006,17 @@
                         <input type="text" class="form-control input-sm" ng-model="searchTrainingHistory" placeholder="Search training courses...">
                     </div>
                     
-                    <table class="table table-bordered table-striped table-hover" style="font-size: 12px;">
+                    <table class="table table-bordered table-striped table-hover" style="font-size: 11px;">
                         <thead style="background-color: #f5f5f5;">
                             <tr>
-                                <th width="50" class="text-center">#</th>
-                                <th width="120" class="text-center">Training Date</th>
-                                <th>Training / Course</th>
+                                <th width="25" class="text-center">#</th>
+                                <th width="90" class="text-center">Date Complete</th>
+                                <th>Title</th>
+                                <th width="80" class="text-center">Course Code</th>
+                                <th width="80" class="text-center">Classification</th>
+                                <th width="70" class="text-center">Type</th>
+                                <th width="90" class="text-center">Training Dates</th>
+                                <th width="100" class="text-center">Provider</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -964,6 +1025,11 @@
                                 <td class="text-center">{{$index + 1}}</td>
                                 <td class="text-center">{{training.train_date | date:'MMM dd, yyyy'}}</td>
                                 <td>{{training.training}}</td>
+                                <td class="text-center">{{training.code || '-'}}</td>
+                                <td class="text-center">{{training.classification || '-'}}</td>
+                                <td class="text-center">{{training.type || '-'}}</td>
+                                <td class="text-center">{{training.train_date | date:'MMM dd, yyyy'}}</td>
+                                <td class="text-center">{{training.provider || '-'}}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -983,6 +1049,78 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-default" ng-click="closeTrainingHistoryModal()">
                     <i class="fa fa-arrow-left"></i> Back to Participants
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Request Training Modal -->
+<div class="modal fade" id="requestTrainingModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header" style="background-color: #337ab7; color: white;">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close" style="color: white;">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+                <h4 class="modal-title">
+                    <i class="fa fa-plus"></i> Request Training
+                </h4>
+            </div>
+            <div class="modal-body">
+                <form name="requestTrainingForm" novalidate>
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="form-group">
+                                <label>Training Name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" ng-model="trainingRequest.name" 
+                                       placeholder="Enter training name" required>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="form-group">
+                                <label>Description</label>
+                                <textarea class="form-control" ng-model="trainingRequest.description" 
+                                          rows="3" placeholder="Enter training description"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Total No. of Class Hours</label>
+                                <input type="number" class="form-control" ng-model="trainingRequest.class_hours" 
+                                       placeholder="0" min="0" ng-change="calculateTrainingCost()">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Cost Per Hour (Php)</label>
+                                <input type="number" class="form-control" ng-model="trainingRequest.cost_per_hour" 
+                                       placeholder="0.00" min="0" step="0.01" ng-change="calculateTrainingCost()">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Training Cost Per Pax (Php)</label>
+                                <input type="number" class="form-control" ng-model="trainingRequest.cost_per_pax" 
+                                       placeholder="0.00" min="0" step="0.01" readonly style="background-color: #f5f5f5;">
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">
+                    <i class="fa fa-times"></i> Cancel
+                </button>
+                <button type="button" class="btn btn-primary" ng-click="submitTrainingRequest()" 
+                        ng-disabled="!trainingRequest.name">
+                    <i class="fa fa-check"></i> Add
                 </button>
             </div>
         </div>

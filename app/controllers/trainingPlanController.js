@@ -1,5 +1,233 @@
 // Training Plan Controller - 251016
-app.controller('trainingPlanController', function($scope, $rootScope, $state, $stateParams, $window, $timeout, adminFactory, authService) {
+app.controller('trainingPlanController', function($scope, $rootScope, $state, $stateParams, $window, $timeout, $compile, adminFactory, authService) {
+    
+    // Toggle course selection panel - MOVED HERE FOR EARLY DEFINITION
+    $scope.toggleCourseSelection = function() {
+        console.log('toggleCourseSelection called');
+        
+        // Initialize variables if they don't exist
+        if (!$scope.trainingCourses) {
+            $scope.trainingCourses = [];
+        }
+        if (!$scope.planDetails) {
+            $scope.planDetails = [];
+        }
+        if (!$scope.groupedCourses) {
+            $scope.groupedCourses = [];
+        }
+        
+        if (!$scope.showCourseSelection) {
+            // Opening panel - create grouped courses for selection
+            console.log('Opening course selection panel...');
+            console.log('Available training courses:', $scope.trainingCourses.length);
+            console.log('Current plan details:', $scope.planDetails.length);
+            
+            // Simple grouping logic for now
+            $scope.groupedCourses = [];
+            
+            if ($scope.trainingCourses && $scope.trainingCourses.length > 0) {
+                // Get IDs of already selected courses
+                var selectedCourseIds = $scope.planDetails.map(function(detail) {
+                    return String(detail.training_course_id);
+                });
+                
+                console.log('Already selected course IDs:', selectedCourseIds);
+                
+                // Group available courses
+                var groupMap = {};
+                
+                $scope.trainingCourses.forEach(function(course) {
+                    // Skip if course is already in the plan
+                    if (selectedCourseIds.indexOf(String(course.id)) !== -1) {
+                        return;
+                    }
+                    
+                    // Determine type for grouping
+                    var typeName = course.type || course.classification || 'Other';
+                    
+                    if (!groupMap[typeName]) {
+                        groupMap[typeName] = {
+                            name: typeName,
+                            courses: [],
+                            expanded: false
+                        };
+                    }
+                    
+                    // Add selection state and preserve all original fields
+                    course.isSelected = false;
+                    groupMap[typeName].courses.push(course);
+                });
+                
+                // Convert to array and expand first group
+                $scope.groupedCourses = Object.values(groupMap);
+                if ($scope.groupedCourses.length > 0) {
+                    $scope.groupedCourses[0].expanded = true;
+                }
+                
+                console.log('Grouped courses created:', $scope.groupedCourses.length, 'groups');
+            } else {
+                console.log('No training courses available');
+            }
+        }
+        
+        $scope.showCourseSelection = !$scope.showCourseSelection;
+        console.log('showCourseSelection is now:', $scope.showCourseSelection);
+        
+        // Force AngularJS to update the view
+        if (!$scope.$$phase) {
+            $scope.$apply();
+        }
+    };
+    
+    // Close course selection panel
+    $scope.closeCourseSelection = function() {
+        $scope.showCourseSelection = false;
+        // Reset all selections
+        if ($scope.groupedCourses) {
+            $scope.groupedCourses.forEach(function(group) {
+                if (group.courses) {
+                    group.courses.forEach(function(course) {
+                        course.isSelected = false;
+                    });
+                }
+            });
+        }
+    };
+    
+    // Check if any courses are selected
+    $scope.hasSelectedCourses = function() {
+        if (!$scope.groupedCourses) return false;
+        return $scope.groupedCourses.some(function(group) {
+            return group.courses && group.courses.some(function(course) {
+                return course.isSelected;
+            });
+        });
+    };
+    
+    // Check if there are any available courses to add (not already in the plan)
+    $scope.hasAvailableCoursesToAdd = function() {
+        if (!$scope.trainingCourses || !$scope.planDetails) return false;
+        
+        // Get IDs of courses already in the plan
+        var selectedCourseIds = $scope.planDetails.map(function(detail) {
+            return String(detail.training_course_id);
+        });
+        
+        // Check if there are any courses not yet in the plan
+        return $scope.trainingCourses.some(function(course) {
+            return selectedCourseIds.indexOf(String(course.id)) === -1;
+        });
+    };
+    
+    // Add selected courses to plan
+    $scope.addSelectedCourses = function() {
+        console.log('=================== ADD SELECTED COURSES ===================');
+        console.log('Adding selected courses...');
+        
+        if (!$scope.groupedCourses) {
+            console.log('No grouped courses available');
+            return;
+        }
+        
+        var selectedCourses = [];
+        $scope.groupedCourses.forEach(function(group) {
+            if (group.courses) {
+                group.courses.forEach(function(course) {
+                    if (course.isSelected) {
+                        selectedCourses.push(course);
+                    }
+                });
+            }
+        });
+        
+        if (selectedCourses.length === 0) {
+            alert('Please select at least one course.');
+            return;
+        }
+        
+        console.log('Selected courses:', selectedCourses.length);
+        
+        // Debug: Log first selected course structure
+        if (selectedCourses.length > 0) {
+            console.log('First selected course structure:', selectedCourses[0]);
+        }
+        
+        // Add courses to planDetails
+        selectedCourses.forEach(function(course) {
+            console.log('=================== ADDING COURSE ===================');
+            console.log('Course code:', course.code);
+            console.log('Course title:', course.title);
+            console.log('Course description field:', course.description);
+            console.log('Course object keys:', Object.keys(course));
+            console.log('Full course object:', course);
+            
+            // Check for different possible description field names
+            var description = course.description || course.course_description || course.desc || '';
+            console.log('Final description to use:', description);
+            
+            // Just use the course object directly - it already has all the data we need
+            var newDetail = {
+                training_course_id: course.id,
+                course_code: course.code,
+                course_title: course.title,
+                course_description: description,
+                classification_id: course.classification_id,
+                classification_name: course.classification,
+                type_id: course.type_id,
+                type_name: course.type,
+                class_hours: course.class_hours,
+                cost_per_hour: course.cost_per_hour,
+                training_cost: course.cost_per_pax,
+                project_classes_count: 0,
+                signup_count: 0,
+                participants: '',
+                schedules: [],
+                collapsed: true,
+                showScheduleForm: false
+            };
+            
+            console.log('Created newDetail object with description:', newDetail.course_description);
+            console.log('Full newDetail object:', newDetail);
+            console.log('=================== END ADDING COURSE ===================');
+            $scope.planDetails.push(newDetail);
+        });
+        
+        // Close the selection panel
+        $scope.closeCourseSelection();
+        
+        // Update grouped plan details display
+        updateGroupedPlanDetails();
+        
+        alert(selectedCourses.length + ' course(s) added to the training plan.');
+    };
+    
+    // Toggle all courses in a group
+    $scope.toggleAllCoursesInClassification = function(group) {
+        if (!group || !group.courses) return;
+        
+        // Check if all courses are currently selected
+        var allSelected = group.courses.every(function(course) {
+            return course.isSelected;
+        });
+        
+        // If all are selected, deselect all. Otherwise, select all.
+        group.courses.forEach(function(course) {
+            course.isSelected = !allSelected;
+        });
+        
+        // Update the allSelected property for the checkbox state
+        group.allSelected = !allSelected;
+    };
+    
+    // Update group selection state when individual courses are selected/deselected
+    $scope.updateGroupSelection = function(group) {
+        if (!group || !group.courses) return;
+        
+        // Check if all courses in the group are selected
+        group.allSelected = group.courses.every(function(course) {
+            return course.isSelected;
+        });
+    };
     
     // Initialize variables
     $scope.trainingPlans = [];
@@ -12,7 +240,15 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
     $scope.availableYears = [];
     $scope.isEditMode = false;
     $scope.currentPlanId = null;
-
+    $scope.masterPlanRequests = []; // ADDED: November 27, 2025 - Training requests for master plan
+    $scope.requestsCollapsed = false; // ADDED: November 27, 2025 - Collapse state for requests section
+    $scope.holidays = []; // Store holiday dates for calendar highlighting
+    
+    // Course selection variables
+    $scope.showCourseSelection = false;
+    $scope.groupedCourses = [];
+    
+  
     // Initialize on load
     init();
 
@@ -34,6 +270,7 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
         } else if ($state.current.name === 'master-training-plan-form') {
             loadTrainingCourses();
             loadEmployees();
+            loadHolidays(); // Load holidays for calendar highlighting
             
             // Check if editing (planId will be a string from URL or undefined)
             if ($stateParams.planId && $stateParams.planId !== 'null' && $stateParams.planId !== 'undefined') {
@@ -81,7 +318,7 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
 
     // Load training courses
     function loadTrainingCourses() {
-        adminFactory.getTrainingCourses().then(function(result) {
+        adminFactory.getTrainingCourses(true).then(function(result) {
             console.log('Raw training courses response:', result);
             
             if (result.data && Array.isArray(result.data)) {
@@ -98,10 +335,53 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                 $scope.trainingCourses.forEach(function(course) {
                     course.id = String(course.id);
                 });
+                
+                // Debug: Check the structure of the first course
+                if ($scope.trainingCourses.length > 0) {
+                    console.log('Training courses loaded successfully. Sample:', $scope.trainingCourses[0].code, 'Description:', $scope.trainingCourses[0].description);
+                }
             }
             
             console.log('Training courses loaded:', $scope.trainingCourses);
             console.log('Number of courses:', $scope.trainingCourses.length);
+            
+            // Automatically add ALL active training courses for new plans
+            if (!$scope.isEditMode) {
+                console.log('New plan detected - automatically adding all active training courses');
+                $scope.planDetails = [];
+                
+                // Add all active courses to the plan
+                $scope.trainingCourses.forEach(function(course) {
+                    var description = course.description || course.course_description || course.desc || '';
+                    
+                    var newDetail = {
+                        training_course_id: course.id,
+                        course_code: course.code,
+                        course_title: course.title,
+                        course_description: description,
+                        classification_id: course.classification_id,
+                        classification_name: course.classification,
+                        type_id: course.type_id,
+                        type_name: course.type,
+                        class_hours: course.class_hours,
+                        cost_per_hour: course.cost_per_hour,
+                        training_cost: course.cost_per_pax,
+                        project_classes_count: 0,
+                        signup_count: 0,
+                        participants: '',
+                        schedules: [],
+                        collapsed: true,
+                        showScheduleForm: false
+                    };
+                    
+                    $scope.planDetails.push(newDetail);
+                });
+                
+                console.log('Auto-added', $scope.planDetails.length, 'active training courses to new plan');
+                
+                // Update the grouped view
+                updateGroupedPlanDetails();
+            }
         }, function(error) {
             console.error('Error loading training courses:', error);
             $scope.trainingCourses = [];
@@ -126,6 +406,87 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
             $scope.employees = [];
         });
     }
+
+    // Load holidays for the current year
+    function loadHolidays() {
+        var currentYear = $scope.currentPlan.tp_year || new Date().getFullYear();
+        console.log('Loading holidays for year:', currentYear);
+
+        $scope.holidays = []; // Reset holidays array
+        
+        return adminFactory.getCalendar().then(function(result) {
+            if (result.data && Array.isArray(result.data)) {
+                // Filter holidays for the current year
+                $scope.holidays = result.data.filter(function(holiday) {
+                    if (holiday.holiday_date) {
+                        var holidayYear = new Date(holiday.holiday_date).getFullYear();
+                        return holidayYear == currentYear;
+                    }
+                    return false;
+                }).map(function(holiday) {
+                    return {
+                        date: holiday.holiday_date,
+                        name: holiday.holiday_name || holiday.description || holiday.holiday_desc || 'Holiday',
+                        type: holiday.holiday_type || 'holiday'
+                    };
+                });
+                
+                console.log('Holidays loaded for year ' + currentYear + ':', $scope.holidays.length);
+                
+                // Force scope update
+                if (!$scope.$$phase) {
+                    $scope.$apply();
+                }
+            }
+            return $scope.holidays;
+        }, function(error) {
+            console.error('Error loading holidays:', error);
+            $scope.holidays = [];
+            return [];
+        });
+    }
+
+    // Check if a date is a holiday
+    $scope.isHoliday = function(dateString) {
+        if (!$scope.holidays || !dateString) {
+            return false;
+        }
+        
+        // Format date to YYYY-MM-DD to match holiday format
+        var checkDate;
+        if (dateString instanceof Date) {
+            checkDate = dateString.toISOString().split('T')[0];
+        } else {
+            checkDate = dateString;
+        }
+        
+        return $scope.holidays.some(function(holiday) {
+            return holiday.date === checkDate;
+        });
+    };
+
+    // Watch for year changes to reload holidays
+    $scope.$watch('currentPlan.tp_year', function(newYear, oldYear) {
+        if (newYear && newYear !== oldYear) {
+            loadHolidays();
+        }
+    });
+
+    // Get holiday info for a specific date
+    $scope.getHolidayInfo = function(dateString) {
+        if (!$scope.holidays || !dateString) return null;
+        
+        var checkDate;
+        if (dateString instanceof Date) {
+            checkDate = dateString.toISOString().split('T')[0];
+        } else {
+            checkDate = dateString;
+        }
+        
+        return $scope.holidays.find(function(holiday) {
+            return holiday.date === checkDate;
+        });
+    };
 
     // Format dates grouping same month - e.g., "OCTOBER 16,18,19 & NOVEMBER 16"
     function formatDatesWithAmpersand(dates) {
@@ -277,13 +638,8 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                     return;
                 }
 
-                // Build modal content with scrollable container
-                // FIXED: November 13, 2025 - Added max-height and overflow for scrollbar
-                var modalContent = '<div style="max-height: 500px; overflow-y: auto; padding: 15px;">';
-                modalContent += '<h4 style="margin-top: 0; color: #337ab7;"><i class="fa fa-users"></i> Signup Details</h4>';
-                modalContent += '<p><strong>Training Course:</strong> ' + detail.course_title + '</p>';
-                modalContent += '<p><strong>Total Signups:</strong> <span class="badge" style="background-color: #337ab7; font-size: 14px;">' + detail.signup_count + '</span></p>';
-                modalContent += '<hr>';
+                // Build modal content with table format
+                var modalContent = '<div style="padding: 15px;">';
 
                 // Group by department
                 var deptGroups = {};
@@ -298,39 +654,44 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                     deptGroups[deptKey].divisions.push(signup);
                 });
 
+                // Build table
+                modalContent += '<div style="max-height: 500px; overflow-y: auto;">';
+                modalContent += '<table class="table table-bordered" style="font-size: 13px; margin-bottom: 0;">';
+                modalContent += '<thead>';
+                modalContent += '<tr>';
+                modalContent += '<th style="padding: 8px;">Department</th>';
+                modalContent += '<th style="padding: 8px;">Division</th>';
+                modalContent += '<th style="padding: 8px;">Employee Code</th>';
+                modalContent += '<th style="padding: 8px;">Name</th>';
+                modalContent += '</tr>';
+                modalContent += '</thead>';
+                modalContent += '<tbody>';
+
                 // Display by department and division
                 Object.keys(deptGroups).forEach(function(deptKey) {
                     var dept = deptGroups[deptKey];
-                    var deptTotal = dept.divisions.reduce(function(sum, div) { return sum + div.participant_count; }, 0);
-
-                    modalContent += '<div style="margin-bottom: 20px; border: 2px solid #337ab7; border-radius: 4px; padding: 10px; background-color: #f8f9fa;">';
-                    modalContent += '<h5 style="margin-top: 0; color: #337ab7;"><i class="fa fa-building"></i> ' + dept.dept_name + ' <span class="badge" style="background-color: #5cb85c;">' + deptTotal + ' total</span></h5>';
 
                     dept.divisions.forEach(function(div) {
-                        modalContent += '<div style="margin-left: 20px; margin-bottom: 10px; padding: 8px; background-color: white; border-left: 3px solid #5cb85c; border-radius: 3px;">';
-                        modalContent += '<strong><i class="fa fa-sitemap"></i> ' + div.div_name + '</strong> ';
-                        modalContent += '<span class="badge" style="background-color: #f0ad4e;">' + div.participant_count + ' participants</span>';
-                        modalContent += '<div style="margin-top: 8px; font-size: 12px;">';
-                        modalContent += '<strong>Employees:</strong><br>';
-                        
-                        // Display employee names and codes
-                        div.participants.forEach(function(participant, index) {
-                            if (index > 0) modalContent += '<br>';
-                            modalContent += '<span style="color: #333;">' + participant.emp_name + '</span> ';
-                            modalContent += '<span style="color: #999;">(' + participant.emp_code + ')</span>';
+                        div.participants.forEach(function(participant, pIndex) {
+                            modalContent += '<tr>';
+                            if (pIndex === 0) {
+                                modalContent += '<td rowspan="' + div.participant_count + '" style="vertical-align: middle; font-weight: bold; padding: 8px;">' + dept.dept_name + '</td>';
+                                modalContent += '<td rowspan="' + div.participant_count + '" style="vertical-align: middle; padding: 8px;">' + div.div_name + '</td>';
+                            }
+                            modalContent += '<td style="padding: 8px;">' + participant.emp_code + '</td>';
+                            modalContent += '<td style="padding: 8px;">' + participant.emp_name + '</td>';
+                            modalContent += '</tr>';
                         });
-                        
-                        modalContent += '</div>';
-                        modalContent += '</div>';
                     });
-
-                    modalContent += '</div>';
                 });
 
+                modalContent += '</tbody>';
+                modalContent += '</table>';
+                modalContent += '</div>';
                 modalContent += '</div>';
 
                 bootbox.dialog({
-                    title: '<i class="fa fa-info-circle"></i> Signup Details - ' + detail.course_code,
+                    title: '<i class="fa fa-info-circle"></i> Signup Details - ' + detail.course_title,
                     message: modalContent,
                     size: 'large',
                     buttons: {
@@ -350,6 +711,168 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
         });
     };
 
+    // Combined view of schedules and signups
+    $scope.viewCombinedDetails = function(detail) {
+        var modalContent = '<div style="padding: 15px;">';
+        
+        // Training Schedules Section
+        modalContent += '<h4 style="color: #337ab7; margin-top: 0;"><i class="fa fa-calendar"></i> Training Schedules</h4>';
+        if (detail.schedules && detail.schedules.length > 0) {
+            modalContent += '<div style="max-height: 300px; overflow-y: auto; margin-bottom: 30px;">';
+            modalContent += '<table class="table table-bordered" style="font-size: 13px; margin-bottom: 0;">';
+            modalContent += '<thead>';
+            modalContent += '<tr style="background-color: #337ab7; color: white;">';
+            modalContent += '<th style="padding: 8px; background-color: #337ab7; color: white;">Plan Dates</th>';
+            // Only show Actual Dates column if plan status is 'X' (Executed/Completed)
+            if ($scope.currentPlan && $scope.currentPlan.status === 'X') {
+                modalContent += '<th style="padding: 8px; background-color: #337ab7; color: white;">Actual Dates</th>';
+            }
+            modalContent += '<th style="padding: 8px; background-color: #337ab7; color: white;">Time From</th>';
+            modalContent += '<th style="padding: 8px; background-color: #337ab7; color: white;">Time To</th>';
+            modalContent += '<th style="padding: 8px; background-color: #337ab7; color: white;">Max Slots</th>';
+            modalContent += '<th style="padding: 8px; background-color: #337ab7; color: white;">Enrolled Count</th>';
+            modalContent += '</tr>';
+            modalContent += '</thead>';
+            modalContent += '<tbody>';
+            
+            detail.schedules.forEach(function(schedule) {
+                modalContent += '<tr>';
+                modalContent += '<td style="padding: 8px;">' + ($scope.formatScheduleDates(schedule.plan_dates) || '-') + '</td>';
+                // Only show Actual Dates column if plan status is 'X'
+                if ($scope.currentPlan && $scope.currentPlan.status === 'X') {
+                    modalContent += '<td style="padding: 8px;">' + ($scope.formatScheduleDates(schedule.actual_plan_dates) || '-') + '</td>';
+                }
+                modalContent += '<td style="padding: 8px;">' + (schedule.class_time_from || schedule.time_from || '-') + '</td>';
+                modalContent += '<td style="padding: 8px;">' + (schedule.class_time_to || schedule.time_to || '-') + '</td>';
+                modalContent += '<td style="padding: 8px; text-align: center;">' + (schedule.participants || 0) + '</td>';
+                modalContent += '<td style="padding: 8px; text-align: center;">' + (schedule.enrolled_count || 0) + '</td>';
+                modalContent += '</tr>';
+            });
+            
+            modalContent += '</tbody>';
+            modalContent += '</table>';
+            modalContent += '</div>';
+        } else {
+            modalContent += '<p class="text-muted">No schedules available</p>';
+            modalContent += '<hr>';
+        }
+        
+        // Training Signups Section
+        modalContent += '<h4 style="color: #337ab7; margin-top: 20px;"><i class="fa fa-users"></i> Training Signups</h4>';
+        
+        if (!detail.signup_count || detail.signup_count === 0) {
+            modalContent += '<p class="text-muted">No signups yet</p>';
+            modalContent += '</div>';
+            
+            bootbox.dialog({
+                title: '<i class="fa fa-info-circle"></i> ' + detail.course_title,
+                message: modalContent,
+                size: 'large',
+                buttons: {
+                    ok: {
+                        label: '<i class="fa fa-times"></i> Close',
+                        className: 'btn-primary'
+                    }
+                }
+            });
+            return;
+        }
+        
+        // Show loading for signups
+        var loadingDialog = bootbox.dialog({
+            message: '<div style="text-align: center;"><i class="fa fa-spinner fa-spin" style="font-size: 24px;"></i><br><br>Loading signup details...</div>',
+            closeButton: false
+        });
+        
+        adminFactory.getSignupDetails($scope.currentPlan.id, detail.training_course_id).then(function(response) {
+            loadingDialog.modal('hide');
+            
+            if (response.data.status === 'success' && response.data.signups && response.data.signups.length > 0) {
+                var signups = response.data.signups;
+                
+                // Group by department
+                var deptGroups = {};
+                signups.forEach(function(signup) {
+                    var deptKey = signup.dept_id + '_' + signup.dept_name;
+                    if (!deptGroups[deptKey]) {
+                        deptGroups[deptKey] = {
+                            dept_name: signup.dept_name,
+                            divisions: []
+                        };
+                    }
+                    deptGroups[deptKey].divisions.push(signup);
+                });
+                
+                // Build signups table
+                modalContent += '<div style="max-height: 300px; overflow-y: auto;">';
+                modalContent += '<table class="table table-bordered" style="font-size: 13px; margin-bottom: 0;">';
+                modalContent += '<thead>';
+                modalContent += '<tr style="background-color: #337ab7; color: white;">';
+                modalContent += '<th style="padding: 8px; background-color: #337ab7; color: white;">Department</th>';
+                modalContent += '<th style="padding: 8px; background-color: #337ab7; color: white;">Division</th>';
+                modalContent += '<th style="padding: 8px; background-color: #337ab7; color: white;">Employee Code</th>';
+                modalContent += '<th style="padding: 8px; background-color: #337ab7; color: white;">Name</th>';
+                modalContent += '</tr>';
+                modalContent += '</thead>';
+                modalContent += '<tbody>';
+                
+                Object.keys(deptGroups).forEach(function(deptKey) {
+                    var dept = deptGroups[deptKey];
+                    
+                    dept.divisions.forEach(function(div) {
+                        div.participants.forEach(function(participant, pIndex) {
+                            modalContent += '<tr>';
+                            if (pIndex === 0) {
+                                modalContent += '<td rowspan="' + div.participant_count + '" style="vertical-align: middle; font-weight: bold; padding: 8px;">' + dept.dept_name + '</td>';
+                                modalContent += '<td rowspan="' + div.participant_count + '" style="vertical-align: middle; padding: 8px;">' + div.div_name + '</td>';
+                            }
+                            modalContent += '<td style="padding: 8px;">' + participant.emp_code + '</td>';
+                            modalContent += '<td style="padding: 8px;">' + participant.emp_name + '</td>';
+                            modalContent += '</tr>';
+                        });
+                    });
+                });
+                
+                modalContent += '</tbody>';
+                modalContent += '</table>';
+                modalContent += '</div>';
+            } else {
+                modalContent += '<p class="text-muted">No signup details found</p>';
+            }
+            
+            modalContent += '</div>';
+            
+            bootbox.dialog({
+                title: '<i class="fa fa-info-circle"></i> ' + detail.course_title,
+                message: modalContent,
+                size: 'large',
+                buttons: {
+                    ok: {
+                        label: '<i class="fa fa-times"></i> Close',
+                        className: 'btn-primary'
+                    }
+                }
+            });
+        }, function(error) {
+            loadingDialog.modal('hide');
+            console.error('Error fetching signup details:', error);
+            modalContent += '<p class="text-danger">Error loading signup details</p>';
+            modalContent += '</div>';
+            
+            bootbox.dialog({
+                title: '<i class="fa fa-info-circle"></i> ' + detail.course_title,
+                message: modalContent,
+                size: 'large',
+                buttons: {
+                    ok: {
+                        label: '<i class="fa fa-times"></i> Close',
+                        className: 'btn-primary'
+                    }
+                }
+            });
+        });
+    };
+
     // Load plan for editing
     function loadPlanForEdit(planId) {
         adminFactory.getTrainingPlanById(planId).then(function(result) {
@@ -359,6 +882,11 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                 // Ensure status is set, default to 'Draft' if missing
                 if (!$scope.currentPlan.status) {
                     $scope.currentPlan.status = 'Draft';
+                }
+                
+                // Auto-enable consolidate filter when status is not FP or D
+                if ($scope.currentPlan.status && $scope.currentPlan.status !== 'FP' && $scope.currentPlan.status !== 'D') {
+                    $scope.filterSignupsOnly = true;
                 }
                 
                 $scope.planDetails = result.data.details;
@@ -558,6 +1086,11 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                     $scope.currentPlan.created_at = new Date($scope.currentPlan.created_at);
                 }
                 
+                // Auto-enable consolidate filter when status is not FP or D
+                if ($scope.currentPlan.status && $scope.currentPlan.status !== 'FP' && $scope.currentPlan.status !== 'D') {
+                    $scope.filterSignupsOnly = true;
+                }
+                
                 console.log('Current Plan Data:', $scope.currentPlan);
                 console.log('Prepared by name:', $scope.currentPlan.prepared_by_name);
                 console.log('Noted by name:', $scope.currentPlan.noted_by_name);
@@ -647,12 +1180,55 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                 updateGroupedDetails();
                 
                 console.log('Plan details loaded:', $scope.currentPlan, $scope.planDetails);
+                
+                // ADDED: November 27, 2025 - Load all training requests for this master plan
+                loadMasterPlanRequests(planId);
             }
         }, function(error) {
             console.error('Error loading plan details:', error);
             bootbox.alert('Error loading plan details. Please try again.');
         });
     }
+    
+    // ADDED: November 27, 2025 - Load all training requests for master training plan
+    function loadMasterPlanRequests(planId) {
+        console.log('Loading master plan requests for plan ID:', planId);
+        adminFactory.getMasterTrainingPlanRequests(planId).then(function(result) {
+            if (result.data && result.data.success) {
+                $scope.masterPlanRequests = result.data.requests || [];
+                console.log('Master plan requests loaded:', $scope.masterPlanRequests.length);
+            } else {
+                $scope.masterPlanRequests = [];
+                console.log('No training requests found for this master plan');
+            }
+        }, function(error) {
+            console.error('Error loading master plan requests:', error);
+            $scope.masterPlanRequests = [];
+        });
+    }
+
+    // Filter for consolidate (show only courses with signups)
+    $scope.filterSignupsOnly = false;
+    $scope.signupFilter = function(detail) {
+        if (!$scope.filterSignupsOnly) {
+            return true; // Show all courses
+        }
+        return detail.signup_count && detail.signup_count > 0;
+    };
+    
+    // Check if there are any courses with signups (for consolidate message)
+    $scope.hasCoursesWithSignups = function() {
+        if (!$scope.groupedPlanDetails || !$scope.filterSignupsOnly) {
+            return true; // Don't show message if not filtering
+        }
+        
+        // Check if any group has courses with signups
+        return $scope.groupedPlanDetails.some(function(group) {
+            return group.details && group.details.some(function(detail) {
+                return detail.signup_count && detail.signup_count > 0;
+            });
+        });
+    };
 
     // Navigate to form page
     $scope.addNewPlan = function() {
@@ -730,7 +1306,7 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
     // Group courses for Angular-based selection
     function groupCoursesForSelection() {
         var groupedCourses = {};
-        var classifications = [];
+        var types = [];
         
         // Get IDs of already selected courses from planDetails (including unsaved ones)
         var selectedCourseIds = $scope.planDetails.map(function(detail) {
@@ -743,33 +1319,68 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                 return; // Skip this course
             }
             
-            var classId = course.classification_id || 'Other';
-            var className = course.classification || 'Other';
+            var typeId, typeName;
             
-            if (!groupedCourses[classId]) {
-                groupedCourses[classId] = {
-                    id: classId,
-                    name: className,
+            // If type_id is null, group by code prefix (IHS/OTS)
+            if (!course.type_id || course.type_id === null) {
+                var codePrefix = course.code ? course.code.split('-')[0] : 'Other';
+                
+                if (codePrefix === 'IHS') {
+                    typeId = 'IHS';
+                    typeName = 'In-house';
+                } else if (codePrefix === 'OTS') {
+                    typeId = 'OTS';
+                    typeName = 'Outsource';
+                } else {
+                    typeId = 'Other';
+                    typeName = 'Other';
+                }
+            } else {
+                // Use type_id and type_name from training_type
+                typeId = course.type_id;
+                typeName = course.type || 'Other';
+            }
+            
+            if (!groupedCourses[typeId]) {
+                groupedCourses[typeId] = {
+                    id: typeId,
+                    name: typeName,
                     courses: [],
                     allSelected: false,
                     expanded: false
                 };
-                classifications.push(groupedCourses[classId]);
+                types.push(groupedCourses[typeId]);
             }
             
             // Reset selection state
             course.isSelected = false;
-            groupedCourses[classId].courses.push(course);
+            groupedCourses[typeId].courses.push(course);
         });
         
-        // Sort by classification ID
-        classifications.sort(function(a, b) {
-            var aId = parseInt(a.id) || 999999;
-            var bId = parseInt(b.id) || 999999;
-            return aId - bId;
+        // Sort by type ID
+        types.sort(function(a, b) {
+            // Handle string type IDs (IHS, OTS) separately
+            var aIsString = typeof a.id === 'string' && isNaN(a.id);
+            var bIsString = typeof b.id === 'string' && isNaN(b.id);
+            
+            if (aIsString && bIsString) {
+                // Both are strings, sort alphabetically
+                return a.id.localeCompare(b.id);
+            } else if (aIsString) {
+                // String types come after numeric types
+                return 1;
+            } else if (bIsString) {
+                // String types come after numeric types
+                return -1;
+            } else {
+                // Both are numeric, sort numerically
+                var aId = parseInt(a.id) || 999999;
+                var bId = parseInt(b.id) || 999999;
+                return aId - bId;
+            }
         });
         
-        return classifications;
+        return types;
     }
     
     // Watch for training courses changes and update grouped courses
@@ -787,6 +1398,9 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
     $scope.toggleAllCoursesInClassification = function(classification) {
         console.log('Select All clicked for:', classification.name);
         console.log('Number of courses:', classification.courses.length);
+        
+        // Expand the card
+        classification.expanded = true;
         
         // Set all to true (Select All)
         classification.allSelected = true;
@@ -836,84 +1450,27 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
     };
     
     // Add selected courses to plan
-    $scope.addSelectedCourses = function() {
-        var selectedCourses = [];
-        
-        $scope.groupedCourses.forEach(function(classification) {
-            classification.courses.forEach(function(course) {
-                if (course.isSelected) {
-                    selectedCourses.push(course);
-                }
-            });
-        });
-        
-        if (selectedCourses.length === 0) {
-            bootbox.alert('Please select at least one course.');
-            return;
-        }
-        
-        // Add courses to planDetails
-        selectedCourses.forEach(function(course) {
-            // Check if course already exists
-            var exists = $scope.planDetails.some(function(detail) {
-                return detail.training_course_id == course.id;
-            });
-            
-            if (!exists) {
-                var newDetail = {
-                    training_course_id: course.id,
-                    course_title: course.title,
-                    course_code: course.code,
-                    classification_id: course.classification_id,
-                    classification_name: course.classification,
-                    class_hours: course.class_hours || 0,
-                    project_classes_count: 1,
-                    signup_count: 0,
-                    participant_count: null,
-                    class_time_from: '',
-                    class_time_to: '',
-                    participants: '',
-                    plan_dates: [],
-                    actual_plan_dates: [],
-                    schedules: [],
-                    collapsed: true,
-                    // Initialize schedule form state
-                    showScheduleForm: false,
-                    planDates: [],
-                    actualDates: []
-                };
-                
-                $scope.planDetails.push(newDetail);
-            }
-        });
-        
-        // Reset selections and close panel
-        $scope.groupedCourses.forEach(function(classification) {
-            classification.allSelected = false;
-            classification.courses.forEach(function(course) {
+    // Close course selection panel
+    $scope.closeCourseSelection = function() {
+        // Reset all selections
+        $scope.groupedCourses.forEach(function(type) {
+            type.allSelected = false;
+            type.courses.forEach(function(course) {
                 course.isSelected = false;
             });
         });
-        
         $scope.showCourseSelection = false;
-        
-        bootbox.alert({
-            message: selectedCourses.length + ' course(s) added to the training plan.',
-            size: 'small'
-        });
     };
-    
-    // Toggle course selection panel - refresh list when opening
-    $scope.toggleCourseSelection = function() {
-        if (!$scope.showCourseSelection) {
-            // Opening panel - refresh the course list to exclude already selected courses
-            $scope.groupedCourses = groupCoursesForSelection();
-            // Expand first classification by default
-            if ($scope.groupedCourses.length > 0) {
-                $scope.groupedCourses[0].expanded = true;
-            }
-        }
-        $scope.showCourseSelection = !$scope.showCourseSelection;
+
+    // Check if any courses are selected
+    $scope.hasSelectedCourses = function() {
+        if (!$scope.groupedCourses) return false;
+        
+        return $scope.groupedCourses.some(function(type) {
+            return type.courses.some(function(course) {
+                return course.isSelected;
+            });
+        });
     };
     
     // Open course selection (toggles Angular panel)
@@ -927,38 +1484,77 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
         $scope.showCourseSelection = true;
     };
 
-    // ADDED: October 24, 2025 - Group trainings by classification
+    // ADDED: October 24, 2025 - Group trainings by type
     function updateGroupedPlanDetails() {
+        console.log('Updating grouped plan details...');
         if (!$scope.planDetails || $scope.planDetails.length === 0) {
             $scope.groupedPlanDetails = [];
             return;
         }
 
+        console.log('Plan details to group:', $scope.planDetails.length);
+        // Log the first few planDetails to see their structure
+        $scope.planDetails.forEach(function(detail, index) {
+            if (index < 3) {
+                console.log('Plan detail', index, ':', detail);
+            }
+        });
+
         var groupMap = {};
         var displayIndex = 1;
 
         $scope.planDetails.forEach(function(detail) {
-            var classId = detail.classification_id || 'other';
-            var className = detail.classification_name || 'Other';
+            var typeId, typeName;
+            
+            // If type_id is null, group by code prefix (IHS/OTS)
+            if (!detail.type_id || detail.type_id === null) {
+                var codePrefix = detail.code ? detail.code.split('-')[0] : 'other';
+                
+                if (codePrefix === 'IHS') {
+                    typeId = 'IHS';
+                    typeName = 'In-house';
+                } else if (codePrefix === 'OTS') {
+                    typeId = 'OTS';
+                    typeName = 'Outsource';
+                } else {
+                    typeId = 'other';
+                    typeName = 'Other';
+                }
+            } else {
+                typeId = detail.type_id;
+                typeName = detail.type_name || 'Other';
+            }
 
-            if (!groupMap[classId]) {
-                groupMap[classId] = {
-                    classification_id: classId,
-                    classification_name: className,
+            if (!groupMap[typeId]) {
+                groupMap[typeId] = {
+                    type_id: typeId,
+                    type_name: typeName,
                     details: [],
                     collapsed: true
                 };
             }
 
             detail.displayIndex = displayIndex++;
-            groupMap[classId].details.push(detail);
+            groupMap[typeId].details.push(detail);
         });
 
-        // Convert map to array and sort by classification ID
+        // Convert map to array and sort by type ID
         $scope.groupedPlanDetails = Object.values(groupMap).sort(function(a, b) {
-            var aId = parseInt(a.classification_id) || 999999;
-            var bId = parseInt(b.classification_id) || 999999;
-            return aId - bId;
+            // Handle string type IDs (IHS, OTS) separately
+            var aIsString = typeof a.type_id === 'string' && isNaN(a.type_id);
+            var bIsString = typeof b.type_id === 'string' && isNaN(b.type_id);
+            
+            if (aIsString && bIsString) {
+                return a.type_id.localeCompare(b.type_id);
+            } else if (aIsString) {
+                return 1;
+            } else if (bIsString) {
+                return -1;
+            } else {
+                var aId = parseInt(a.type_id) || 999999;
+                var bId = parseInt(b.type_id) || 999999;
+                return aId - bId;
+            }
         });
 
         console.log('Grouped plan details:', $scope.groupedPlanDetails);
@@ -1057,6 +1653,255 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
         });
     };
 
+    // Remove training detail from table view
+    $scope.removeTrainingDetail = function(index) {
+        bootbox.confirm('Are you sure you want to remove this training?', function(result) {
+            if (result) {
+                $scope.$apply(function() {
+                    $scope.planDetails.splice(index, 1);
+                });
+            }
+        });
+    };
+
+    // Edit training detail - opens modal with full form
+    $scope.editTrainingDetail = function(detail, index) {
+        // Store the detail being edited
+        $scope.editingDetail = detail;
+        $scope.editingDetailOriginalIndex = index;
+        
+        // Create modal HTML structure matching the hidden section
+        var modalHtml = '<div class="modal fade" id="editTrainingModal" tabindex="-1" role="dialog">';
+        modalHtml += '<div class="modal-dialog modal-lg" style="width: 90%; max-width: 1200px; height: 90vh; margin: 20px auto;" role="document">';
+        modalHtml += '<div class="modal-content" style="height: 100%; display: flex; flex-direction: column;">';
+        
+        // Modal Header
+        modalHtml += '<div class="modal-header" style="background-color: #337ab7; color: white; flex-shrink: 0;">';
+        modalHtml += '<button type="button" class="close" data-dismiss="modal" style="color: white;"><span>&times;</span></button>';
+        modalHtml += '<h4 class="modal-title"><i class="fa fa-edit"></i> Edit Training - ' + detail.course_code + '</h4>';
+        modalHtml += '</div>';
+        
+        // Modal Body with scrollable content
+        modalHtml += '<div class="modal-body" style="flex: 1; overflow-y: auto; overflow-x: hidden; padding: 20px;">';
+        
+        // Include the training detail form (copied from the hidden section)
+        modalHtml += '<div class="row">';
+        
+        // Training Course (Read-only display)
+        modalHtml += '<div class="col-md-6">';
+        modalHtml += '<div class="form-group">';
+        modalHtml += '<label>Training Course</label>';
+        modalHtml += '<input type="text" class="form-control" ng-value="editingDetail.course_code + \' - \' + editingDetail.course_title" readonly style="background-color: #f9f9f9;">';
+        modalHtml += '</div>';
+        modalHtml += '</div>';
+        
+        // Class Hours (Auto-filled)
+        modalHtml += '<div class="col-md-3">';
+        modalHtml += '<div class="form-group">';
+        modalHtml += '<label>Class Hours</label>';
+        modalHtml += '<input type="number" class="form-control" ng-model="editingDetail.class_hours" step="0.5" readonly style="background-color: #f9f9f9;">';
+        modalHtml += '</div>';
+        modalHtml += '</div>';
+        
+        modalHtml += '</div>'; // End row
+        
+        modalHtml += '<div class="row">';
+        
+        // Project Classes Count
+        modalHtml += '<div class="col-md-6">';
+        modalHtml += '<div class="form-group">';
+        modalHtml += '<label>Project Classes Count (Total Schedules)</label>';
+        modalHtml += '<input type="number" class="form-control" ng-model="editingDetail.project_classes_count" min="1" readonly style="background-color: #f5f5f5;">';
+        modalHtml += '</div>';
+        modalHtml += '</div>';
+        
+        // Total Signups - Only show when status is FP
+        if ($scope.isEditMode && $scope.currentPlan.status === 'FP') {
+            modalHtml += '<div class="col-md-6">';
+            modalHtml += '<div class="form-group">';
+            modalHtml += '<label>Total Signups</label>';
+            modalHtml += '<div style="display: flex; align-items: center; gap: 10px;">';
+            modalHtml += '<input type="text" class="form-control" ng-value="editingDetail.signup_count || 0" readonly style="background-color: #f9f9f9; font-weight: bold; width: 100px;">';
+            modalHtml += '<button type="button" class="btn btn-primary btn-sm" ng-click="viewSignupDetails(editingDetail)" ng-if="editingDetail.signup_count > 0">';
+            modalHtml += '<i class="fa fa-eye"></i> View';
+            modalHtml += '</button>';
+            modalHtml += '</div>';
+            modalHtml += '</div>';
+            modalHtml += '</div>';
+        }
+        
+        modalHtml += '</div>'; // End row
+        
+        modalHtml += '<div class="row">';
+        
+        // Target Participants
+        modalHtml += '<div class="col-md-12">';
+        modalHtml += '<div class="form-group">';
+        modalHtml += '<label>Target Participants (Optional)</label>';
+        modalHtml += '<textarea class="form-control" ng-model="editingDetail.participants" rows="2"></textarea>';
+       
+        modalHtml += '</div>';
+        modalHtml += '</div>';
+        
+        modalHtml += '</div>'; // End row
+        
+        // SCHEDULES SECTION - Only show when status is FP
+        if ($scope.isEditMode && $scope.currentPlan.status === 'FP') {
+            modalHtml += '<hr style="margin: 20px 0;">';
+            modalHtml += '<div class="row">';
+            modalHtml += '<div class="col-md-12">';
+            modalHtml += '<h5 style="margin-bottom: 15px;">';
+            modalHtml += '<i class="fa fa-calendar"></i> Schedules';
+            modalHtml += '<button type="button" class="btn btn-primary btn-sm pull-right" ng-click="showScheduleForm(editingDetail)" ng-if="!editingDetail.showScheduleForm">';
+            modalHtml += '<i class="fa fa-plus"></i> Add Schedule';
+            modalHtml += '</button>';
+            modalHtml += '</h5>';
+            
+            // Include the schedule form and calendar from the hidden section
+            modalHtml += '<div ng-show="editingDetail.showScheduleForm" style="border: 2px solid #2196f3; border-radius: 4px; padding: 15px; margin-bottom: 20px; background-color: #e3f2fd;">';
+            modalHtml += '<h5 style="margin-top: 0; color: #2196f3;"><i class="fa fa-calendar-plus-o"></i> {{editingDetail.editingScheduleIndex !== null ? "Edit" : "Add"}} Schedule</h5>';
+            
+            // Time and Participants Fields Row
+            modalHtml += '<div class="row" style="margin-bottom: 15px;">';
+            modalHtml += '<div class="col-md-4">';
+            modalHtml += '<label>Time From</label>';
+            modalHtml += '<input type="time" class="form-control" ng-model="editingDetail.scheduleTimeFrom" ng-change="validateCurrentScheduleHours(editingDetail)">';
+            modalHtml += '</div>';
+            modalHtml += '<div class="col-md-4">';
+            modalHtml += '<label>Time To</label>';
+            modalHtml += '<input type="time" class="form-control" ng-model="editingDetail.scheduleTimeTo" ng-change="validateCurrentScheduleHours(editingDetail)">';
+            modalHtml += '</div>';
+            modalHtml += '<div class="col-md-4">';
+            modalHtml += '<label>Max Slots</label>';
+            modalHtml += '<input type="number" class="form-control" ng-model="editingDetail.scheduleParticipants" placeholder="e.g., 10 (optional)" min="1" value="10">';
+            modalHtml += '</div>';
+            modalHtml += '</div>';
+            
+            // Calendar for Plan Dates
+            modalHtml += '<div class="row">';
+            modalHtml += '<div class="col-md-12">';
+            modalHtml += '<div style="border: 2px solid #4caf50; border-radius: 4px; padding: 10px; background-color: #f1f8e9;">';
+            modalHtml += '<h6 style="margin-top: 0; color: #4caf50;"><i class="fa fa-calendar"></i> Plan Dates</h6>';
+            
+            // Instructions when times are not set
+            modalHtml += '<div ng-show="!editingDetail.scheduleTimeFrom || !editingDetail.scheduleTimeTo" class="alert alert-warning" style="margin-bottom: 10px; padding: 8px; font-size: 12px;">';
+            modalHtml += '<i class="fa fa-info-circle"></i> <strong>Please set both Time From and Time To above before selecting dates.</strong>';
+            modalHtml += '</div>';
+            
+            // Month Navigation
+            modalHtml += '<div style="text-align: center; margin-bottom: 10px;">';
+            modalHtml += '<button type="button" class="btn btn-xs btn-default" ng-click="prevPlanMonth(editingDetail)">&lt;</button>';
+            modalHtml += '<strong style="margin: 0 10px;">{{editingDetail.planCalendarMonth}} {{editingDetail.planCalendarYear}}</strong>';
+            modalHtml += '<button type="button" class="btn btn-xs btn-default" ng-click="nextPlanMonth(editingDetail)">&gt;</button>';
+            modalHtml += '</div>';
+            
+            // Calendar Grid
+            modalHtml += '<table style="width: 100%; border-collapse: collapse;">';
+            modalHtml += '<thead><tr>';
+            modalHtml += '<th style="text-align: center; padding: 5px; font-size: 11px;">Sun</th>';
+            modalHtml += '<th style="text-align: center; padding: 5px; font-size: 11px;">Mon</th>';
+            modalHtml += '<th style="text-align: center; padding: 5px; font-size: 11px;">Tue</th>';
+            modalHtml += '<th style="text-align: center; padding: 5px; font-size: 11px;">Wed</th>';
+            modalHtml += '<th style="text-align: center; padding: 5px; font-size: 11px;">Thu</th>';
+            modalHtml += '<th style="text-align: center; padding: 5px; font-size: 11px;">Fri</th>';
+            modalHtml += '<th style="text-align: center; padding: 5px; font-size: 11px;">Sat</th>';
+            modalHtml += '</tr></thead>';
+            modalHtml += '<tbody>';
+            modalHtml += '<tr ng-repeat="week in editingDetail.planCalendarWeeks track by $index">';
+            modalHtml += '<td ng-repeat="day in week track by $index" ng-click="day.day && editingDetail.scheduleTimeFrom && editingDetail.scheduleTimeTo && togglePlanDate(editingDetail, day.dateStr)" ';
+            modalHtml += 'ng-class="{\'date-cell-active\': day.day, \'date-cell-empty\': !day.day, \'date-cell-disabled\': day.day && (!editingDetail.scheduleTimeFrom || !editingDetail.scheduleTimeTo)}" ';
+            modalHtml += 'style="text-align: center; padding: 8px; font-size: 12px; border: 1px solid #ddd;" ';
+            modalHtml += 'ng-style="{\'background-color\': day.selected ? \'#4caf50\' : (day.isHoliday ? \'#FFB6C1\' : (day.day ? ((!editingDetail.scheduleTimeFrom || !editingDetail.scheduleTimeTo) ? \'#f0f0f0\' : \'white\') : \'#f5f5f5\')), \'color\': day.selected ? \'white\' : (day.isHoliday ? \'#8B0000\' : ((!editingDetail.scheduleTimeFrom || !editingDetail.scheduleTimeTo) && day.day ? \'#999\' : \'black\')), \'font-weight\': day.isHoliday ? \'bold\' : \'normal\', \'cursor\': day.day ? ((!editingDetail.scheduleTimeFrom || !editingDetail.scheduleTimeTo) ? \'not-allowed\' : \'pointer\') : \'default\', \'opacity\': (!editingDetail.scheduleTimeFrom || !editingDetail.scheduleTimeTo) && day.day ? \'0.5\' : \'1\'}" ';
+            modalHtml += 'title="{{day.isHoliday ? (\'Holiday: \' + day.holidayName) : (day.day && (!editingDetail.scheduleTimeFrom || !editingDetail.scheduleTimeTo) ? \'Please set both time from and time to before selecting dates\' : \'\')}}">{{day.day || \'\'}} <span ng-if="day.isHoliday" style="font-size: 10px;">🎉</span></td>';
+            modalHtml += '</tr>';
+            modalHtml += '</tbody>';
+            modalHtml += '</table>';
+            
+            // Selected Dates Display
+            modalHtml += '<div style="margin-top: 10px; min-height: 30px;">';
+            modalHtml += '<small><strong>Selected ({{(editingDetail.planDates || []).length}}):</strong></small><br>';
+            modalHtml += '<span ng-repeat="date in editingDetail.planDates" class="label label-success" style="margin: 2px; font-size: 10px;">{{date}}</span>';
+            modalHtml += '<span ng-if="!editingDetail.planDates || editingDetail.planDates.length === 0" class="text-muted" style="font-size: 11px;">No dates selected</span>';
+            modalHtml += '</div>';
+            
+            modalHtml += '</div>'; // End plan dates calendar
+            modalHtml += '</div>';
+            modalHtml += '</div>';
+            
+            // Form Buttons
+            modalHtml += '<div style="margin-top: 15px; text-align: right; border-top: 1px solid #ddd; padding-top: 15px;">';
+            modalHtml += '<button type="button" class="btn btn-primary" ng-click="saveSchedule(editingDetail)" style="background-color: #2196f3;"><i class="fa fa-save"></i> {{editingDetail.editingScheduleIndex !== null ? "Update" : "Add"}} Schedule</button>';
+            modalHtml += '<button type="button" class="btn btn-default" ng-click="cancelScheduleForm(editingDetail)"><i class="fa fa-times"></i> Cancel</button>';
+            modalHtml += '</div>';
+            
+            modalHtml += '</div>'; // End schedule form
+            
+            // Schedules List
+            modalHtml += '<div ng-if="!editingDetail.schedules || editingDetail.schedules.length === 0" class="alert alert-info"><i class="fa fa-info-circle"></i> No schedules added yet. Click "Add Schedule" to create one.</div>';
+            
+            modalHtml += '<div ng-if="editingDetail.schedules && editingDetail.schedules.length > 0" style="margin-top: 15px;">';
+            modalHtml += '<div class="table-responsive" style="border: 1px solid #ddd; border-radius: 4px; overflow: visible;">';
+            modalHtml += '<table class="table table-bordered table-hover" style="margin-bottom: 0; border: none;">';
+            modalHtml += '<thead><tr style="background-color: #337ab7; color: white;">';
+            modalHtml += '<th style="width: 40px; text-align: center; vertical-align: middle; border: 1px solid #2d6aa2;">#</th>';
+            modalHtml += '<th style="width: 180px; vertical-align: middle; border: 1px solid #2d6aa2;">Plan Dates</th>';
+            modalHtml += '<th style="width: 180px; vertical-align: middle; border: 1px solid #2d6aa2;">Actual Dates</th>';
+            modalHtml += '<th style="width: 80px; text-align: center; vertical-align: middle; border: 1px solid #2d6aa2;">Time From</th>';
+            modalHtml += '<th style="width: 80px; text-align: center; vertical-align: middle; border: 1px solid #2d6aa2;">Time To</th>';
+            modalHtml += '<th style="width: 100px; text-align: center; vertical-align: middle; border: 1px solid #2d6aa2;">Max Slots</th>';
+            modalHtml += '<th style="width: 80px; text-align: center; vertical-align: middle; border: 1px solid #2d6aa2;">Enrolled</th>';
+            modalHtml += '<th style="width: 100px; text-align: center; vertical-align: middle; border: 1px solid #2d6aa2;">Actions</th>';
+            modalHtml += '</tr></thead>';
+            modalHtml += '<tbody>';
+            modalHtml += '<tr ng-repeat="schedule in editingDetail.schedules track by schedule.id" ng-class="{\'schedule-odd-row\': $even, \'schedule-even-row\': $odd}" style="vertical-align: middle;">';
+            modalHtml += '<td style="text-align: center; font-weight: bold;">{{$index + 1}}</td>';
+            modalHtml += '<td style="padding: 8px;"><span ng-if="schedule.plan_dates"><span ng-repeat="date in schedule.plan_dates.split(\',\') track by $index" class="label label-success" style="margin: 2px; font-size: 11px; display: inline-block;">{{date.trim()}}</span></span><span ng-if="!schedule.plan_dates" class="text-muted" style="font-style: italic;">No dates</span></td>';
+            modalHtml += '<td style="padding: 8px;"><span ng-if="schedule.actual_dates"><span ng-repeat="date in schedule.actual_dates.split(\',\') track by $index" class="label label-warning" style="margin: 2px; font-size: 11px; display: inline-block;">{{date.trim()}}</span></span><span ng-if="!schedule.actual_dates" class="text-muted" style="font-style: italic;">No dates</span></td>';
+            modalHtml += '<td style="text-align: center; font-size: 13px;"><strong>{{formatTime(schedule.class_time_from)}}</strong></td>';
+            modalHtml += '<td style="text-align: center; font-size: 13px;"><strong>{{formatTime(schedule.class_time_to)}}</strong></td>';
+            modalHtml += '<td style="text-align: center;"><span class="badge" style="background-color: #2196f3; font-size: 12px; padding: 5px 10px;">{{schedule.participants || 0}}</span></td>';
+            modalHtml += '<td style="text-align: center;"><span class="badge" style="background-color: #6c757d; font-size: 12px; padding: 5px 10px;">{{schedule.enrolled_count || 0}}</span></td>';
+            modalHtml += '<td style="text-align: center;">';
+            modalHtml += '<button type="button" class="btn btn-xs btn-info" ng-click="editSchedule(editingDetail, $index)" style="margin-right: 3px;"><i class="fa fa-edit"></i> Edit</button>';
+            modalHtml += '<button type="button" class="btn btn-xs btn-danger" ng-click="deleteSchedule(editingDetail, $index)"><i class="fa fa-trash"></i> Delete</button>';
+            modalHtml += '</td>';
+            modalHtml += '</tr>';
+            modalHtml += '</tbody>';
+            modalHtml += '</table>';
+            modalHtml += '</div>';
+            modalHtml += '</div>';
+            
+            modalHtml += '</div>'; // End schedules section col
+            modalHtml += '</div>'; // End schedules section row
+        }
+        
+        modalHtml += '</div>'; // End modal body
+        
+        // Modal Footer - fixed at bottom
+        modalHtml += '<div class="modal-footer" style="flex-shrink: 0; border-top: 1px solid #ddd;">';
+        modalHtml += '<button type="button" class="btn btn-default" data-dismiss="modal"><i class="fa fa-times"></i> Close</button>';
+        modalHtml += '</div>';
+        
+        modalHtml += '</div>'; // End modal content
+        modalHtml += '</div>'; // End modal dialog
+        modalHtml += '</div>'; // End modal
+        
+        // Remove existing modal if present
+        $('#editTrainingModal').remove();
+        
+        // Compile and append modal
+        var compiledElement = $compile(modalHtml)($scope);
+        $('body').append(compiledElement);
+        
+        // Show modal
+        $('#editTrainingModal').modal('show');
+        
+        // Cleanup on close
+        $('#editTrainingModal').on('hidden.bs.modal', function () {
+            $(this).remove();
+        });
+    };
+
     // Initialize schedules array for each training detail
     function ensureSchedulesArray(detail) {
         if (!detail.schedules) {
@@ -1118,6 +1963,48 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                         var timeFrom = document.getElementById('timeFrom').value;
                         var timeTo = document.getElementById('timeTo').value;
                         
+                        // Validate that plan dates and times are provided
+                        if (!timeFrom || !timeTo) {
+                            bootbox.alert({
+                                message: '<i class="fa fa-exclamation-triangle" style="color: orange; font-size: 24px;"></i><br><br><strong>Missing Information</strong><br><br>Please provide both time from and time to.',
+                                className: 'training-bootbox'
+                            });
+                            return false;
+                        }
+                        
+                        if (selectedPlanDates.length === 0) {
+                            bootbox.alert({
+                                message: '<i class="fa fa-exclamation-triangle" style="color: orange; font-size: 24px;"></i><br><br><strong>Missing Information</strong><br><br>Please select at least one plan date.',
+                                className: 'training-bootbox'
+                            });
+                            return false;
+                        }
+                        
+                        // Calculate hours for validation
+                        var fromDate = new Date('1970-01-01T' + timeFrom + ':00');
+                        var toDate = new Date('1970-01-01T' + timeTo + ':00');
+                        var durationHours = (toDate - fromDate) / (1000 * 60 * 60);
+                        var currentScheduleHours = durationHours * selectedPlanDates.length;
+                        var requiredHours = parseFloat(detail.class_hours) || 0;
+                        
+                        // Check if THIS schedule meets the total required hours
+                        if (Math.abs(currentScheduleHours - requiredHours) > 0.1) {
+                            var message = '';
+                            if (currentScheduleHours < requiredHours) {
+                                var remaining = requiredHours - currentScheduleHours;
+                                message = '<strong>Schedule Incomplete</strong><br><br>This schedule provides only ' + formatHours(currentScheduleHours) + ' hours but needs ' + formatHours(requiredHours) + ' hours.<br><br>You need ' + formatHours(remaining) + ' more hours. Please add more dates or extend the time duration.';
+                            } else {
+                                var excess = currentScheduleHours - requiredHours;
+                                message = '<strong>Schedule Too Long</strong><br><br>This schedule provides ' + formatHours(currentScheduleHours) + ' hours but only needs ' + formatHours(requiredHours) + ' hours.<br><br>You have ' + formatHours(excess) + ' excess hours. Please reduce dates or shorten the time duration.';
+                            }
+                            
+                            bootbox.alert({
+                                message: '<i class="fa fa-exclamation-triangle" style="color: red; font-size: 24px;"></i><br><br>' + message,
+                                className: 'training-bootbox'
+                            });
+                            return false;
+                        }
+                        
                         // Create schedule object
                         var newSchedule = {
                             id: 'sched_' + new Date().getTime(),
@@ -1155,9 +2042,41 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
         
         // Initialize calendars after modal is shown
         dialog.on('shown.bs.modal', function() {
+            loadHolidays(); // Load holidays for calendar highlighting
             createDatePicker('planDatesCalendar', 'selectedPlanDates', selectedPlanDates, 'Plan');
             createDatePicker('actualDatesCalendar', 'selectedActualDates', selectedActualDates, 'Actual');
+            
+            // Add validation on time input changes
+            $('#timeFrom, #timeTo').on('change', function() {
+                $scope.validateModalScheduleHours();
+            });
         });
+        
+        // Modal schedule validation function
+        $scope.validateModalScheduleHours = function() {
+            var timeFrom = document.getElementById('timeFrom');
+            var timeTo = document.getElementById('timeTo');
+            
+            if (!timeFrom || !timeTo || selectedPlanDates.length === 0) {
+                return;
+            }
+            
+            var fromTime = timeFrom.value;
+            var toTime = timeTo.value;
+            
+            if (!fromTime || !toTime) {
+                return;
+            }
+            
+            // Calculate current schedule hours
+            var fromDate = new Date('1970-01-01T' + fromTime + ':00');
+            var toDate = new Date('1970-01-01T' + toTime + ':00');
+            var durationHours = (toDate - fromDate) / (1000 * 60 * 60);
+            var currentScheduleHours = durationHours * selectedPlanDates.length;
+            var requiredHours = parseFloat(detail.class_hours) || 0;
+            
+            $scope.showIndividualScheduleValidationFeedback(currentScheduleHours, requiredHours);
+        };
     };
 
     // Edit Schedule function
@@ -1262,6 +2181,7 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
         });
         
         dialog.on('shown.bs.modal', function() {
+            loadHolidays(); // Load holidays for calendar highlighting
             // Show calendar at the month of the earliest selected date
             createDatePicker('planDatesCalendar', 'selectedPlanDates', selectedPlanDates, 'Plan', earliestDate);
             createDatePicker('actualDatesCalendar', 'selectedActualDates', selectedActualDates, 'Actual', earliestDate);
@@ -1339,7 +2259,7 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
         detail.editingScheduleIndex = null;
         detail.scheduleTimeFrom = '';
         detail.scheduleTimeTo = '';
-        detail.scheduleParticipants = '';
+        detail.scheduleParticipants = 10;  // Set default to 10
         
         // IMPORTANT: Initialize as arrays
         detail.planDates = [];
@@ -1430,8 +2350,35 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
     
     // Save schedule
     $scope.saveSchedule = function(detail) {
-        // NO VALIDATION - Allow saving with empty values
-        // Users can add schedules with partial information
+        // Validate required fields
+        if (!detail.scheduleTimeFrom) {
+            bootbox.alert({
+                message: '<i class="fa fa-exclamation-triangle" style="color: orange; font-size: 24px;"></i><br><br><strong>Missing Information</strong><br><br>Time From is required.',
+                className: 'training-bootbox'
+            });
+            return;
+        }
+        if (!detail.scheduleTimeTo) {
+            bootbox.alert({
+                message: '<i class="fa fa-exclamation-triangle" style="color: orange; font-size: 24px;"></i><br><br><strong>Missing Information</strong><br><br>Time To is required.',
+                className: 'training-bootbox'
+            });
+            return;
+        }
+        if (!detail.scheduleParticipants || detail.scheduleParticipants <= 0) {
+            bootbox.alert({
+                message: '<i class="fa fa-exclamation-triangle" style="color: orange; font-size: 24px;"></i><br><br><strong>Missing Information</strong><br><br>Max Slots is required and must be greater than 0.',
+                className: 'training-bootbox'
+            });
+            return;
+        }
+        if (!detail.planDates || detail.planDates.length === 0) {
+            bootbox.alert({
+                message: '<i class="fa fa-exclamation-triangle" style="color: orange; font-size: 24px;"></i><br><br><strong>Missing Information</strong><br><br>At least one Plan Date is required.',
+                className: 'training-bootbox'
+            });
+            return;
+        }
         
         // Extract times - handle both Date objects (from input) and strings
         var timeFrom = null;
@@ -1455,6 +2402,31 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
             } else {
                 timeTo = extractTimeFromDateTime(detail.scheduleTimeTo);
             }
+        }
+        
+        // Calculate hours for validation
+        var fromDate = new Date('1970-01-01T' + timeFrom + ':00');
+        var toDate = new Date('1970-01-01T' + timeTo + ':00');
+        var durationHours = (toDate - fromDate) / (1000 * 60 * 60);
+        var currentScheduleHours = durationHours * detail.planDates.length;
+        var requiredHours = parseFloat(detail.class_hours) || 0;
+        
+        // Check if THIS schedule meets the total required hours
+        if (Math.abs(currentScheduleHours - requiredHours) > 0.1) {
+            var message = '';
+            if (currentScheduleHours < requiredHours) {
+                var remaining = requiredHours - currentScheduleHours;
+                message = '<strong>Schedule Incomplete</strong><br><br>This schedule provides only ' + formatHours(currentScheduleHours) + ' hours but needs ' + formatHours(requiredHours) + ' hours.<br><br>You need ' + formatHours(remaining) + ' more hours. Please add more dates or extend the time duration.';
+            } else {
+                var excess = currentScheduleHours - requiredHours;
+                message = '<strong>Schedule Too Long</strong><br><br>This schedule provides ' + formatHours(currentScheduleHours) + ' hours but only needs ' + formatHours(requiredHours) + ' hours.<br><br>You have ' + formatHours(excess) + ' excess hours. Please reduce dates or shorten the time duration.';
+            }
+            
+            bootbox.alert({
+                message: '<i class="fa fa-exclamation-triangle" style="color: red; font-size: 24px;"></i><br><br>' + message,
+                className: 'training-bootbox'
+            });
+            return;
         }
         
         console.log('Saving schedule with times:', timeFrom, 'to', timeTo);
@@ -1538,6 +2510,162 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
         // Do nothing if already at December - prevent going to next year
     };
     
+    // Validate current schedule hours in real-time
+    $scope.validateCurrentScheduleHours = function(detail) {
+        // Calculate hours from current time inputs
+        var timeFrom = detail.scheduleTimeFrom;
+        var timeTo = detail.scheduleTimeTo;
+        
+        if (!timeFrom || !timeTo || !detail.planDates || detail.planDates.length === 0) {
+            return;
+        }
+        
+        // Extract time values
+        var fromHours, fromMinutes, toHours, toMinutes;
+        
+        if (timeFrom instanceof Date) {
+            fromHours = timeFrom.getHours();
+            fromMinutes = timeFrom.getMinutes();
+        } else if (typeof timeFrom === 'string') {
+            var fromParts = timeFrom.split(':');
+            fromHours = parseInt(fromParts[0]) || 0;
+            fromMinutes = parseInt(fromParts[1]) || 0;
+        }
+        
+        if (timeTo instanceof Date) {
+            toHours = timeTo.getHours();
+            toMinutes = timeTo.getMinutes();
+        } else if (typeof timeTo === 'string') {
+            var toParts = timeTo.split(':');
+            toHours = parseInt(toParts[0]) || 0;
+            toMinutes = parseInt(toParts[1]) || 0;
+        }
+        
+        // Calculate hours for this schedule
+        var fromTotalMinutes = fromHours * 60 + fromMinutes;
+        var toTotalMinutes = toHours * 60 + toMinutes;
+        var durationHours = (toTotalMinutes - fromTotalMinutes) / 60;
+        var currentScheduleHours = durationHours * detail.planDates.length;
+        var requiredHours = parseFloat(detail.class_hours) || 0;
+        
+        // Show real-time feedback for individual schedule
+        $scope.showIndividualScheduleValidationFeedback(currentScheduleHours, requiredHours);
+    };
+    
+    // Helper function to calculate hours from a schedule object
+    function calculateScheduleHours(schedule) {
+        if (!schedule.class_time_from || !schedule.class_time_to || !schedule.plan_dates) {
+            return 0;
+        }
+        
+        var timeFrom = new Date('1970-01-01T' + schedule.class_time_from + ':00');
+        var timeTo = new Date('1970-01-01T' + schedule.class_time_to + ':00');
+        var diffInMs = timeTo - timeFrom;
+        var diffInHours = diffInMs / (1000 * 60 * 60);
+        
+        var planDatesCount = schedule.plan_dates.split(',').filter(function(date) {
+            return date.trim() !== '';
+        }).length;
+        
+        return diffInHours * planDatesCount;
+    }
+    
+    // Helper function to format hours without unnecessary decimals
+    function formatHours(hours) {
+        return hours % 1 === 0 ? hours.toString() : hours.toFixed(1);
+    }
+    
+    // Show validation feedback for individual schedules
+    $scope.showIndividualScheduleValidationFeedback = function(currentHours, requiredHours) {
+        var feedbackElement = document.getElementById('schedule-feedback');
+        if (!feedbackElement) {
+            // Create feedback element if it doesn't exist
+            feedbackElement = document.createElement('div');
+            feedbackElement.id = 'schedule-feedback';
+            feedbackElement.style.cssText = 'position: absolute; top: 10px; right: 10px; z-index: 9999; max-width: 250px; padding: 10px; border-radius: 4px; font-size: 12px; font-weight: bold; transition: all 0.3s ease; text-align: center;';
+            
+            // Find the modal content and append to it instead of body
+            var modalContent = document.querySelector('.modal-content') || document.querySelector('.bootbox-body');
+            if (modalContent) {
+                modalContent.style.position = 'relative'; // Ensure modal has relative positioning
+                modalContent.appendChild(feedbackElement);
+            } else {
+                document.body.appendChild(feedbackElement);
+            }
+        }
+        
+        var message = 'This Schedule: ' + formatHours(currentHours) + 'h / ' + formatHours(requiredHours) + 'h (Required)';
+        
+        if (Math.abs(currentHours - requiredHours) < 0.1) {
+            feedbackElement.style.backgroundColor = '#d4edda';
+            feedbackElement.style.color = '#155724';
+            feedbackElement.style.border = '1px solid #c3e6cb';
+            feedbackElement.innerHTML = '✅ ' + message + '<br><strong>Perfect Match!</strong>';
+        } else if (currentHours < requiredHours) {
+            var remaining = requiredHours - currentHours;
+            feedbackElement.style.backgroundColor = '#fff3cd';
+            feedbackElement.style.color = '#856404';
+            feedbackElement.style.border = '1px solid #ffeaa7';
+            feedbackElement.innerHTML = '⚠️ ' + message + '<br><strong>Need ' + formatHours(remaining) + 'h more</strong>';
+        } else {
+            var excess = currentHours - requiredHours;
+            feedbackElement.style.backgroundColor = '#f8d7da';
+            feedbackElement.style.color = '#721c24';
+            feedbackElement.style.border = '1px solid #f5c6cb';
+            feedbackElement.innerHTML = '🚫 ' + message + '<br><strong>' + formatHours(excess) + 'h over limit</strong>';
+        }
+        
+        // Auto-hide after 5 seconds
+        clearTimeout($scope.feedbackTimeout);
+        $scope.feedbackTimeout = setTimeout(function() {
+            if (feedbackElement && feedbackElement.parentNode) {
+                feedbackElement.parentNode.removeChild(feedbackElement);
+            }
+        }, 5000);
+    };
+
+    // Show validation feedback
+    $scope.showScheduleValidationFeedback = function(totalHours, requiredHours, currentHours) {
+        var feedbackElement = document.getElementById('schedule-feedback');
+        if (!feedbackElement) {
+            // Create feedback element if it doesn't exist
+            feedbackElement = document.createElement('div');
+            feedbackElement.id = 'schedule-feedback';
+            feedbackElement.style.cssText = 'position: fixed; top: 80px; right: 20px; z-index: 9999; max-width: 300px; padding: 10px; border-radius: 4px; font-size: 12px; font-weight: bold; transition: all 0.3s ease;';
+            document.body.appendChild(feedbackElement);
+        }
+        
+        var message = 'Current Schedule: ' + currentHours.toFixed(1) + 'h\n';
+        message += 'Total Hours: ' + totalHours.toFixed(1) + 'h / ' + requiredHours + 'h';
+        
+        if (Math.abs(totalHours - requiredHours) < 0.1) {
+            feedbackElement.style.backgroundColor = '#d4edda';
+            feedbackElement.style.color = '#155724';
+            feedbackElement.style.border = '1px solid #c3e6cb';
+            feedbackElement.innerHTML = '✅ ' + message.replace('\n', '<br>') + '<br><strong>Perfect Match!</strong>';
+        } else if (totalHours < requiredHours) {
+            var remaining = requiredHours - totalHours;
+            feedbackElement.style.backgroundColor = '#fff3cd';
+            feedbackElement.style.color = '#856404';
+            feedbackElement.style.border = '1px solid #ffeaa7';
+            feedbackElement.innerHTML = '⚠️ ' + message.replace('\n', '<br>') + '<br><strong>Need ' + remaining.toFixed(1) + 'h more</strong>';
+        } else {
+            var excess = totalHours - requiredHours;
+            feedbackElement.style.backgroundColor = '#f8d7da';
+            feedbackElement.style.color = '#721c24';
+            feedbackElement.style.border = '1px solid #f5c6cb';
+            feedbackElement.innerHTML = '🚫 ' + message.replace('\n', '<br>') + '<br><strong>' + excess.toFixed(1) + 'h over limit</strong>';
+        }
+        
+        // Auto-hide after 5 seconds
+        clearTimeout($scope.feedbackTimeout);
+        $scope.feedbackTimeout = setTimeout(function() {
+            if (feedbackElement && feedbackElement.parentNode) {
+                feedbackElement.parentNode.removeChild(feedbackElement);
+            }
+        }, 5000);
+    };
+
     // Toggle Plan Date Selection
     $scope.togglePlanDate = function(detail, dateStr) {
         console.log('togglePlanDate called with:', dateStr);
@@ -1556,6 +2684,11 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
         } else {
             detail.planDates.splice(index, 1);
             console.log('Removed date, new array:', detail.planDates);
+        }
+        
+        // Trigger validation if we have time values
+        if (detail.scheduleTimeFrom && detail.scheduleTimeTo && detail.planDates.length > 0) {
+            $scope.validateCurrentScheduleHours(detail);
         }
         
         // Force Angular to update
@@ -1621,7 +2754,16 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
         for (var day = 1; day <= daysInMonth; day++) {
             var dateStr = year + '-' + String(monthIndex + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
             var selected = detail.planDates.indexOf(dateStr) !== -1;
-            week.push({ day: day, dateStr: dateStr, selected: selected });
+            var isHoliday = $scope.isHoliday(dateStr);
+            var holidayInfo = isHoliday ? $scope.getHolidayInfo(dateStr) : null;
+            
+            week.push({ 
+                day: day, 
+                dateStr: dateStr, 
+                selected: selected,
+                isHoliday: isHoliday,
+                holidayName: holidayInfo ? holidayInfo.name : null
+            });
             
             if (week.length === 7) {
                 weeks.push(week);
@@ -1672,7 +2814,16 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
         for (var day = 1; day <= daysInMonth; day++) {
             var dateStr = year + '-' + String(monthIndex + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
             var selected = detail.actualDates.indexOf(dateStr) !== -1;
-            week.push({ day: day, dateStr: dateStr, selected: selected });
+            var isHoliday = $scope.isHoliday(dateStr);
+            var holidayInfo = isHoliday ? $scope.getHolidayInfo(dateStr) : null;
+            
+            week.push({ 
+                day: day, 
+                dateStr: dateStr, 
+                selected: selected,
+                isHoliday: isHoliday,
+                holidayName: holidayInfo ? holidayInfo.name : null
+            });
             
             if (week.length === 7) {
                 weeks.push(week);
@@ -1761,11 +2912,26 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                         var isSelected = datesArray.some(function(d) { 
                             return d.toISOString().split('T')[0] === dateStr; 
                         });
-                        var bgColor = isSelected ? (type === 'Plan' ? '#4CAF50' : '#FFC107') : 'white';
-                        var textColor = isSelected ? 'white' : 'black';
+                        var isHoliday = $scope.isHoliday(dateStr);
+                        var holidayInfo = isHoliday ? $scope.getHolidayInfo(dateStr) : null;
+                        
+
+                        
+                        var bgColor = isSelected ? (type === 'Plan' ? '#4CAF50' : '#FFC107') : 
+                                      isHoliday ? '#ffeb3b' : 'white';
+                        var textColor = isSelected ? 'white' : 
+                                        isHoliday ? '#e65100' : 'black';
+                        var cellClass = isHoliday ? 'holiday-date' : '';
+                        var title = isHoliday ? 'Holiday: ' + holidayInfo.name : '';
+                        
                         html += '<td onclick="' + toggleDateFn + '(\'' + dateStr + '\')" ';
-                        html += 'style="text-align: center; padding: 8px; cursor: pointer; background-color: ' + bgColor + '; color: ' + textColor + ';">';
+                        html += 'class="multi-date-calendar ' + cellClass + '" ';
+                        html += 'title="' + title + '" ';
+                        html += 'style="text-align: center; padding: 8px; cursor: pointer; background-color: ' + bgColor + '; color: ' + textColor + '; font-weight: ' + (isHoliday ? 'bold' : 'normal') + ';">';
                         html += day;
+                        if (isHoliday) {
+                            html += '<span class="holiday-icon">🎉</span>';
+                        }
                         html += '</td>';
                         day++;
                     }
@@ -1828,6 +2994,11 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
             }
             
             renderCalendar(currentMonth, currentYear);
+            
+            // Trigger validation for modal date selection
+            if (type === 'Plan') {
+                $scope.validateModalScheduleHours();
+            }
         };
         
         // Initial render
@@ -2251,6 +3422,11 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
 
     // Save training plan
     $scope.savePlan = function(status) {
+        // Prevent multiple submissions
+        if ($scope.savingPlan) {
+            return;
+        }
+
         // Validation
         if (!$scope.currentPlan.tp_year) {
             bootbox.alert('Please select a year.');
@@ -2260,16 +3436,6 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
         if ($scope.planDetails.length === 0) {
             bootbox.alert('Please add at least one training course.');
             return;
-        }
-
-        // Validate each detail
-        for (var i = 0; i < $scope.planDetails.length; i++) {
-            var detail = $scope.planDetails[i];
-            if (!detail.training_course_id) {
-                bootbox.alert('Please select a training course for item #' + (i + 1));
-                return;
-            }
-            // Plan dates are optional - removed validation
         }
 
         // Check if a master plan already exists for this year (only when creating new)
@@ -2284,10 +3450,8 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
             }
         }
 
-        // Set status if provided (Draft or For Review)
-        if (status) {
-            $scope.currentPlan.status = status;
-        }
+        // Store the target status but don't change current status yet
+        var targetStatus = status;
 
         // Different confirmation messages based on action
         var confirmMessage = '';
@@ -2296,6 +3460,8 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
         } else {
             if (status === 'FR') {
                 confirmMessage = 'Are you sure you want to submit this training plan for review? Once submitted, it will be sent to the approvers.';
+            } else if (status === 'FP') {
+                confirmMessage = 'Are you sure you want to submit this training plan for planning?';
             } else {
                 confirmMessage = 'Save this training plan as draft?';
             }
@@ -2306,8 +3472,8 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
             message: confirmMessage,
             buttons: {
                 confirm: {
-                    label: '<i class="fa fa-check"></i> Yes, ' + (status === 'FR' ? 'Submit' : 'Save'),
-                    className: status === 'FR' ? 'btn-success' : 'btn-primary'
+                    label: '<i class="fa fa-check"></i> Yes, ' + (targetStatus === 'FR' ? 'Submit for Review' : targetStatus === 'FP' ? 'Submit for Planning' : 'Save'),
+                    className: targetStatus === 'FR' || targetStatus === 'FP' ? 'btn-success' : 'btn-primary'
                 },
                 cancel: {
                     label: '<i class="fa fa-times"></i> Cancel',
@@ -2316,11 +3482,21 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
             },
             callback: function(result) {
                 if (result) {
+                    // Set loading state and status only after user confirms
+                    $scope.savingPlan = true;
+                    if (targetStatus) {
+                        $scope.currentPlan.status = targetStatus;
+                    }
+                    
                     // Set reviewed_by when saving as Draft or submitting for review
-                    if ((status === 'D' || status === 'FR') && $scope.currentPlan.noted_by) {
+                    if ((targetStatus === 'D' || targetStatus === 'FR') && $scope.currentPlan.noted_by) {
                         $scope.currentPlan.reviewed_by = $scope.currentPlan.noted_by;
                     }
                     proceedWithSave();
+                } else {
+                    // Reset loading state if cancelled
+                    $scope.savingPlan = false;
+                    $scope.$apply();
                 }
             }
         });
@@ -2328,6 +3504,11 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
 
     // Proceed with saving the plan
     function proceedWithSave() {
+        // Initialize loading state if not set
+        if (!$scope.savingPlan) {
+            $scope.savingPlan = true;
+        }
+        
         // Ensure status is set
         if (!$scope.currentPlan.status) {
             $scope.currentPlan.status = 'D';
@@ -2383,6 +3564,8 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
             adminFactory.insertTrainingPlan;
 
         apiMethod(planData).then(function(result) {
+            $scope.savingPlan = false; // Reset loading state
+            
             if (result.data && result.data.status === 'success') {
                 var successMessage = $scope.isEditMode ? 
                     'Training plan updated successfully!' : 
@@ -2402,6 +3585,7 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                 bootbox.alert('Error: ' + (result.data.message || 'Unknown error occurred'));
             }
         }, function(error) {
+            $scope.savingPlan = false; // Reset loading state on error
             console.error('Error saving plan:', error);
             bootbox.alert('Error saving training plan. Please try again.');
         });
@@ -2488,18 +3672,18 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
     $scope.approveMasterPlan = function(planId) {
         // Determine action based on current status
         var currentStatus = $scope.currentPlan ? $scope.currentPlan.status : '';
-        var actionLabel = 'approve';
-        var actionVerb = 'Approve';
+        var actionLabel = 'approved';
+        var actionVerb = 'Approved';
         var successMessage = 'Master Training Plan approved successfully!';
         
         if (currentStatus === 'FR' || currentStatus === 'For Review') {
-            actionLabel = 'review';
-            actionVerb = 'Review';
+            actionLabel = 'reviewed';
+            actionVerb = 'Reviewed';
             successMessage = 'Master Training Plan reviewed successfully!';
         } else if (currentStatus === 'FP' || currentStatus === 'For Planning') {
-            actionLabel = 'mark for notation';
-            actionVerb = 'Mark for Notation';
-            successMessage = 'Master Training Plan marked for notation successfully!';
+            actionLabel = 'submit for review';
+            actionVerb = 'Submit for Review';
+            successMessage = 'Master Training Plan submitted for review successfully!';
         } else if (currentStatus === 'FN' || currentStatus === 'For Noting') {
             actionLabel = 'note';
             actionVerb = 'Note';
@@ -2528,13 +3712,41 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                         .then(function(response) {
                             console.log('Approval response:', response);
                             if (response.data && response.data.status === 'success') {
-                                bootbox.alert({
-                                    message: '<i class="fa fa-check-circle" style="font-size: 24px; color: #5cb85c;"></i><br><br>' + successMessage,
-                                    className: 'success-alert',
-                                    callback: function() {
-                                        // Reload the current plan to show updated status
-                                        loadPlanDetails($stateParams.planId);
+                                // Get the updated plan data to determine next approver
+                                adminFactory.getTrainingPlanById(planId).then(function(result) {
+                                    var nextApproverInfo = '';
+                                    
+                                    if (result.data && result.data.status === 'success') {
+                                        var updatedPlan = result.data.plan;
+                                        var newStatus = updatedPlan.status;
+                                        
+                                        if (newStatus === 'FVP') {
+                                            nextApproverInfo = '<br><br><strong>Next Approver:</strong><br>' + (updatedPlan.vp_approver_name || 'N/A') + ' (VP - Finance & Admin)';
+                                        } else if (newStatus === 'FAP') {
+                                            var approvers = [];
+                                            if (!updatedPlan.aspac_approved_date && updatedPlan.aspac_approver_name) {
+                                                approvers.push(updatedPlan.aspac_approver_name + ' (ASPAC President)');
+                                            }
+                                            if (!updatedPlan.alkhemy_approved_date && updatedPlan.alkhemy_approver_name) {
+                                                approvers.push(updatedPlan.alkhemy_approver_name + ' (Alkhemy President)');
+                                            }
+                                            if (!updatedPlan.superhawk_approved_date && updatedPlan.superhawk_approver_name) {
+                                                approvers.push(updatedPlan.superhawk_approver_name + ' (Superhawk President)');
+                                            }
+                                            if (approvers.length > 0) {
+                                                nextApproverInfo = '<br><br><strong>Pending Approvers:</strong><br>' + approvers.join('<br>');
+                                            }
+                                        }
                                     }
+                                    
+                                    bootbox.alert({
+                                        message: '<i class="fa fa-check-circle" style="font-size: 24px; color: #5cb85c;"></i><br><br>' + successMessage + nextApproverInfo,
+                                        className: 'success-alert',
+                                        callback: function() {
+                                            // Reload the current plan to show updated status
+                                            loadPlanDetails($stateParams.planId);
+                                        }
+                                    });
                                 });
                             } else {
                                 bootbox.alert('Error: ' + (response.data.message || 'Unknown error occurred'));
@@ -2554,11 +3766,11 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
     $scope.rejectMasterPlan = function(planId) {
         bootbox.prompt({
             title: '<i class="fa fa-undo" style="color: #f0ad4e;"></i> Revert Master Training Plan ',
-            message: 'Please provide a reason for reverting this plan back to Draft status:',
+            message: 'Please provide a reason for reverting this plan back to For Planning status:',
             inputType: 'textarea',
             buttons: {
                 confirm: {
-                    label: '<i class="fa fa-undo"></i> Revert to Draft',
+                    label: '<i class="fa fa-undo"></i> Revert to For Planning',
                     className: 'btn-warning'
                 },
                 cancel: {
@@ -2573,7 +3785,7 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                         .then(function(response) {
                             if (response.data && response.data.status === 'success') {
                                 bootbox.alert({
-                                    message: '<i class="fa fa-check-circle" style="font-size: 24px; color: #5cb85c;"></i><br><br>Master Training Plan reverted to Draft successfully!<br><small>The preparer can now make changes and resubmit.</small>',
+                                    message: '<i class="fa fa-check-circle" style="font-size: 24px; color: #5cb85c;"></i><br><br>Master Training Plan reverted to For Planning status successfully!<br><small>The preparer can now make changes and resubmit.</small>',
                                     className: 'success-alert',
                                     callback: function() {
                                         // Reload the current plan to show updated status
@@ -2655,18 +3867,12 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
         }
     };
 
-    // Get label text for "Noted By" or "Reviewed By" based on status
+    // Get label text for "Reviewed By" based on status
     $scope.getReviewerLabel = function(status) {
-        if (status === 'D' || status === 'Draft') {
-            return 'REVIEWED BY';
-        } else if (status === 'FR' || status === 'For Review') {
+        if (status === 'FR' || status === 'For Review') {
             return 'FOR REVIEW';
-        } else if (status === 'FN') {
-            return 'FOR NOTATION';
-        } else if (status === 'FP') {
-            return 'REVIEWED BY';
         } else {
-            return 'NOTED BY';
+            return 'REVIEWED BY';
         }
     };
 
@@ -2754,11 +3960,9 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
     };
 
     // Format time from SQL time format to 0800H-0900H format
+    // Format class time for display
     $scope.formatClassTime = function(timeFrom, timeTo) {
-        console.log('formatClassTime called with:', timeFrom, timeTo);
-        
         if (!timeFrom || !timeTo) {
-            console.log('formatClassTime: Missing timeFrom or timeTo');
             return '';
         }
         
@@ -2767,7 +3971,6 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
         var toParts = timeTo.toString().split(':');
         
         if (fromParts.length < 2 || toParts.length < 2) {
-            console.log('formatClassTime: Invalid time format');
             return '';
         }
         
@@ -2776,9 +3979,7 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
         var toHour = toParts[0].padStart(2, '0');
         var toMin = toParts[1].padStart(2, '0');
         
-        var result = fromHour + fromMin + 'H-' + toHour + toMin + 'H';
-        console.log('formatClassTime result:', result);
-        return result;
+        return fromHour + fromMin + 'H-' + toHour + toMin + 'H';
     };
 
     // Get class time from schedules (for display when detail.class_time_from is null)
@@ -2799,7 +4000,7 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
         return '';
     };
 
-    // Group training details by classification
+    // Group training details by type
     // Cache the result to prevent infinite digest loop
     $scope.groupedDetails = [];
     
@@ -2810,31 +4011,61 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
         }
 
         var groups = {};
-        var classificationData = [];
+        var typeData = [];
 
-        // Group details by classification_name and store classification_id
+        // Group details by type_name and store type_id
         $scope.planDetails.forEach(function(detail) {
-            var className = detail.classification_name || 'UNCATEGORIZED';
-            var classId = detail.classification_id || 999;
+            var typeName, typeId;
             
-            if (!groups[className]) {
-                groups[className] = {
-                    name: className,
-                    id: classId,
-                    details: []
-                };
-                classificationData.push(groups[className]);
+            // If type_id is null, group by code prefix (IHS/OTS)
+            if (!detail.type_id || detail.type_id === null) {
+                var codePrefix = detail.code ? detail.code.split('-')[0] : 'OTHERS';
+                
+                if (codePrefix === 'IHS') {
+                    typeId = 'IHS';
+                    typeName = 'In-house';
+                } else if (codePrefix === 'OTS') {
+                    typeId = 'OTS';
+                    typeName = 'Outsource';
+                } else {
+                    typeId = 999;
+                    typeName = 'OTHERS';
+                }
+            } else {
+                typeId = detail.type_id;
+                typeName = detail.type_name || 'OTHERS';
             }
             
-            groups[className].details.push(detail);
+            if (!groups[typeName]) {
+                groups[typeName] = {
+                    name: typeName,
+                    id: typeId,
+                    details: []
+                };
+                typeData.push(groups[typeName]);
+            }
+            
+            groups[typeName].details.push(detail);
         });
 
-        // Sort classifications by classification_id in ascending order
-        classificationData.sort(function(a, b) {
-            return (parseInt(a.id) || 999) - (parseInt(b.id) || 999);
+        // Sort types by type_id in ascending order
+        typeData.sort(function(a, b) {
+            // Handle string type IDs (IHS, OTS) separately
+            var aIsString = typeof a.id === 'string' && isNaN(a.id);
+            var bIsString = typeof b.id === 'string' && isNaN(b.id);
+            
+            if (aIsString && bIsString) {
+                return a.id.localeCompare(b.id);
+            } else if (aIsString) {
+                return 1;
+            } else if (bIsString) {
+                return -1;
+            } else {
+                return (parseInt(a.id) || 999) - (parseInt(b.id) || 999);
+            }
         });
 
-        $scope.groupedDetails = classificationData;
+        $scope.groupedDetails = typeData;
     }
     
     // Keep the function for backward compatibility, but return cached result
@@ -2845,9 +4076,20 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
     // Get continuous index across all classifications (for print view)
     $scope.getContinuousIndex = function(groupIndex, detailIndex) {
         var count = 0;
+        
+        // Count all items in previous groups
         for (var i = 0; i < groupIndex; i++) {
-            count += $scope.groupedDetails[i].details.length;
+            if ($scope.groupedDetails[i] && $scope.groupedDetails[i].details) {
+                if ($scope.filterSignupsOnly) {
+                    // When consolidating, count only filtered items (with signups)
+                    count += $scope.groupedDetails[i].details.filter($scope.signupFilter).length;
+                } else {
+                    // When not consolidating, count all items
+                    count += $scope.groupedDetails[i].details.length;
+                }
+            }
         }
+        
         return count + detailIndex + 1;
     };
 
@@ -2916,16 +4158,26 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
             });
             html += '</tr>';
             
-            // Group data by classification
+            // Group data by type
             var groups = $scope.groupByClassification();
             var rowIndex = 1;
             
             groups.forEach(function(group) {
-                // Classification header row
+                // Filter details based on consolidate toggle
+                var detailsToExport = group.details.filter(function(detail) {
+                    return $scope.signupFilter(detail);
+                });
+                
+                // Skip this group if no details after filtering
+                if (detailsToExport.length === 0) {
+                    return;
+                }
+                
+                // Type header row
                 html += '<tr><td colspan="19" class="classification">' + group.name + '</td></tr>';
                 
-                // Add training details for this classification
-                group.details.forEach(function(detail) {
+                // Add training details for this type
+                detailsToExport.forEach(function(detail) {
                     // Helper function to find consecutive month groups
                     function getConsecutiveMonthGroups(months) {
                         if (months.length === 0) return [];
@@ -3077,6 +4329,37 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                 // Don't reset rowIndex - keep it continuous across all classifications
             });
             
+            // Add Requested Training Section if available
+            if ($scope.masterPlanRequests && $scope.masterPlanRequests.length > 0) {
+                html += '<tr><td colspan="19" class="no-border" style="background-color: white; padding: 20px 0 10px 0;">&nbsp;</td></tr>';
+                html += '<tr><td colspan="19" style="background-color: #f0f0f0; padding: 8px; border-left: 4px solid #337ab7; font-weight: bold; font-size: 10pt;">Requested Trainings</td></tr>';
+                html += '<tr>';
+                html += '<th class="header" style="background-color: #46EC04; width: 30px; border: 1px solid #333; padding: 5px; text-align: center; font-size: 8pt;">#</th>';
+                html += '<th class="header" style="background-color: #46EC04; width: 150px; border: 1px solid #333; padding: 5px; text-align: center; font-size: 8pt;">Training Name</th>';
+                html += '<th class="header" style="background-color: #46EC04; width: 200px; border: 1px solid #333; padding: 5px; text-align: center; font-size: 8pt;">Description</th>';
+                html += '<th class="header" style="background-color: #46EC04; width: 80px; border: 1px solid #333; padding: 5px; text-align: center; font-size: 8pt;">Division</th>';
+                html += '<th class="header" style="background-color: #46EC04; width: 80px; border: 1px solid #333; padding: 5px; text-align: center; font-size: 8pt;">Department</th>';
+                html += '<th class="header" style="background-color: #46EC04; width: 60px; border: 1px solid #333; padding: 5px; text-align: center; font-size: 8pt;">Class Hours</th>';
+                html += '<th class="header" style="background-color: #46EC04; width: 80px; border: 1px solid #333; padding: 5px; text-align: center; font-size: 8pt;">Cost per Hour</th>';
+                html += '<th class="header" style="background-color: #46EC04; width: 80px; border: 1px solid #333; padding: 5px; text-align: center; font-size: 8pt;">Cost per Pax</th>';
+                html += '<th colspan="11" class="header" style="background-color: #46EC04; border: 1px solid #333; padding: 5px; text-align: center; font-size: 8pt;">Participants</th>';
+                html += '</tr>';
+                
+                $scope.masterPlanRequests.forEach(function(request, index) {
+                    html += '<tr>';
+                    html += '<td style="text-align: center; vertical-align: middle; font-size: 8pt; border: 1px solid #333; padding: 3px;">' + (index + 1) + '</td>';
+                    html += '<td style="vertical-align: middle; font-size: 8pt; border: 1px solid #333; padding: 3px;"><strong>' + (request.name || '') + '</strong></td>';
+                    html += '<td style="vertical-align: middle; font-size: 8pt; border: 1px solid #333; padding: 3px;">' + (request.description || '') + '</td>';
+                    html += '<td style="vertical-align: middle; font-size: 8pt; border: 1px solid #333; padding: 3px;">' + (request.division_name || '') + '</td>';
+                    html += '<td style="vertical-align: middle; font-size: 8pt; border: 1px solid #333; padding: 3px;">' + (request.department_name || '') + '</td>';
+                    html += '<td style="text-align: center; vertical-align: middle; font-size: 8pt; border: 1px solid #333; padding: 3px;">' + (request.class_hours || '') + '</td>';
+                    html += '<td style="text-align: center; vertical-align: middle; font-size: 8pt; border: 1px solid #333; padding: 3px;">' + (request.cost_per_hour ? parseFloat(request.cost_per_hour).toFixed(2) : '') + '</td>';
+                    html += '<td style="text-align: center; vertical-align: middle; font-size: 8pt; border: 1px solid #333; padding: 3px;">' + (request.cost_per_pax ? parseFloat(request.cost_per_pax).toFixed(2) : '') + '</td>';
+                    html += '<td colspan="11" style="vertical-align: middle; font-size: 7pt; border: 1px solid #333; padding: 3px;">' + (request.participants_display || 'No participants') + '</td>';
+                    html += '</tr>';
+                });
+            }
+            
             // Add signature section
             html += '<tr><td colspan="19" class="no-border" style="background-color: white; padding: 20px 0 10px 0;">&nbsp;</td></tr>';
             html += '<tr>';
@@ -3084,13 +4367,25 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
             html += '<strong>Prepared by</strong><br><br>';
             html += '<strong style="text-decoration: underline;">' + ($scope.currentPlan.prepared_by_name || 'N/A') + '</strong><br>';
             html += 'Quality Systems Coordinator<br>';
-            html += 'DATE SIGNED: _______________';
+            if ($scope.currentPlan.created_at) {
+                var createdDate = new Date($scope.currentPlan.created_at);
+                html += createdDate.toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric'}) + '<br>';
+                html += '<span style="font-size: 7pt; color: #666; font-style: italic;">Electronically Signed</span>';
+            } else {
+                html += 'DATE SIGNED: _______________';
+            }
             html += '</td>';
             html += '<td colspan="3" style="vertical-align: top; padding: 10px; border: none; font-size: 8pt; font-family: Calibri, sans-serif;">';
             html += '<strong>Noted by</strong><br><br>';
             html += '<strong style="text-decoration: underline;">' + ($scope.currentPlan.noted_by_name || 'N/A') + '</strong><br>';
             html += 'Manager - HR & Admin<br>';
-            html += 'DATE SIGNED: _______________';
+            if ($scope.currentPlan.noted_date) {
+                var notedDate = new Date($scope.currentPlan.noted_date);
+                html += notedDate.toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric'}) + '<br>';
+                html += '<span style="font-size: 7pt; color: #666; font-style: italic;">Electronically Signed</span>';
+            } else {
+                html += 'DATE SIGNED: _______________';
+            }
             html += '</td>';
             html += '<td colspan="12" style="vertical-align: top; padding: 10px; border: none; font-size: 8pt; font-family: Calibri, sans-serif;">';
             html += '<strong>Approved By:</strong><br><br>';
@@ -3098,22 +4393,46 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
             html += '<td style="width: 25%; vertical-align: top; padding: 0 10px 0 0; border: none;">';
             html += '<strong style="text-decoration: underline;">' + ($scope.currentPlan.vp_approver_name || 'N/A') + '</strong><br>';
             html += 'Vice President - Finance & Admin<br>';
-            html += 'DATE SIGNED: _______________';
+            if ($scope.currentPlan.vp_approved_date) {
+                var vpDate = new Date($scope.currentPlan.vp_approved_date);
+                html += vpDate.toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric'}) + '<br>';
+                html += '<span style="font-size: 7pt; color: #666; font-style: italic;">Electronically Signed</span>';
+            } else {
+                html += 'DATE SIGNED: _______________';
+            }
             html += '</td>';
             html += '<td style="width: 25%; vertical-align: top; padding: 0 10px 0 0; border: none;">';
             html += '<strong style="text-decoration: underline;">' + ($scope.currentPlan.aspac_approver_name || 'N/A') + '</strong><br>';
             html += 'President - ASPAC International Inc.<br>';
-            html += 'DATE SIGNED: _______________';
+            if ($scope.currentPlan.aspac_approved_date) {
+                var aspacDate = new Date($scope.currentPlan.aspac_approved_date);
+                html += aspacDate.toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric'}) + '<br>';
+                html += '<span style="font-size: 7pt; color: #666; font-style: italic;">Electronically Signed</span>';
+            } else {
+                html += 'DATE SIGNED: _______________';
+            }
             html += '</td>';
             html += '<td style="width: 25%; vertical-align: top; padding: 0 10px 0 0; border: none;">';
             html += '<strong style="text-decoration: underline;">' + ($scope.currentPlan.alkhemy_approver_name || 'N/A') + '</strong><br>';
             html += 'President - Alkhemy Properties Inc.<br>';
-            html += 'DATE SIGNED: _______________';
+            if ($scope.currentPlan.alkhemy_approved_date) {
+                var alkhemyDate = new Date($scope.currentPlan.alkhemy_approved_date);
+                html += alkhemyDate.toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric'}) + '<br>';
+                html += '<span style="font-size: 7pt; color: #666; font-style: italic;">Electronically Signed</span>';
+            } else {
+                html += 'DATE SIGNED: _______________';
+            }
             html += '</td>';
             html += '<td style="width: 25%; vertical-align: top; padding: 0; border: none;">';
             html += '<strong style="text-decoration: underline;">' + ($scope.currentPlan.superhawk_approver_name || 'N/A') + '</strong><br>';
             html += 'President - Superhawk Logistics Inc.<br>';
-            html += 'DATE SIGNED: _______________';
+            if ($scope.currentPlan.superhawk_approved_date) {
+                var superhawkDate = new Date($scope.currentPlan.superhawk_approved_date);
+                html += superhawkDate.toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric'}) + '<br>';
+                html += '<span style="font-size: 7pt; color: #666; font-style: italic;">Electronically Signed</span>';
+            } else {
+                html += 'DATE SIGNED: _______________';
+            }
             html += '</td>';
             html += '</tr></table>';
             html += '</td>';
@@ -3168,15 +4487,38 @@ app.controller('trainingPlanListController', ['$scope', '$state', 'adminFactory'
     $scope.myTrainingPlanDivisions = [];
     $scope.authentication = authService.authentication;
     
+    // Initialize filter variables
+    $scope.searchText = '';
+    $scope.statusFilter = '';
+    
+    // Custom filter function to handle both text search and status filtering
+    $scope.customFilter = function(planDiv) {
+        var textMatch = true;
+        var statusMatch = true;
+        
+        // Text search filter (searches across multiple fields)
+        if ($scope.searchText && $scope.searchText.trim() !== '') {
+            var searchTerm = $scope.searchText.toLowerCase();
+            textMatch = (planDiv.tp_year && planDiv.tp_year.toString().toLowerCase().indexOf(searchTerm) !== -1) ||
+                       (planDiv.dept_name && planDiv.dept_name.toLowerCase().indexOf(searchTerm) !== -1) ||
+                       (planDiv.Div_name && planDiv.Div_name.toLowerCase().indexOf(searchTerm) !== -1) ||
+                       (planDiv.di_name && planDiv.di_name.toLowerCase().indexOf(searchTerm) !== -1) ||
+                       (planDiv.created_by_name && planDiv.created_by_name.toLowerCase().indexOf(searchTerm) !== -1);
+        }
+        
+        // Status filter
+        if ($scope.statusFilter && $scope.statusFilter !== '') {
+            statusMatch = planDiv.status === $scope.statusFilter;
+        }
+        
+        return textMatch && statusMatch;
+    };
+    
     // Status options for dropdown filter - UPDATED: November 13, 2025 - Use status codes with display text
     $scope.statusOptions = [
         { code: 'D', label: 'Draft' },
-        { code: 'FR', label: 'For Review' },
-        { code: 'FP', label: 'For Planning' },
-        { code: 'FN', label: 'For Notation' },
-        { code: 'FVP', label: 'For VP Approval' },
-        { code: 'FAP', label: 'For Approval' },
-        { code: 'X', label: 'Completed' }
+        { code: 'S', label: 'Submitted' },
+        { code: 'A', label: 'Approved' }
     ];
     
     // Check if current user can edit a plan (must be preparer and status must be Draft)
@@ -3296,6 +4638,63 @@ app.controller('trainingPlanListController', ['$scope', '$state', 'adminFactory'
         });
     };
     
+    // Cancel training plan division submission
+    $scope.cancelTrainingPlanDiv = function(planDiv) {
+        if (planDiv.status !== 'S') {
+            bootbox.alert({
+                message: '<i class="fa fa-exclamation-triangle" style="color: orange; font-size: 24px;"></i><br><br><strong>Not Submitted</strong><br><br>This training plan is not currently submitted.',
+                className: 'training-bootbox'
+            });
+            return;
+        }
+        
+        bootbox.confirm({
+            message: '<i class="fa fa-ban" style="color: orange; font-size: 24px;"></i><br><br><strong>Cancel Submission</strong><br><br>Are you sure you want to cancel the submission of this training plan?<br><br>You will be able to edit it again after cancellation.',
+            className: 'training-bootbox',
+            buttons: {
+                confirm: {
+                    label: '<i class="fa fa-ban"></i> Cancel Submission',
+                    className: 'btn-warning'
+                },
+                cancel: {
+                    label: '<i class="fa fa-times"></i> Keep Submitted',
+                    className: 'btn-default'
+                }
+            },
+            callback: function(result) {
+                if (result) {
+                    adminFactory.cancelTrainingPlanDivision(planDiv.id).then(function(response) {
+                        if (response.data && response.data.success) {
+                            bootbox.alert({
+                                message: '<i class="fa fa-check-circle" style="color: green; font-size: 24px;"></i><br><br><strong>Success!</strong><br><br>Training plan submission cancelled successfully!',
+                                className: 'training-bootbox',
+                                callback: function() {
+                                    $scope.$apply(function() {
+                                        $scope.loadMyTrainingPlanDivisions();
+                                    });
+                                    $timeout(function() {
+                                        window.scrollTo(0, 0);
+                                    }, 100);
+                                }
+                            });
+                        } else {
+                            bootbox.alert({
+                                message: 'Error: ' + (response.data.message || 'Failed to cancel submission'),
+                                className: 'training-bootbox'
+                            });
+                        }
+                    }, function(error) {
+                        console.error('Error cancelling submission:', error);
+                        bootbox.alert({
+                            message: 'Error cancelling training plan submission',
+                            className: 'training-bootbox'
+                        });
+                    });
+                }
+            }
+        });
+    };
+    
     // Submit training plan division
     $scope.submitTrainingPlanDiv = function(planDiv) {
         if (planDiv.status !== 'Draft') {
@@ -3324,8 +4723,15 @@ app.controller('trainingPlanListController', ['$scope', '$state', 'adminFactory'
                     adminFactory.submitTrainingPlanDivision(planDiv.id)
                         .then(function(response) {
                             if (response.data && response.data.success) {
+                                // Show approver information
+                                var approverMessage = '<i class="fa fa-check-circle" style="color: green; font-size: 24px;"></i><br><br><strong>Success!</strong><br><br>Training plan submitted successfully!';
+                                
+                                if (planDiv.dept_approver_name) {
+                                    approverMessage += '<br><br><div style="border-top: 1px solid #ddd; margin-top: 15px; padding-top: 15px;"><i class="fa fa-user"></i> <strong>Next Approver:</strong><br>' + planDiv.dept_approver_name + '</div>';
+                                }
+                                
                                 bootbox.alert({
-                                    message: '<i class="fa fa-check-circle" style="color: green; font-size: 24px;"></i><br><br><strong>Success!</strong><br><br>Training plan submitted successfully!',
+                                    message: approverMessage,
                                     className: 'training-bootbox',
                                     callback: function() {
                                         $scope.loadMyTrainingPlanDivisions();
@@ -3469,13 +4875,14 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
     
     // Load current user's department and division
     $scope.loadUserDepartmentInfo = function() {
-        // Check if user is department head or division head
+        // Check if user is department head, division head, or section head
         adminFactory.checkDepartmentHead($scope.authentication.userAccount).then(function(result) {
-            console.log('Department/Division head check result:', result);
-            if (result.data && result.data.isDepartmentHead) {
+            console.log('Department/Division/Section head check result:', result);
+            // Allow if they have any divisions (department head, division head, OR section head)
+            if (result.data && result.data.divisions && result.data.divisions.length > 0) {
                 $scope.isDepartmentHead = true;
                 $scope.availableDivisions = result.data.divisions || [];
-                console.log('User is Department/Division Head!');
+                console.log('User is Department/Division/Section Head!');
                 console.log('Available divisions:', $scope.availableDivisions);
                 
                 // Auto-select first division if only one
@@ -3486,7 +4893,7 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
             } else {
                 $scope.isDepartmentHead = false;
                 $scope.availableDivisions = [];
-                console.log('User is NOT a Department/Division Head');
+                console.log('User is NOT a Department/Division/Section Head');
             }
         }, function(error) {
             console.error('Error checking head status:', error);
@@ -3765,7 +5172,7 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                             hour12: true
                         }) : 'unknown date';
                         
-                        var statusText = existing.status || 'Draft';
+                        var statusText = existing.status_name || existing.status || 'Draft';
                         
                         bootbox.alert({
                             message: '<div style="text-align: center;">' +
@@ -3834,7 +5241,7 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                         hour12: true
                     }) : 'unknown date';
                     
-                    var statusText = existing.status || 'Draft';
+                    var statusText = existing.status_name || existing.status || 'Draft';
                     
                     bootbox.alert({
                         message: '<div style="text-align: center;">' +
@@ -3945,6 +5352,11 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                 console.log('Plan Details:', $scope.planDetails);
                 console.log('Number of details:', $scope.planDetails.length);
                 
+                // Auto-enable consolidate filter when status is not FP or D
+                if ($scope.currentPlan.status && $scope.currentPlan.status !== 'FP' && $scope.currentPlan.status !== 'D') {
+                    $scope.filterSignupsOnly = true;
+                }
+                
                 // Process plan details for display
                 if ($scope.planDetails && $scope.planDetails.length > 0) {
                     $scope.planDetails.forEach(function(detail) {
@@ -3959,12 +5371,115 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                     });
                 }
                 
-                // Update grouped details for view
-                updateGroupedDetails();
-                
-                // ADDED: October 23, 2025 - Mark courses as fully loaded
-                $scope.coursesLoaded = true;
-                console.log('Courses loaded successfully');
+                // ADDED: November 27, 2025 - Load training requests if planDivId exists
+                if ($scope.planDivId) {
+                    adminFactory.getTrainingPlanRequests($scope.planDivId).then(function(requestResult) {
+                        if (requestResult.data && requestResult.data.success && requestResult.data.requests) {
+                            var requests = requestResult.data.requests;
+                            console.log('Training requests loaded:', requests);
+                            
+                            // Convert each request to training detail format and add to planDetails
+                            requests.forEach(function(request) {
+                                var requestDetail = {
+                                    id: 'request_' + request.id,
+                                    course_id: null,
+                                    course_code: 'REQ-' + request.id,
+                                    course_title: request.name,
+                                    course_description: request.description || '',
+                                    classification_id: null,
+                                    classification_name: 'Requested Trainings',
+                                    type_id: 'request',
+                                    type_name: 'Requested Trainings',
+                                    class_hours: request.class_hours,
+                                    cost_per_hour: request.cost_per_hour || 0,
+                                    training_cost: request.cost_per_pax || 0,
+                                    project_classes_count: 0,
+                                    participants: request.participants || '',
+                                    is_request: true,
+                                    request_name: request.name,
+                                    request_description: request.description,
+                                    request_class_hours: request.class_hours,
+                                    request_cost_per_hour: request.cost_per_hour || 0,
+                                    request_cost_per_pax: request.cost_per_pax || 0
+                                };
+                                
+                                $scope.planDetails.push(requestDetail);
+                                
+                                // If request has participants, add them to courseParticipants with names
+                                if (request.participants_with_names && request.participants_with_names.length > 0) {
+                                    // Add to courseParticipants with proper name formatting
+                                    var existingEntry = null;
+                                    for (var i = 0; i < $scope.courseParticipants.length; i++) {
+                                        if ($scope.courseParticipants[i].detailId === requestDetail.id) {
+                                            existingEntry = $scope.courseParticipants[i];
+                                            break;
+                                        }
+                                    }
+                                    
+                                    if (!existingEntry) {
+                                        $scope.courseParticipants.push({
+                                            detailId: requestDetail.id,
+                                            participants: request.participants_with_names
+                                        });
+                                    }
+                                } else if (request.participants) {
+                                    // Fallback: If participants_with_names not available, use old method
+                                    var participantCodes = request.participants.split(',');
+                                    var participantObjects = [];
+                                    
+                                    // For each emp_code, we need to get employee details
+                                    // For now, just add emp_code - you might want to fetch full employee details
+                                    participantCodes.forEach(function(empCode) {
+                                        if (empCode) {
+                                            participantObjects.push({
+                                                emp_code: empCode.trim(),
+                                                emp_name: empCode.trim() // Will be replaced when employee details are loaded
+                                            });
+                                        }
+                                    });
+                                    
+                                    // Add to courseParticipants if there are any
+                                    if (participantObjects.length > 0) {
+                                        var existingEntry = null;
+                                        for (var i = 0; i < $scope.courseParticipants.length; i++) {
+                                            if ($scope.courseParticipants[i].detailId === requestDetail.id) {
+                                                existingEntry = $scope.courseParticipants[i];
+                                                break;
+                                            }
+                                        }
+                                        
+                                        if (!existingEntry) {
+                                            $scope.courseParticipants.push({
+                                                detailId: requestDetail.id,
+                                                participants: participantObjects
+                                            });
+                                        }
+                                    }
+                                }
+                            });
+                            
+                            console.log('After adding requests, planDetails count:', $scope.planDetails.length);
+                        }
+                        
+                        // Update grouped details for view
+                        updateGroupedDetails();
+                        
+                        // ADDED: October 23, 2025 - Mark courses as fully loaded
+                        $scope.coursesLoaded = true;
+                        console.log('Courses loaded successfully');
+                        
+                    }, function(error) {
+                        console.error('Error loading training requests:', error);
+                        // Continue even if requests fail to load
+                        updateGroupedDetails();
+                        $scope.coursesLoaded = true;
+                    });
+                } else {
+                    // No planDivId, just update grouped details
+                    updateGroupedDetails();
+                    $scope.coursesLoaded = true;
+                    console.log('Courses loaded successfully');
+                }
             } else {
                 console.error('Error loading plan details:', result.data);
                 bootbox.alert('Error loading training plan details.');
@@ -4027,29 +5542,7 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
         return monthNames[monthNumber - 1] + ' ' + dates;
     };
 
-    // Format time from SQL time format to 0800H-0900H format
-    $scope.formatClassTime = function(timeFrom, timeTo) {
-        if (!timeFrom || !timeTo) {
-            return '';
-        }
-        
-        // Extract HH:mm from time strings (e.g., "11:00:00.0000000" -> "11:00")
-        var fromParts = timeFrom.toString().split(':');
-        var toParts = timeTo.toString().split(':');
-        
-        if (fromParts.length < 2 || toParts.length < 2) {
-            return '';
-        }
-        
-        var fromHour = fromParts[0].padStart(2, '0');
-        var fromMin = fromParts[1].padStart(2, '0');
-        var toHour = toParts[0].padStart(2, '0');
-        var toMin = toParts[1].padStart(2, '0');
-        
-        return fromHour + fromMin + 'H-' + toHour + toMin + 'H';
-    };
-
-    // Group training details by classification
+    // Group training details by type
     $scope.groupedDetails = [];
     
     function updateGroupedDetails() {
@@ -4059,31 +5552,78 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
         }
 
         var groups = {};
-        var classificationData = [];
+        var typeData = [];
 
-        // Group details by classification_name and store classification_id
+        // Group details by type_name and store type_id
+        // UPDATED: November 27, 2025 - Only include courses that have participants (in VIEW mode only)
+        // UPDATED: December 1, 2025 - Always show training requests even without participants
         $scope.planDetails.forEach(function(detail) {
-            var className = detail.classification_name || 'UNCATEGORIZED';
-            var classId = detail.classification_id || 999;
-            
-            if (!groups[className]) {
-                groups[className] = {
-                    name: className,
-                    id: classId,
-                    details: []
-                };
-                classificationData.push(groups[className]);
+            // Check if this course has participants
+            var hasParticipants = false;
+            for (var i = 0; i < $scope.courseParticipants.length; i++) {
+                if ($scope.courseParticipants[i].detailId === detail.id && 
+                    $scope.courseParticipants[i].participants.length > 0) {
+                    hasParticipants = true;
+                    break;
+                }
             }
             
-            groups[className].details.push(detail);
+            // Skip courses without participants ONLY in view mode, BUT always show training requests
+            if (!hasParticipants && $scope.isViewMode && !detail.is_request) {
+                return;
+            }
+            
+            var typeName, typeId;
+            
+            // If type_id is null, group by code prefix (IHS/OTS)
+            if (!detail.type_id || detail.type_id === null) {
+                var codePrefix = detail.code ? detail.code.split('-')[0] : 'OTHERS';
+                
+                if (codePrefix === 'IHS') {
+                    typeId = 'IHS';
+                    typeName = 'In-house';
+                } else if (codePrefix === 'OTS') {
+                    typeId = 'OTS';
+                    typeName = 'Outsource';
+                } else {
+                    typeId = 999;
+                    typeName = 'OTHERS';
+                }
+            } else {
+                typeId = detail.type_id;
+                typeName = detail.type_name || 'OTHERS';
+            }
+            
+            if (!groups[typeName]) {
+                groups[typeName] = {
+                    name: typeName,
+                    id: typeId,
+                    details: []
+                };
+                typeData.push(groups[typeName]);
+            }
+            
+            groups[typeName].details.push(detail);
         });
 
-        // Sort classifications by classification_id in ascending order
-        classificationData.sort(function(a, b) {
-            return (parseInt(a.id) || 999) - (parseInt(b.id) || 999);
+        // Sort types by type_id in ascending order
+        typeData.sort(function(a, b) {
+            // Handle string type IDs (IHS, OTS) separately
+            var aIsString = typeof a.id === 'string' && isNaN(a.id);
+            var bIsString = typeof b.id === 'string' && isNaN(b.id);
+            
+            if (aIsString && bIsString) {
+                return a.id.localeCompare(b.id);
+            } else if (aIsString) {
+                return 1;
+            } else if (bIsString) {
+                return -1;
+            } else {
+                return (parseInt(a.id) || 999) - (parseInt(b.id) || 999);
+            }
         });
 
-        $scope.groupedDetails = classificationData;
+        $scope.groupedDetails = typeData;
         console.log('Grouped Details:', $scope.groupedDetails);
     }
     
@@ -4095,9 +5635,20 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
     // Get continuous index across all classifications (for print view)
     $scope.getContinuousIndex = function(groupIndex, detailIndex) {
         var count = 0;
+        
+        // Count all items in previous groups
         for (var i = 0; i < groupIndex; i++) {
-            count += $scope.groupedDetails[i].details.length;
+            if ($scope.groupedDetails[i] && $scope.groupedDetails[i].details) {
+                if ($scope.filterSignupsOnly) {
+                    // When consolidating, count only filtered items (with signups)
+                    count += $scope.groupedDetails[i].details.filter($scope.signupFilter).length;
+                } else {
+                    // When not consolidating, count all items
+                    count += $scope.groupedDetails[i].details.length;
+                }
+            }
         }
+        
         return count + detailIndex + 1;
     };
     
@@ -4144,8 +5695,8 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
     };
     
     // Add participants (open modal and load employees)
-    $scope.addParticipants = function(detailId, classificationId) {
-        console.log('Add participants clicked for detail ID:', detailId, 'Classification ID:', classificationId);
+    $scope.addParticipants = function(detailId, typeId) {
+        console.log('Add participants clicked for detail ID:', detailId, 'Type ID:', typeId);
         
         // Check if user is authorized (department head or division head)
         if (!$scope.isDepartmentHead) {
@@ -4158,11 +5709,14 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
         
         // UPDATED: October 22, 2025 - Just show modal, don't create entry yet
         // Entry will be created when user clicks Save in the modal
-        proceedToAddParticipants(detailId, classificationId);
+        // UPDATED: November 25, 2025 - Changed from classificationId to typeId
+        proceedToAddParticipants(detailId, typeId);
     };
     
     // ADDED: October 22, 2025 - Separated logic for adding participants
-    function proceedToAddParticipants(detailId, classificationId) {
+    // UPDATED: November 25, 2025 - Changed from classificationId to typeId
+    // UPDATED: November 27, 2025 - Handle training requests differently
+    function proceedToAddParticipants(detailId, typeId) {
         console.log('Proceeding to add participants for detail ID:', detailId);
         
         // Find the selected course detail
@@ -4187,8 +5741,9 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
             course_title: selectedDetail.course_title,
             course_code: selectedDetail.course_code,
             training_course_id: selectedDetail.training_course_id,
-            classification_id: classificationId,
-            required_levels: selectedDetail.required_levels || ''
+            type_id: typeId,
+            required_levels: selectedDetail.required_levels || '',
+            is_request: selectedDetail.is_request || false
         };
         
         // Initialize arrays
@@ -4217,7 +5772,14 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
             // Always load employees when modal opens
             $timeout(function() {
                 console.log('Loading employees after modal opened...');
-                loadEmployeesForTraining(existingParticipantCodes);
+                // Check if this is a training request
+                if ($scope.selectedCourse.is_request) {
+                    console.log('Loading ALL employees for training request (no filtering)');
+                    loadAllEmployeesForRequest(existingParticipantCodes);
+                } else {
+                    console.log('Loading employees with required_levels filtering');
+                    loadEmployeesForTraining(existingParticipantCodes);
+                }
             }, 150);
         } else {
             console.log('ERROR: No division selected!');
@@ -4272,6 +5834,7 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
     
     // Load employees for training selection
     // UPDATED: October 22, 2025 - Added parameter to pre-select existing participants
+    // UPDATED: November 27, 2025 - Use hierarchical filtering based on user's section/division/department
     function loadEmployeesForTraining(existingParticipantCodes) {
         console.log('Loading employees for training...');
         console.log('Required levels:', $scope.selectedCourse.required_levels);
@@ -4299,15 +5862,27 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                 console.log('Required levels array:', requiredLevels);
             }
             
-            // UPDATED: October 22, 2025 - Use selection.division.id to get employees
-            var divisionId = $scope.selection.division.id;
+            var empCode = $scope.authentication.userAccount;
             
-            console.log('=== LOADING EMPLOYEES ===');
-            console.log('selection.division object:', $scope.selection.division);
-            console.log('division_id being sent to API:', divisionId);
-            console.log('Expected division name:', $scope.selection.division.di_name);
+            // UPDATED: December 2, 2025 - Use current plan's division ID instead of user's division
+            var divisionId = null;
+            if ($scope.currentPlanDiv && $scope.currentPlanDiv.div_id) {
+                divisionId = $scope.currentPlanDiv.div_id;
+            } else if ($scope.selection.division && $scope.selection.division.id) {
+                divisionId = $scope.selection.division.id;
+            }
             
-            // Load employees for selected division using new API
+            console.log('=== LOADING EMPLOYEES WITH PLAN DIVISION FILTERING ===');
+            console.log('emp_code:', empCode);
+            console.log('Plan division ID:', divisionId);
+            console.log('Using getEmployeesByDivisionId to filter by plan\'s division');
+            
+            if (!divisionId) {
+                console.log('No division ID available for filtering');
+                return;
+            }
+            
+            // Load employees using plan's division ID
             adminFactory.getEmployeesByDivisionId(divisionId).then(function(empResult) {
                         console.log('=== API RESPONSE ===');
                         console.log('Employees result:', empResult);
@@ -4315,6 +5890,23 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                         if (empResult.data && Array.isArray(empResult.data)) {
                             var allEmployees = empResult.data;
                             console.log('Total employees loaded:', allEmployees.length);
+                            
+                            // ADDED: December 1, 2025 - Remove duplicate employees based on emp_code
+                            var uniqueEmployees = [];
+                            var empCodesSeen = {};
+                            
+                            for (var idx = 0; idx < allEmployees.length; idx++) {
+                                var emp = allEmployees[idx];
+                                if (!empCodesSeen[emp.emp_code]) {
+                                    empCodesSeen[emp.emp_code] = true;
+                                    uniqueEmployees.push(emp);
+                                } else {
+                                    console.log('Duplicate emp_code found and removed:', emp.emp_code);
+                                }
+                            }
+                            
+                            allEmployees = uniqueEmployees;
+                            console.log('Total unique employees after deduplication:', allEmployees.length);
                             
                             // Log first employee to see division info
                             if (allEmployees.length > 0) {
@@ -4389,30 +5981,382 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
         });
     }
     
+    // ADDED: November 27, 2025 - Load all employees for training requests (no filtering by required_levels)
+    // UPDATED: November 27, 2025 - Support hierarchical filtering: section > division > department
+    // UPDATED: November 27, 2025 - Send user's emp_code to get their section/div/dept info from employee_record
+    function loadAllEmployeesForRequest(existingParticipantCodes) {
+        console.log('Loading ALL employees for training request...');
+        console.log('Selected division:', $scope.selection.division);
+        console.log('Selected course:', $scope.selectedCourse);
+        console.log('Existing participant codes:', existingParticipantCodes);
+        
+        if (!$scope.selection.division) {
+            console.log('No division selected');
+            return;
+        }
+        
+        // Clear previous data
+        $scope.recommendedEmployees = [];
+        $scope.otherEmployees = [];
+        
+        var empCode = $scope.authentication.userAccount;
+        
+        // UPDATED: December 2, 2025 - Use current plan's division ID instead of user's division
+        var divisionId = null;
+        if ($scope.currentPlanDiv && $scope.currentPlanDiv.div_id) {
+            divisionId = $scope.currentPlanDiv.div_id;
+        } else if ($scope.selection.division && $scope.selection.division.id) {
+            divisionId = $scope.selection.division.id;
+        }
+        
+        console.log('=== LOADING ALL EMPLOYEES FOR REQUEST WITH PLAN DIVISION ===');
+        console.log('emp_code:', empCode);
+        console.log('Plan division ID:', divisionId);
+        console.log('Using getEmployeesByDivisionId to filter by plan\'s division');
+        
+        if (!divisionId) {
+            console.log('No division ID available for filtering');
+            return;
+        }
+        
+        // Load employees based on plan's division ID
+        adminFactory.getEmployeesByDivisionId(divisionId).then(function(empResult) {
+            console.log('=== API RESPONSE ===');
+            console.log('Employees result:', empResult);
+            
+            if (empResult.data && Array.isArray(empResult.data)) {
+                var allEmployees = empResult.data;
+                console.log('Total employees loaded:', allEmployees.length);
+                console.log('Filtered by user\'s section/division/department from employee_record');
+                
+                // ADDED: December 1, 2025 - Remove duplicate employees based on emp_code
+                var uniqueEmployees = [];
+                var empCodesSeen = {};
+                
+                for (var idx = 0; idx < allEmployees.length; idx++) {
+                    var emp = allEmployees[idx];
+                    if (!empCodesSeen[emp.emp_code]) {
+                        empCodesSeen[emp.emp_code] = true;
+                        uniqueEmployees.push(emp);
+                    } else {
+                        console.log('Duplicate emp_code found and removed:', emp.emp_code);
+                    }
+                }
+                
+                allEmployees = uniqueEmployees;
+                console.log('Total unique employees after deduplication:', allEmployees.length);
+                
+                // For training requests, put all employees in otherEmployees (no recommended list)
+                allEmployees.forEach(function(emp) {
+                    emp.selected = false;
+                    emp.selectedForRemoval = false;
+                    emp.isRecommended = false; // No recommendations for requests
+                    
+                    $scope.otherEmployees.push(emp);
+                });
+                
+                console.log('All employees added to other list:', $scope.otherEmployees.length);
+                
+                // Move existing participants to selectedParticipants
+                if (existingParticipantCodes && existingParticipantCodes.length > 0) {
+                    console.log('Moving existing participants to selected:', existingParticipantCodes);
+                    
+                    for (var i = $scope.otherEmployees.length - 1; i >= 0; i--) {
+                        if (existingParticipantCodes.indexOf($scope.otherEmployees[i].emp_code) !== -1) {
+                            var emp = $scope.otherEmployees.splice(i, 1)[0];
+                            $scope.selectedParticipants.push(emp);
+                        }
+                    }
+                }
+                
+                console.log('Final - Other employees:', $scope.otherEmployees.length);
+                console.log('Final - Pre-selected participants:', $scope.selectedParticipants.length);
+            } else {
+                console.error('No employees data returned');
+            }
+        }, function(error) {
+            console.error('Error loading employees:', error);
+            bootbox.alert({
+                message: '<i class="fa fa-exclamation-triangle" style="color: red; font-size: 24px;"></i><br><br><strong>Error!</strong><br><br>Failed to load employees. Please try again.',
+                className: 'training-bootbox'
+            });
+        });
+    }
+    
     // Move selected employees to participants list
-    // UPDATED: October 21, 2025 - Mark employees with their origin (recommended or other)
+    // UPDATED: December 1, 2025 - Check for duplicates when clicking arrow button
     $scope.moveToSelected = function() {
-        // Move from recommended
+        var duplicates = [];
+        var employeesToMove = [];
+        
+        // Check if this is a training request (skip duplicate check for requests)
+        var isTrainingRequest = $scope.selectedCourse && $scope.selectedCourse.is_request;
+        
+        // Collect employees to move from recommended
         for (var i = $scope.recommendedEmployees.length - 1; i >= 0; i--) {
             if ($scope.recommendedEmployees[i].selected) {
-                var emp = $scope.recommendedEmployees.splice(i, 1)[0];
-                emp.selected = false;
-                emp.selectedForRemoval = false;
-                emp.isRecommended = true; // Mark as came from recommended
-                $scope.selectedParticipants.push(emp);
+                employeesToMove.push({
+                    emp: $scope.recommendedEmployees[i],
+                    fromList: 'recommended',
+                    index: i
+                });
             }
         }
         
-        // Move from other
+        // Collect employees to move from other
         for (var j = $scope.otherEmployees.length - 1; j >= 0; j--) {
             if ($scope.otherEmployees[j].selected) {
-                var emp2 = $scope.otherEmployees.splice(j, 1)[0];
-                emp2.selected = false;
-                emp2.selectedForRemoval = false;
-                emp2.isRecommended = false; // Mark as came from other
-                $scope.selectedParticipants.push(emp2);
+                employeesToMove.push({
+                    emp: $scope.otherEmployees[j],
+                    fromList: 'other',
+                    index: j
+                });
             }
         }
+        
+        if (employeesToMove.length === 0) {
+            return;
+        }
+        
+        // For training requests, skip duplicate check and add directly
+        if (isTrainingRequest) {
+            console.log('Training request - skipping duplicate validation');
+            for (var n = 0; n < employeesToMove.length; n++) {
+                var item = employeesToMove[n];
+                var employee = item.emp;
+                employee.selected = false;
+                employee.selectedForRemoval = false;
+                employee.isRecommended = (item.fromList === 'recommended');
+                $scope.selectedParticipants.push(employee);
+                
+                // FIXED: December 1, 2025 - Remove by emp_code instead of index
+                if (item.fromList === 'recommended') {
+                    for (var ri0 = $scope.recommendedEmployees.length - 1; ri0 >= 0; ri0--) {
+                        if ($scope.recommendedEmployees[ri0].emp_code === employee.emp_code) {
+                            $scope.recommendedEmployees.splice(ri0, 1);
+                            break;
+                        }
+                    }
+                } else {
+                    for (var oi0 = $scope.otherEmployees.length - 1; oi0 >= 0; oi0--) {
+                        if ($scope.otherEmployees[oi0].emp_code === employee.emp_code) {
+                            $scope.otherEmployees.splice(oi0, 1);
+                            break;
+                        }
+                    }
+                }
+            }
+            return;
+        }
+        
+        // For regular training courses, check for duplicates in memory first
+        var courseEntry = $scope.getCourseParticipants($scope.selectedCourse.detailId);
+        
+        if (courseEntry && courseEntry.participants && courseEntry.participants.length > 0) {
+            for (var m = 0; m < employeesToMove.length; m++) {
+                var empToCheck = employeesToMove[m].emp;
+                for (var p = 0; p < courseEntry.participants.length; p++) {
+                    if (courseEntry.participants[p].emp_code === empToCheck.emp_code) {
+                        duplicates.push(empToCheck.emp_fname + ' ' + empToCheck.emp_lname + ' (' + empToCheck.emp_code + ')');
+                        empToCheck.selected = false;
+                        break;
+                    }
+                }
+            }
+        }
+        
+        // If duplicates found in memory, show notification and stop
+        if (duplicates.length > 0) {
+            var memDupList = duplicates.join('<br>');
+            bootbox.alert({
+                message: '<i class="fa fa-exclamation-triangle" style="color: orange; font-size: 24px;"></i><br><br><strong>Duplicate Participants Found</strong><br><br>The following employees are already participants in this course:<br><br>' + memDupList,
+                className: 'training-bootbox'
+            });
+            return;
+        }
+        
+        // Also check against already selected participants in the modal
+        var alreadySelectedDups = [];
+        for (var q = 0; q < employeesToMove.length; q++) {
+            var empToMove = employeesToMove[q].emp;
+            for (var r = 0; r < $scope.selectedParticipants.length; r++) {
+                if ($scope.selectedParticipants[r].emp_code === empToMove.emp_code) {
+                    alreadySelectedDups.push(empToMove.emp_fname + ' ' + empToMove.emp_lname + ' (' + empToMove.emp_code + ')');
+                    empToMove.selected = false;
+                    break;
+                }
+            }
+        }
+        
+        if (alreadySelectedDups.length > 0) {
+            var selDupList = alreadySelectedDups.join('<br>');
+            bootbox.alert({
+                message: '<i class="fa fa-exclamation-triangle" style="color: orange; font-size: 24px;"></i><br><br><strong>Already Selected</strong><br><br>The following employees are already in the selected list:<br><br>' + selDupList,
+                className: 'training-bootbox'
+            });
+            return;
+        }
+        
+        // Check database for duplicates (works even without planDivId)
+        var empCodesToCheck = [];
+        for (var s = 0; s < employeesToMove.length; s++) {
+            empCodesToCheck.push(employeesToMove[s].emp.emp_code);
+        }
+        
+        // UPDATED: December 1, 2025 - Check using training_plan_details_id
+        console.log('DEBUG - selectedCourse object:', $scope.selectedCourse);
+        console.log('DEBUG - training_plan_details_id:', $scope.selectedCourse ? $scope.selectedCourse.detailId : 'undefined');
+        console.log('DEBUG - planDivId value:', $scope.planDivId);
+        console.log('DEBUG - emp_codes to check:', empCodesToCheck);
+        
+        if (!$scope.selectedCourse || !$scope.selectedCourse.detailId) {
+            console.error('ERROR: selectedCourse.detailId is missing!');
+            bootbox.alert({
+                message: '<i class="fa fa-exclamation-triangle" style="color: orange; font-size: 24px;"></i><br><br><strong>Error</strong><br><br>Course information is missing. Please close and reopen the modal.',
+                className: 'training-bootbox'
+            });
+            return;
+        }
+        
+        // Call API - check if employee already participant with this training_plan_details_id
+        var checkData = {
+            training_plan_details_id: $scope.selectedCourse.detailId,
+            training_plan_div_id: $scope.planDivId || 0,
+            emp_codes: empCodesToCheck
+        };
+        
+        console.log('DEBUG - checkData being sent to API:', checkData);
+        
+        adminFactory.checkDuplicateParticipants(checkData).then(function(response) {
+            if (response.data && response.data.success) {
+                var existingParticipants = response.data.existing_participants || [];
+                
+                // Process each employee
+                for (var s = employeesToMove.length - 1; s >= 0; s--) {
+                    var item3 = employeesToMove[s];
+                    var employee3 = item3.emp;
+                    
+                    // Check if this employee is a duplicate
+                    var isDuplicate = false;
+                    var duplicateInfo = null;
+                    
+                    for (var t = 0; t < existingParticipants.length; t++) {
+                        var existingPart = existingParticipants[t];
+                        // UPDATED: December 1, 2025 - Handle new object format with details
+                        var empCode = typeof existingPart === 'string' ? existingPart : existingPart.emp_code;
+                        
+                        if (empCode === employee3.emp_code) {
+                            isDuplicate = true;
+                            duplicateInfo = existingPart;
+                            
+                            // Build duplicate message with details
+                            var dupMsg = employee3.emp_fname + ' ' + employee3.emp_lname + ' (' + employee3.emp_code + ')';
+                            if (typeof existingPart === 'object') {
+                                dupMsg += '<br><span style="font-size: 11px; color: #666; margin-left: 20px;">';
+                                dupMsg += 'Status: <strong>' + existingPart.status_name + '</strong>';
+                                if (existingPart.created_by_name) {
+                                    dupMsg += ' | Created by: ' + existingPart.created_by_name;
+                                }
+                                dupMsg += '</span>';
+                            }
+                            duplicates.push(dupMsg);
+                            employee3.selected = false;
+                            break;
+                        }
+                    }
+                    
+                    // If not duplicate, move to selected list
+                    if (!isDuplicate) {
+                        employee3.selected = false;
+                        employee3.selectedForRemoval = false;
+                        employee3.isRecommended = (item3.fromList === 'recommended');
+                        $scope.selectedParticipants.push(employee3);
+                        
+                        // FIXED: December 1, 2025 - Remove by emp_code instead of index to avoid index shifting issues
+                        if (item3.fromList === 'recommended') {
+                            for (var ri = $scope.recommendedEmployees.length - 1; ri >= 0; ri--) {
+                                if ($scope.recommendedEmployees[ri].emp_code === employee3.emp_code) {
+                                    $scope.recommendedEmployees.splice(ri, 1);
+                                    break;
+                                }
+                            }
+                        } else {
+                            for (var oi = $scope.otherEmployees.length - 1; oi >= 0; oi--) {
+                                if ($scope.otherEmployees[oi].emp_code === employee3.emp_code) {
+                                    $scope.otherEmployees.splice(oi, 1);
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                // Show notification if duplicates found
+                if (duplicates.length > 0) {
+                    var duplicateList = duplicates.join('<br>');
+                    bootbox.alert({
+                        message: '<i class="fa fa-exclamation-triangle" style="color: orange; font-size: 24px;"></i><br><br><strong>Duplicate Participants Found</strong><br><br>The following employees are already participants in this course:<br><br>' + duplicateList,
+                        className: 'training-bootbox'
+                    });
+                }
+            } else {
+                console.error('Error checking duplicates:', response.data);
+                // On error, add anyway
+                for (var u = 0; u < employeesToMove.length; u++) {
+                    var item4 = employeesToMove[u];
+                    var employee4 = item4.emp;
+                    employee4.selected = false;
+                    employee4.selectedForRemoval = false;
+                    employee4.isRecommended = (item4.fromList === 'recommended');
+                    $scope.selectedParticipants.push(employee4);
+                    
+                    // FIXED: December 1, 2025 - Remove by emp_code instead of index
+                    if (item4.fromList === 'recommended') {
+                        for (var ri2 = $scope.recommendedEmployees.length - 1; ri2 >= 0; ri2--) {
+                            if ($scope.recommendedEmployees[ri2].emp_code === employee4.emp_code) {
+                                $scope.recommendedEmployees.splice(ri2, 1);
+                                break;
+                            }
+                        }
+                    } else {
+                        for (var oi2 = $scope.otherEmployees.length - 1; oi2 >= 0; oi2--) {
+                            if ($scope.otherEmployees[oi2].emp_code === employee4.emp_code) {
+                                $scope.otherEmployees.splice(oi2, 1);
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }, function(error) {
+            console.error('Error checking duplicates:', error);
+            // On error, add anyway
+            for (var v = 0; v < employeesToMove.length; v++) {
+                var item5 = employeesToMove[v];
+                var employee5 = item5.emp;
+                employee5.selected = false;
+                employee5.selectedForRemoval = false;
+                employee5.isRecommended = (item5.fromList === 'recommended');
+                $scope.selectedParticipants.push(employee5);
+                
+                // FIXED: December 1, 2025 - Remove by emp_code instead of index
+                if (item5.fromList === 'recommended') {
+                    for (var ri3 = $scope.recommendedEmployees.length - 1; ri3 >= 0; ri3--) {
+                        if ($scope.recommendedEmployees[ri3].emp_code === employee5.emp_code) {
+                            $scope.recommendedEmployees.splice(ri3, 1);
+                            break;
+                        }
+                    }
+                } else {
+                    for (var oi3 = $scope.otherEmployees.length - 1; oi3 >= 0; oi3--) {
+                        if ($scope.otherEmployees[oi3].emp_code === employee5.emp_code) {
+                            $scope.otherEmployees.splice(oi3, 1);
+                            break;
+                        }
+                    }
+                }
+            }
+        });
     };
     
     // Move selected participants back to available list
@@ -4435,6 +6379,7 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
     };
     
     // Save participants
+    // UPDATED: December 1, 2025 - Simplified, validation happens on arrow click
     $scope.saveParticipants = function() {
         if ($scope.selectedParticipants.length === 0) {
             bootbox.alert({
@@ -4543,6 +6488,99 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
         }, 300); // Wait for modal hide animation
     };
     
+    // Request Training Modal Functions
+    $scope.trainingRequest = {
+        name: '',
+        description: '',
+        class_hours: null,
+        cost_per_hour: null,
+        cost_per_pax: null
+    };
+    
+    // Auto-calculate cost_per_pax function
+    $scope.calculateTrainingCost = function() {
+        if ($scope.trainingRequest.class_hours && $scope.trainingRequest.cost_per_hour) {
+            $scope.trainingRequest.cost_per_pax = parseFloat($scope.trainingRequest.class_hours) * parseFloat($scope.trainingRequest.cost_per_hour);
+        } else {
+            $scope.trainingRequest.cost_per_pax = 0;
+        }
+    };
+    
+    // Watch for changes in class_hours or cost_per_hour
+    $scope.$watch('trainingRequest.class_hours', function(newVal, oldVal) {
+        if (newVal !== oldVal) {
+            $scope.calculateTrainingCost();
+        }
+    });
+    
+    $scope.$watch('trainingRequest.cost_per_hour', function(newVal, oldVal) {
+        if (newVal !== oldVal) {
+            $scope.calculateTrainingCost();
+        }
+    });
+    
+    $scope.openRequestTrainingModal = function() {
+        // Reset form
+        $scope.trainingRequest = {
+            name: '',
+            description: '',
+            class_hours: null,
+            cost_per_hour: null,
+            cost_per_pax: 0
+        };
+        
+        $('#requestTrainingModal').modal('show');
+    };
+    
+    $scope.submitTrainingRequest = function() {
+        if (!$scope.trainingRequest.name) {
+            bootbox.alert('Please enter the Training Name.');
+            return;
+        }
+        
+        // Create a new training detail object with request data
+        var newDetail = {
+            id: 'request_' + Date.now(), // Temporary ID
+            course_id: null, // No course ID for requests
+            course_code: 'REQ-' + (Date.now().toString().slice(-4)), // Generate request code
+            course_title: $scope.trainingRequest.name,
+            course_description: $scope.trainingRequest.description || '',
+            classification_id: null,
+            classification_name: 'Requested Trainings',
+            type_id: 'request',
+            type_name: 'Requested Trainings',
+            class_hours: $scope.trainingRequest.class_hours,
+            cost_per_hour: $scope.trainingRequest.cost_per_hour || 0,
+            training_cost: $scope.trainingRequest.cost_per_pax || 0,
+            project_classes_count: 0,
+            participants: '',
+            is_request: true, // Flag to identify this as a request
+            // Store request-specific fields for saving to database
+            request_name: $scope.trainingRequest.name,
+            request_description: $scope.trainingRequest.description,
+            request_class_hours: $scope.trainingRequest.class_hours,
+            request_cost_per_hour: $scope.trainingRequest.cost_per_hour || 0,
+            request_cost_per_pax: $scope.trainingRequest.cost_per_pax || 0
+        };
+        
+        // Add to planDetails
+        $scope.planDetails.push(newDetail);
+        
+        // Update grouped details
+        updateGroupedDetails();
+        
+        // Close modal
+        $('#requestTrainingModal').modal('hide');
+        
+        // Show success message
+        bootbox.alert({
+            message: '<i class="fa fa-check-circle" style="color: green; font-size: 24px;"></i><br><br>' +
+                     '<strong>Requested Training Added</strong><br><br>' +
+                     'The requested training has been added to your plan. It will be saved when you submit the training plan.',
+            className: 'training-bootbox'
+        });
+    };
+    
     // ADDED: October 22, 2025 - Get participants for a specific course
     $scope.getCourseParticipants = function(detailId) {
         for (var i = 0; i < $scope.courseParticipants.length; i++) {
@@ -4551,6 +6589,28 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
             }
         }
         return null;
+    };
+    
+    // ADDED: December 1, 2025 - Check if group has any courses with participants (for print layout)
+    // ADDED: December 1, 2025 - Check if group has any courses with participants (for print layout)
+    // UPDATED: December 1, 2025 - Also show groups with training requests even without participants
+    $scope.groupHasParticipants = function(group) {
+        if (!group || !group.details) return false;
+        for (var i = 0; i < group.details.length; i++) {
+            var detail = group.details[i];
+            
+            // Show group if it has training requests (even without participants)
+            if (detail.is_request) {
+                return true;
+            }
+            
+            // Show group if any course has participants
+            var courseEntry = $scope.getCourseParticipants(detail.id);
+            if (courseEntry && courseEntry.participants.length > 0) {
+                return true;
+            }
+        }
+        return false;
     };
     
     // ADDED: October 22, 2025 - Remove participant from course
@@ -4579,6 +6639,21 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
     // ADDED: October 22, 2025 - Save as Draft
     // UPDATED: October 22, 2025 - Save as Draft (Create or Update)
     $scope.saveDraft = function() {
+        // Check master plan status first
+        if ($scope.selectedMasterPlan && $scope.selectedMasterPlan.status !== 'FP') {
+            var statusDisplay = $scope.selectedMasterPlan.status === 'FR' ? 'For Review' :
+                               $scope.selectedMasterPlan.status === 'FVP' ? 'For VP Approval' :
+                               $scope.selectedMasterPlan.status === 'FAP' ? 'For All Approvers' :
+                               $scope.selectedMasterPlan.status === 'A' ? 'Approved' :
+                               $scope.selectedMasterPlan.status === 'X' ? 'Completed' :
+                               $scope.selectedMasterPlan.status;
+            
+            bootbox.alert({
+                message: '<div style="text-align: center; padding: 20px;"><i class="fa fa-exclamation-triangle" style="color: #f0ad4e; font-size: 48px;"></i><br><br><h4 style="color: #f0ad4e; margin: 20px 0 10px 0;">Cannot Save Training Plan</h4><p style="font-size: 16px; color: #333; line-height: 1.5;">This training plan cannot be saved because the master training plan is currently in <strong>"' + statusDisplay + '"</strong> status and is undergoing approval process.</p><p style="font-size: 14px; color: #666; margin-top: 15px;"><i class="fa fa-info-circle"></i> Training plans can only be saved when the master plan status is <strong>"For Planning"</strong>.</p></div>',
+                className: 'training-bootbox'
+            });
+            return;
+        }
       
         var totalParticipants = 0;
         for (var i = 0; i < $scope.courseParticipants.length; i++) {
@@ -4615,10 +6690,37 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
     };
     
     // UPDATED: October 22, 2025 - Submit training plan with status based on user role
+    // UPDATED: December 1, 2025 - Allow submitting if there are training requests without participants
     $scope.submitTrainingPlan = function() {
-        if (!$scope.courseParticipants || $scope.courseParticipants.length === 0) {
+        // Check master plan status first
+        if ($scope.selectedMasterPlan && $scope.selectedMasterPlan.status !== 'FP') {
+            var statusDisplay = $scope.selectedMasterPlan.status === 'FR' ? 'For Review' :
+                               $scope.selectedMasterPlan.status === 'FVP' ? 'For VP Approval' :
+                               $scope.selectedMasterPlan.status === 'FAP' ? 'For All Approvers' :
+                               $scope.selectedMasterPlan.status === 'A' ? 'Approved' :
+                               $scope.selectedMasterPlan.status === 'X' ? 'Completed' :
+                               $scope.selectedMasterPlan.status;
+            
             bootbox.alert({
-                message: 'Please add at least one participant before submitting.',
+                message: '<div style="text-align: center; padding: 20px;"><i class="fa fa-exclamation-triangle" style="color: #f0ad4e; font-size: 48px;"></i><br><br><h4 style="color: #f0ad4e; margin: 20px 0 10px 0;">Cannot Submit Training Plan</h4><p style="font-size: 16px; color: #333; line-height: 1.5;">This training plan cannot be submitted because the master training plan is currently in <strong>"' + statusDisplay + '"</strong> status and is undergoing approval process.</p><p style="font-size: 14px; color: #666; margin-top: 15px;"><i class="fa fa-info-circle"></i> Training plans can only be submitted when the master plan status is <strong>"For Planning"</strong>.</p></div>',
+                className: 'training-bootbox'
+            });
+            return;
+        }
+        
+        // Check if there are any training requests in planDetails
+        var hasTrainingRequests = false;
+        for (var r = 0; r < $scope.planDetails.length; r++) {
+            if ($scope.planDetails[r].is_request) {
+                hasTrainingRequests = true;
+                break;
+            }
+        }
+        
+        // Require participants only if there are no training requests
+        if ((!$scope.courseParticipants || $scope.courseParticipants.length === 0) && !hasTrainingRequests) {
+            bootbox.alert({
+                message: 'Please add at least one participant or training request before submitting.',
                 className: 'training-bootbox'
             });
             return;
@@ -4634,6 +6736,24 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
             totalParticipants += $scope.courseParticipants[i].participants.length;
         }
         
+        // Count training requests
+        var totalRequests = 0;
+        for (var q = 0; q < $scope.planDetails.length; q++) {
+            if ($scope.planDetails[q].is_request) {
+                totalRequests++;
+            }
+        }
+        
+        // Build message based on what's included
+        var messageContent = '';
+        if (totalParticipants > 0 && totalRequests > 0) {
+            messageContent = 'with <strong>' + totalParticipants + ' participants</strong> across <strong>' + $scope.courseParticipants.length + ' courses</strong> and <strong>' + totalRequests + ' training request(s)</strong>';
+        } else if (totalParticipants > 0) {
+            messageContent = 'with <strong>' + totalParticipants + ' participants</strong> across <strong>' + $scope.courseParticipants.length + ' courses</strong>';
+        } else {
+            messageContent = 'with <strong>' + totalRequests + ' training request(s)</strong>';
+        }
+        
         // UPDATED: November 10, 2025 - Use proper status codes
         // ALWAYS submit as 'S' (Submitted) - requires approval workflow
         // Department Head will approve through separate approval process
@@ -4643,7 +6763,7 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
         console.log('Determined status:', status, 'Display:', statusDisplay);
         
         bootbox.confirm({
-            message: '<i class="fa fa-paper-plane"></i> <strong>Submit Training Plan</strong><br><br>Are you sure you want to submit this training plan with <strong>' + totalParticipants + ' participants</strong> across <strong>' + $scope.courseParticipants.length + ' courses</strong>?<br><br><span style="color: #337ab7;"><i class="fa fa-info-circle"></i> Status will be set to: <strong>' + statusDisplay + '</strong></span>',
+            message: '<i class="fa fa-paper-plane"></i> <strong>Submit Training Plan</strong><br><br>Are you sure you want to submit this training plan ' + messageContent + '?<br><br><span style="color: #337ab7;"><i class="fa fa-info-circle"></i> Status will be set to: <strong>' + statusDisplay + '</strong></span>',
             className: 'training-bootbox',
             buttons: {
                 confirm: {
@@ -4688,6 +6808,13 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
         // Format participants as comma-separated emp_codes for each course
         var participantsToSave = [];
         
+        // ADDED: November 27, 2025 - Separate training requests from regular courses
+        var trainingRequests = [];
+        
+        // UPDATED: December 1, 2025 - Process training requests from planDetails (includes requests without participants)
+        // First, collect all training request IDs that have been processed
+        var processedRequestIds = [];
+        
         for (var i = 0; i < $scope.courseParticipants.length; i++) {
             var courseEntry = $scope.courseParticipants[i];
             var empCodes = [];
@@ -4697,12 +6824,53 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                 empCodes.push(courseEntry.participants[j].emp_code);
             }
             
-            // Create entry for this course
-            participantsToSave.push({
-                training_plan_details_id: courseEntry.detailId,
-                plan_participants: empCodes.join(','), // Format: "A24026,A24025"
-                actual_participants: '' // Empty for now, filled during actual training
-            });
+            // Check if this is a training request
+            var isRequest = false;
+            var requestData = null;
+            for (var k = 0; k < $scope.planDetails.length; k++) {
+                if ($scope.planDetails[k].id === courseEntry.detailId && $scope.planDetails[k].is_request) {
+                    isRequest = true;
+                    requestData = $scope.planDetails[k];
+                    break;
+                }
+            }
+            
+            if (isRequest && requestData) {
+                // Add to training requests array (with participants)
+                trainingRequests.push({
+                    name: requestData.request_name,
+                    description: requestData.request_description,
+                    class_hours: requestData.request_class_hours,
+                    cost_per_hour: requestData.request_cost_per_hour,
+                    cost_per_pax: requestData.request_cost_per_pax,
+                    participants: empCodes.join(',') // Format: "05-083,12-081,A24021"
+                });
+                processedRequestIds.push(courseEntry.detailId);
+            } else {
+                // Create entry for regular courses
+                participantsToSave.push({
+                    training_plan_details_id: courseEntry.detailId,
+                    plan_participants: empCodes.join(','), // Format: "A24026,A24025"
+                    actual_participants: '' // Empty for now, filled during actual training
+                });
+            }
+        }
+        
+        // ADDED: December 1, 2025 - Add training requests WITHOUT participants
+        // Check planDetails for requests that weren't in courseParticipants
+        for (var m = 0; m < $scope.planDetails.length; m++) {
+            var detail = $scope.planDetails[m];
+            if (detail.is_request && processedRequestIds.indexOf(detail.id) === -1) {
+                // This is a training request without participants - include it anyway
+                trainingRequests.push({
+                    name: detail.request_name,
+                    description: detail.request_description,
+                    class_hours: detail.request_class_hours,
+                    cost_per_hour: detail.request_cost_per_hour,
+                    cost_per_pax: detail.request_cost_per_pax,
+                    participants: '' // No participants
+                });
+            }
         }
         
         // IMPORTANT: Check if this is an UPDATE or CREATE
@@ -4718,10 +6886,37 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
             // NOTE: November 10, 2025 - dept_approver is automatically fetched from department_head table in API
             
             console.log('Updating existing training plan div:', updateData);
+            console.log('Training requests to save:', trainingRequests);
             
             adminFactory.updateTrainingPlanDivision(updateData)
                 .then(function(response) {
                     if (response.data && response.data.success) {
+                        // Save training requests if any
+                        if (trainingRequests.length > 0) {
+                            console.log('Saving training requests...');
+                            var requestData = {
+                                training_plan_id: $scope.selectedMasterPlan.id,
+                                training_plan_div_id: $scope.planDivId,
+                                requests: trainingRequests
+                            };
+                            
+                            console.log('Request data being sent:', requestData);
+                            
+                            adminFactory.saveTrainingPlanRequests(requestData)
+                                .then(function(requestResponse) {
+                                    console.log('Training requests save response:', requestResponse);
+                                    if (!requestResponse.data || !requestResponse.data.success) {
+                                        console.error('Error saving training requests:', requestResponse.data);
+                                    } else {
+                                        console.log('Training requests saved successfully!');
+                                    }
+                                }, function(error) {
+                                    console.error('Error saving training requests:', error);
+                                });
+                        } else {
+                            console.log('No training requests to save');
+                        }
+                        
                         var totalSaved = 0;
                         for (var i = 0; i < $scope.courseParticipants.length; i++) {
                             totalSaved += $scope.courseParticipants[i].participants.length;
@@ -4735,8 +6930,32 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                                           status === 'S' ? 'Submitted' :
                                           status === 'A' ? 'Approved' : status;
                         
+                        // Build success message with approver info - UPDATED: December 1, 2025
+                        var successMessage = '<i class="fa fa-check-circle" style="color: green; font-size: 24px;"></i><br><br><strong>Success!</strong><br><br>Training plan ' + statusMessage;
+                        
+                        // Add participants info if any
+                        if (totalSaved > 0) {
+                            successMessage += ' with <strong>' + totalSaved + ' participants</strong> across <strong>' + $scope.courseParticipants.length + ' courses</strong>';
+                        }
+                        
+                        // Add request count if any
+                        if (trainingRequests.length > 0) {
+                            if (totalSaved > 0) {
+                                successMessage += ' and <strong>' + trainingRequests.length + ' training request(s)</strong>';
+                            } else {
+                                successMessage += ' with <strong>' + trainingRequests.length + ' training request(s)</strong>';
+                            }
+                        }
+                        
+                        successMessage += '.<br><br><span style="color: #337ab7;"><i class="fa fa-info-circle"></i> Status: <strong>' + displayStatus + '</strong></span>';
+                        
+                        // Add approver info if status is Submitted
+                        if (status === 'S' && response.data.dept_approver_name) {
+                            successMessage += '<br><br><div style="border-top: 1px solid #ddd; margin-top: 15px; padding-top: 15px;"><i class="fa fa-user"></i> <strong>Next Approver:</strong><br>' + response.data.dept_approver_name + '</div>';
+                        }
+                        
                         bootbox.alert({
-                            message: '<i class="fa fa-check-circle" style="color: green; font-size: 24px;"></i><br><br><strong>Success!</strong><br><br>Training plan ' + statusMessage + ' with <strong>' + totalSaved + ' participants</strong>.<br><br><span style="color: #337ab7;"><i class="fa fa-info-circle"></i> Status: <strong>' + displayStatus + '</strong></span><br><br>',
+                            message: successMessage,
                             className: 'training-bootbox',
                            
                         });
@@ -4777,6 +6996,35 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                         $scope.planDivId = response.data.id;
                         $scope.isCreateMode = false;
                         
+                        console.log('Training plan div created with ID:', $scope.planDivId);
+                        console.log('Training requests to save:', trainingRequests);
+                        
+                        // Save training requests if any
+                        if (trainingRequests.length > 0) {
+                            console.log('Saving training requests...');
+                            var requestData = {
+                                training_plan_id: $scope.selectedMasterPlan.id,
+                                training_plan_div_id: $scope.planDivId,
+                                requests: trainingRequests
+                            };
+                            
+                            console.log('Request data being sent:', requestData);
+                            
+                            adminFactory.saveTrainingPlanRequests(requestData)
+                                .then(function(requestResponse) {
+                                    console.log('Training requests save response:', requestResponse);
+                                    if (!requestResponse.data || !requestResponse.data.success) {
+                                        console.error('Error saving training requests:', requestResponse.data);
+                                    } else {
+                                        console.log('Training requests saved successfully!');
+                                    }
+                                }, function(error) {
+                                    console.error('Error saving training requests:', error);
+                                });
+                        } else {
+                            console.log('No training requests to save');
+                        }
+                        
                         var totalSaved = 0;
                         for (var i = 0; i < $scope.courseParticipants.length; i++) {
                             totalSaved += $scope.courseParticipants[i].participants.length;
@@ -4790,8 +7038,32 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                                           status === 'S' ? 'Submitted' :
                                           status === 'A' ? 'Approved' : status;
                         
+                        // Build success message with approver info - UPDATED: December 1, 2025
+                        var successMessage = '<i class="fa fa-check-circle" style="color: green; font-size: 24px;"></i><br><br><strong>Success!</strong><br><br>Training plan ' + statusMessage;
+                        
+                        // Add participants info if any
+                        if (totalSaved > 0) {
+                            successMessage += ' with <strong>' + totalSaved + ' participants</strong> across <strong>' + $scope.courseParticipants.length + ' courses</strong>';
+                        }
+                        
+                        // Add request count if any
+                        if (trainingRequests.length > 0) {
+                            if (totalSaved > 0) {
+                                successMessage += ' and <strong>' + trainingRequests.length + ' training request(s)</strong>';
+                            } else {
+                                successMessage += ' with <strong>' + trainingRequests.length + ' training request(s)</strong>';
+                            }
+                        }
+                        
+                        successMessage += '.<br><br><strong>Status: ' + displayStatus + '</strong>';
+                        
+                        // Add approver info if status is Submitted
+                        if (status === 'S' && response.data.dept_approver_name) {
+                            successMessage += '<br><br><div style="border-top: 1px solid #ddd; margin-top: 15px; padding-top: 15px;"><i class="fa fa-user"></i> <strong>Next Approver:</strong><br>' + response.data.dept_approver_name + '</div>';
+                        }
+                        
                         bootbox.alert({
-                            message: '<i class="fa fa-check-circle" style="color: green; font-size: 24px;"></i><br><br><strong>Success!</strong><br><br>Training plan ' + statusMessage + ' with <strong>' + totalSaved + ' participants</strong>.<br><br><strong>Status: ' + displayStatus + '</strong><br>',
+                            message: successMessage,
                             className: 'training-bootbox',
                             callback: function() {
                                 $state.go('training-plan-list', {}, {reload: true});
@@ -4967,8 +7239,15 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                     adminFactory.submitTrainingPlanDivision(planDiv.id)
                         .then(function(response) {
                             if (response.data && response.data.success) {
+                                // Show approver information
+                                var approverMessage = '<i class="fa fa-check-circle" style="color: green; font-size: 24px;"></i><br><br><strong>Success!</strong><br><br>Training plan submitted successfully!';
+                                
+                                if (planDiv.dept_approver_name) {
+                                    approverMessage += '<br><br><div style="border-top: 1px solid #ddd; margin-top: 15px; padding-top: 15px;"><i class="fa fa-user"></i> <strong>Next Approver:</strong><br>' + planDiv.dept_approver_name + '</div>';
+                                }
+                                
                                 bootbox.alert({
-                                    message: '<i class="fa fa-check-circle" style="color: green; font-size: 24px;"></i><br><br><strong>Success!</strong><br><br>Training plan submitted successfully!',
+                                    message: approverMessage,
                                     className: 'training-bootbox',
                                     callback: function() {
                                         $scope.loadMyTrainingPlanDivisions();
@@ -5009,12 +7288,38 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
     
     // ADDED: November 10, 2025 - Approve training plan division
     $scope.approvePlan = function() {
+        // Check master plan status first
+        if ($scope.selectedMasterPlan && $scope.selectedMasterPlan.status !== 'FP') {
+            var statusDisplay = $scope.selectedMasterPlan.status === 'FR' ? 'For Review' :
+                               $scope.selectedMasterPlan.status === 'FVP' ? 'For VP Approval' :
+                               $scope.selectedMasterPlan.status === 'FAP' ? 'For All Approvers' :
+                               $scope.selectedMasterPlan.status === 'A' ? 'Approved' :
+                               $scope.selectedMasterPlan.status === 'X' ? 'Completed' :
+                               $scope.selectedMasterPlan.status;
+            
+            bootbox.alert({
+                message: '<div style="text-align: center; padding: 20px;"><i class="fa fa-exclamation-triangle" style="color: #f0ad4e; font-size: 48px;"></i><br><br><h4 style="color: #f0ad4e; margin: 20px 0 10px 0;">Cannot Approve Training Plan</h4><p style="font-size: 16px; color: #333; line-height: 1.5;">This training plan cannot be approved because the master training plan is currently in <strong>"' + statusDisplay + '"</strong> status and is undergoing approval process.</p><p style="font-size: 14px; color: #666; margin-top: 15px;"><i class="fa fa-info-circle"></i> Training plans can only be approved when the master plan status is <strong>"For Planning"</strong>.</p></div>',
+                className: 'training-bootbox'
+            });
+            return;
+        }
+        
         bootbox.confirm({
             title: '<i class="fa fa-check-circle"></i> Approve Training Plan',
-            message: '<p>Are you sure you want to approve this training plan?</p><p>This will allow the division to proceed with the training courses.</p>',
+            message: '<p>Are you sure you want to approved this training plan?</p>',
             buttons: {
                 confirm: {
-                    label: '<i class="fa fa-check"></i> Yes, Approve',
+                    label: '<i class="fa fa-check"></i> Yes, Approved',
+                    className: 'btn-success'
+                },
+                cancel: {
+                    label: '<i class="fa fa-times"></i> Cancel',
+                    className: 'btn-default'
+                }
+            },
+            buttons: {
+                confirm: {
+                    label: '<i class="fa fa-check"></i> Yes, Approved',
                     className: 'btn-success'
                 },
                 cancel: {

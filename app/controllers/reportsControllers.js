@@ -4655,12 +4655,24 @@ app.controller('pmaReports', function($scope, $rootScope, authService, adminFact
 
     
     $scope.empDetails = appDetails;
+    $scope.isEditingDates = false; // Initialize date editing state
+    $scope.originalDates = {}; // Store original dates for cancel functionality
+    
     if (["", "N/A", "n/a", "na", "NA"].includes($scope.empDetails.emp_suffix)) {
       $scope.empDetails.emp_suffix = "";
     }
-
+    
+    
     $scope.approvalSteps = getStepper( $scope.empDetails);
     if($scope.empDetails.type == 'NEW HIRE'){
+      // Convert date strings to Date objects for proper display
+        if ($scope.empDetails.emp_hdate) {
+          $scope.empDetails.emp_hdate = new Date($scope.empDetails.emp_hdate);
+        }
+        if ($scope.empDetails.effectivity_date) {
+          $scope.empDetails.effectivity_date = new Date($scope.empDetails.effectivity_date);
+        }
+
       var tplCrop = `<fieldset>
  
                 <div class="">
@@ -4707,7 +4719,7 @@ app.controller('pmaReports', function($scope, $rootScope, authService, adminFact
                 <div class="row mb-3">
                   <div class="col-xs-12 col-sm-6">
                     <label for="firstName">Employee Name:</label>
-                    <input type="text" id="firstName" class="form-control input-sm" ng-model="empDetails.emp_fname + ' ' + empDetails.emp_mid + ' ' + empDetails.emp_lname +' ' + empDetails.emp_suffix" readonly>
+                    <input type="text" id="firstName" class="form-control input-sm" value="{{empDetails.emp_fname + ' ' + empDetails.emp_mid + ' ' + empDetails.emp_lname + ' ' + empDetails.emp_suffix}}" readonly>
                   </div>
                   <div class="col-xs-12 col-sm-6">
                     <label for="pmaRef">PMA Ref:</label>
@@ -4813,11 +4825,24 @@ app.controller('pmaReports', function($scope, $rootScope, authService, adminFact
                  
                   <div class="col-xs-12 col-sm-6">
                     <label for="dateHired">Date Hired:</label>
-                    <input type="text" id="dateHired" class="form-control input-sm" ng-model="empDetails.emp_hdate" readonly>
+                    <div style="display: flex; align-items: center;">
+                      <input type="date" ng-if="isEditingDates" id="dateHired" class="form-control input-sm" ng-model="empDetails.emp_hdate" style="margin-right: 5px;">
+                      <input type="text" ng-if="!isEditingDates" id="dateHired" class="form-control input-sm" value="{{empDetails.emp_hdate | date:'MM/dd/yyyy'}}" readonly style="margin-right: 5px;">
+                      <button type="button" class="btn btn-xs btn-primary" ng-if="!isEditingDates" ng-click="toggleDateEdit()" title="Edit Dates">
+                        <i class="fa fa-edit"></i>
+                      </button>
+                      <button type="button" class="btn btn-xs btn-success" ng-if="isEditingDates" ng-click="saveDates()" title="Save Dates" style="margin-right: 2px;">
+                        <i class="fa fa-save"></i>
+                      </button>
+                      <button type="button" class="btn btn-xs btn-default" ng-if="isEditingDates" ng-click="cancelDateEdit()" title="Cancel">
+                        <i class="fa fa-times"></i>
+                      </button>
+                    </div>
                   </div>
                   <div class="col-xs-12 col-sm-6">
                     <label for="dateOfEffectivity">Date of Effectivity:</label>
-                    <input type="text" id="dateOfEffectivity" class="form-control input-sm" ng-model="empDetails.effectivity_date" readonly>
+                    <input type="date" ng-if="isEditingDates" id="dateOfEffectivity" class="form-control input-sm" ng-model="empDetails.effectivity_date">
+                    <input type="text" ng-if="!isEditingDates" id="dateOfEffectivity" class="form-control input-sm" value="{{empDetails.effectivity_date | date:'MM/dd/yyyy'}}" readonly>
                   </div>
                 </div>
                
@@ -4903,7 +4928,7 @@ app.controller('pmaReports', function($scope, $rootScope, authService, adminFact
                 <div class="row mb-3">
                   <div class="col-xs-12 col-sm-12 col-md-12">
                     <label for="firstName">Employee Name:</label>
-                    <input type="text" id="firstName" class="form-control input-sm" ng-model="empDetails.emp_fname + ' ' + empDetails.emp_mid + ' ' + empDetails.emp_lname +' ' + empDetails.emp_suffix" readonly>
+                    <input type="text" id="firstName" class="form-control input-sm" ng-model="empDetails.fullName" readonly>
                   </div>
                 </div>
               <br><br>
@@ -5232,6 +5257,64 @@ app.controller('pmaReports', function($scope, $rootScope, authService, adminFact
   $scope.closeDialog = function (){
     bootbox.hideAll();
   }
+  
+  // Toggle date editing mode
+  $scope.toggleDateEdit = function() {
+    $scope.isEditingDates = true;
+    // Store original dates for cancel functionality
+    $scope.originalDates = {
+      emp_hdate: new Date($scope.empDetails.emp_hdate),
+      effectivity_date: new Date($scope.empDetails.effectivity_date)
+    };
+  };
+  
+  // Cancel date editing
+  $scope.cancelDateEdit = function() {
+    $scope.isEditingDates = false;
+    // Restore original dates
+    $scope.empDetails.emp_hdate = $scope.originalDates.emp_hdate;
+    $scope.empDetails.effectivity_date = $scope.originalDates.effectivity_date;
+  };
+  
+  // Save updated dates
+  $scope.saveDates = function() {
+    if (!$scope.empDetails.emp_hdate || !$scope.empDetails.effectivity_date) {
+      bootbox.alert({
+        message: '<i class="fa fa-exclamation-triangle" style="color: orange; font-size: 24px;"></i><br><br><strong>Missing Information</strong><br><br>Both Date Hired and Date of Effectivity are required.',
+        className: 'training-bootbox'
+      });
+      return;
+    }
+    
+    // Prepare data for API call
+    var updateData = {
+      id: $scope.empDetails.id,
+      emp_hdate: $scope.empDetails.emp_hdate,
+      effectivity_date: $scope.empDetails.effectivity_date
+    };
+    
+    console.log('Updating dates:', updateData);
+    
+    // Call API to update dates
+    adminFactory.updatePmaDates(updateData)
+      .then(function(response) {
+        console.log('Dates updated successfully:', response);
+        $scope.isEditingDates = false;
+        
+        bootbox.alert({
+          message: '<i class="fa fa-check-circle" style="color: green; font-size: 24px;"></i><br><br><strong>Success!</strong><br><br>Dates have been updated successfully.',
+          className: 'training-bootbox'
+        });
+      })
+      .catch(function(error) {
+        console.error('Error updating dates:', error);
+        
+        bootbox.alert({
+          message: '<i class="fa fa-exclamation-triangle" style="color: red; font-size: 24px;"></i><br><br><strong>Error!</strong><br><br>Failed to update dates. Please try again.',
+          className: 'training-bootbox'
+        });
+      });
+  };
     
   $scope.today = function() {
       var today = new Date();

@@ -5536,6 +5536,10 @@ $scope.filterByHierarchy = function(item) {
       // $scope.empDetails['effectivity_date'] = '2025-10-10';
     
       if($scope.empDetails['type'] == 'NEW HIRE'){
+        // Convert dates for proper display in date inputs
+        $scope.empDetails.effectivity_date = new Date($scope.empDetails.effectivity_date);
+        $scope.empDetails.emp_hdate = new Date($scope.empDetails.emp_hdate);
+        
         var tplCrop = `
         <div style="max-height: 68vh; overflow-y: auto; overflow-x: hidden; padding-right: 10px;">
           <fieldset style="min-width: 100%; box-sizing: border-box;">
@@ -5687,11 +5691,13 @@ $scope.filterByHierarchy = function(item) {
                
                 <div class="col-xs-12 col-sm-6">
                   <label for="dateHired">Date Hired:</label>
-                  <input type="text" id="dateHired" class="form-control input-sm" ng-model="empDetails.emp_hdate" readonly>
+                  <input type="date" ng-if="empDetails.status == '1'" id="dateHired" class="form-control input-sm" ng-model="empDetails.emp_hdate">
+                  <input type="text" ng-if="empDetails.status != '1'" id="dateHired" class="form-control input-sm" value="{{empDetails.emp_hdate | date:'MM/dd/yyyy'}}" readonly>
                 </div>
                 <div class="col-xs-12 col-sm-6">
                   <label for="dateOfEffectivity">Date of Effectivity:</label>
-                  <input type="text" id="dateOfEffectivity" class="form-control input-sm" ng-model="empDetails.effectivity_date" readonly>
+                  <input type="date" ng-if="empDetails.status == '1'" id="dateOfEffectivity" class="form-control input-sm" ng-model="empDetails.effectivity_date">
+                  <input type="text" ng-if="empDetails.status != '1'" id="dateOfEffectivity" class="form-control input-sm" value="{{empDetails.effectivity_date | date:'MM/dd/yyyy'}}" readonly>
                 </div>
               </div>
               <br>

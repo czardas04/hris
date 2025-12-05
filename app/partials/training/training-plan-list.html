@@ -16,10 +16,10 @@
                             <div class="form-group">
                                 <div class="inner-addon right-addon">
                                     <i class="glyphicon glyphicon-search"></i>
-                                    <input type="text" ng-model="search.$" class="form-control input-sm" placeholder="Search">
+                                    <input type="text" ng-model="searchText" class="form-control input-sm" placeholder="Search">
                                 </div>
                             </div>
-                            <select class="form-control input-sm" ng-model="search.status" ng-options="opt.code as opt.label for opt in statusOptions">
+                            <select class="form-control input-sm" ng-model="statusFilter" ng-options="opt.code as opt.label for opt in statusOptions">
                                 <option value="">All Status</option>
                             </select>
                         </form>
@@ -37,7 +37,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr dir-paginate="planDiv in myTrainingPlanDivisions|orderBy:'tp_year':true|filter:search.$|itemsPerPage:10 track by planDiv.id">
+                            <tr dir-paginate="planDiv in myTrainingPlanDivisions|orderBy:'tp_year':true|filter:customFilter|itemsPerPage:10 track by planDiv.id">
                                 <td><strong>{{planDiv.tp_year}}</strong></td>
                                 <td>{{planDiv.dept_name}}</td>
                                 <td>{{planDiv.Div_name || planDiv.di_name}}</td>
@@ -64,9 +64,14 @@
                                     <button ng-if="canEditPlan(planDiv)" class="btn btn-danger btn-xs" ng-click="deleteTrainingPlanDiv(planDiv)" title="Delete">
                                         Delete
                                     </button>
+                                    
+                                    <!-- Cancel Button (only for Submitted plans created by user) -->
+                                    <button ng-if="planDiv.status === 'S' && planDiv.created_by === authentication.userAccount" class="btn btn-warning btn-xs" ng-click="cancelTrainingPlanDiv(planDiv)" title="Cancel Submission" style="margin-left: 5px;">
+                                        Cancel
+                                    </button>
                                 </td>
                             </tr>
-                            <tr ng-if="(myTrainingPlanDivisions | filter:search.$).length <= 0">
+                            <tr ng-if="(myTrainingPlanDivisions | filter:customFilter).length <= 0">
                                 <td colspan="7">No result (0 found)</td>
                             </tr>
                         </tbody>

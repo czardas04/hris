@@ -4,28 +4,44 @@
 </div>
 <div class="col-xs-12">
     <div align="right">
-        <button class="btn btn-success btn-sm" ng-click="openClassificationModal()">
+        <button class="btn btn-success btn-sm" ng-click="openClassificationModal()" style="width: 200px;">
             <i class="fa fa-tags"></i>&nbsp; Manage Classifications
         </button>
-        <button class="btn btn-info btn-sm" ng-click="openProviderModal()">
+          <button class="btn btn-warning btn-sm" ng-click="openTypeModal()" style="width: 200px;">
+            <i class="fa fa-list"></i>&nbsp; Manage Types
+        </button>
+        <button class="btn btn-info btn-sm" ng-click="openProviderModal()" style="width: 200px;">
             <i class="fa fa-building"></i>&nbsp; Manage Providers
         </button>
-        <button class="btn btn-primary" ng-click="openAddModal()">
+      
+        <button class="btn btn-primary btn-sm" ng-click="openAddModal()" style="width: 200px;">
             <i class="fa fa-plus"></i>&nbsp; Add New Course
         </button>
     </div>
     <br/>
     <!-- Search and Filter -->
     <div class="row mb-3">
-        <div class="col-md-6">
-            <form class="form-inline">
-                <div class="form-group">
-                    <div class="inner-addon right-addon">
-                        <i class="glyphicon glyphicon-search"></i>
-                        <input type="text" ng-model="search.$" class="form-control input-sm" placeholder="Search courses...">
-                    </div>
+        <div class=""></div>
+        <div class="col-md-9" align="left">
+            <div style="display: inline-block; width: 250px; margin-right: 10px;">
+                <div class="inner-addon right-addon">
+                    <i class="glyphicon glyphicon-search"></i>
+                    <input type="text" ng-model="search.$" class="form-control input-sm" placeholder="Search courses..." style="width: 100%;">
                 </div>
-            </form>
+            </div>
+            <div style="display: inline-block; width: 200px; margin-right: 10px;">
+                <select class="form-control input-sm" ng-model="filterClassification" style="width: 100%;">
+                    <option value="">All Classifications</option>
+                    <option ng-repeat="c in classifications" value="{{c.classification}}">{{c.classification}}</option>
+                </select>
+            </div>
+            <div style="display: inline-block; width: 200px;">
+                <select class="form-control input-sm" ng-model="filterType" style="width: 100%;">
+                    <option value="">All Types</option>
+                    <option value="No Type">No Type</option>
+                    <option ng-repeat="t in types" value="{{t.type}}">{{t.type}}</option>
+                </select>
+            </div>
         </div>
     </div>
 
@@ -34,42 +50,55 @@
         <table class="table table-striped table-bordered table-hover" style="font-size: 12px;">
             <thead>
                 <tr>
-                    <th>Code</th>
-                    <th>Title</th>
-                    <th>Classification</th>
-                    <th>Class Hours</th>
-                    <th>Cost/Hour</th>
-                    <th>Cost/Pax</th>
-                    <th>Provider</th>
-                    <th>Required Levels</th>
-                    <th>Actions</th>
+                    <th width="80">Course Code</th>
+                    <th width="200">Title</th>
+                    <th width="250">Course Objectives/ Course Descriptions</th>
+                    <th width="100">Classification</th>
+                    <th width="80">Type</th>
+                    <th width="60">Total Class Hours</th>
+                    <th width="80">Cost/Hour (PhP)</th>
+                    <th width="90">Cost/Pax (PhP)</th>
+                    <th width="150">Provider</th>
+                    <th width="300">Required for Position Levels</th>
+                    <th width="60">Status</th>
+                    <th width="80">Actions</th>
                 </tr>
             </thead>
             <tbody>
-                <tr dir-paginate="course in trainingCourses | filter: search.$|itemsPerPage:20">
+                <tr dir-paginate="course in trainingCourses | filter: search.$| filter: filterCourse |itemsPerPage:20">
                     <td>{{course.code}}</td>
                     <td>{{course.title}}</td>
+                    <td>{{course.description}}</td>
                     <td>{{course.classification}}</td>
+                    <td>{{course.display_type}}</td>
                     <td>{{course.class_hours}}</td>
                     <td>₱{{course.cost_per_hour | number:2}}</td>
                     <td>₱{{course.cost_per_pax | number:2}}</td>
                     <td>{{course.provider}}</td>
                     <td>
-                        <span ng-repeat="level in course.required_levels_array" class="label label-info">
+                        <span ng-repeat="level in course.required_levels_array" class="label label-info" style="font-size: 9px; padding: 2px 4px;">
                             {{getLevelName(level)}}
                         </span>
                     </td>
-                    <td>
+                    <td align="center">
+                        <label class="switch">
+                            <input type="checkbox" ng-checked="course.status == 'A' || course.status == null" ng-click="toggleCourseStatus(course)">
+                            <span class="slider-round"></span>
+                        </label>
+                        <br><small ng-if="course.status == 'A' || course.status == null" class="text-success">Active</small>
+                        <small ng-if="course.status == 'I'" class="text-danger">Inactive</small>
+                    </td>
+                    <td align="center">
                         <button class="btn btn-info btn-xs" ng-click="openEditModal(course)" title="Edit">
                             <i class="fa fa-edit"></i>
                         </button>
-                        <button class="btn btn-danger btn-xs" ng-click="deleteCourse(course)" title="Delete">
+                        <button class="btn btn-danger btn-xs" ng-if="course.is_used_in_plans != 1" ng-click="deleteCourse(course)" title="Delete">
                             <i class="fa fa-trash"></i>
                         </button>
                     </td>
                 </tr>
                 <tr ng-if="trainingCourses.length === 0">
-                    <td colspan="9" class="text-center">No training courses found.</td>
+                    <td colspan="10" class="text-center">No training courses found.</td>
                 </tr>
             </tbody>
         </table>
@@ -82,7 +111,7 @@
 
     <!-- Add/Edit Modal -->
     <div class="modal fade" id="courseModal" tabindex="-1" role="dialog">
-        <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-dialog" role="document" style="width: 90%; max-width: 1100px; margin: 30px auto;">
             <div class="modal-content">
                 <div class="modal-header">
                     <button type="button" class="close" data-dismiss="modal">&times;</button>
@@ -90,19 +119,41 @@
                         <i class="fa fa-graduation-cap"></i> {{modalTitle}}
                     </h4>
                 </div>
-                <div class="modal-body">
+                <div class="modal-body" style="max-height: 70vh; overflow-y: auto; overflow-x: hidden; padding: 20px;">
                     <form name="courseForm" novalidate>
                         <div class="row">
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label>Course Code <small class="text-muted">(Auto-generated)</small></label>
+                                    <input type="text" class="form-control" ng-model="currentCourse.code" readonly style="background-color: #f5f5f5;">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
                             <div class="col-md-6">
-                                <div class="form-group" ng-class="{'has-error': courseForm.code.$invalid && courseForm.code.$touched}">
-                                    <label>Course Code <span class="text-danger">*</span></label>
-                                    <input type="text" class="form-control" name="code" ng-model="currentCourse.code" required>
-                                    <span class="help-block" ng-show="courseForm.code.$invalid && courseForm.code.$touched">
-                                        Course code is required
+                                <div class="form-group" ng-class="{'has-error': courseForm.classification_id.$invalid && courseForm.classification_id.$touched}">
+                                    <label>Classification <span class="text-danger">*</span></label>
+                                    <select class="form-control" name="classification_id" ng-model="currentCourse.classification_id" ng-options="c.id as c.classification for c in classifications" required ng-disabled="isEditMode" ng-change="onClassificationOrTypeChange()">
+                                        <option value="">-- Select Classification --</option>
+                                    </select>
+                                    <span class="help-block" ng-show="courseForm.classification_id.$invalid && courseForm.classification_id.$touched">
+                                        Classification is required
                                     </span>
                                 </div>
                             </div>
                             <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>Training Type <small class="text-muted">(Optional)</small></label>
+                                    <select class="form-control" name="type_id" ng-model="currentCourse.type_id" ng-options="t.id as t.type for t in types" ng-disabled="isEditMode" ng-change="onClassificationOrTypeChange()">
+                                        <option value="">-- Select Type --</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-12">
                                 <div class="form-group" ng-class="{'has-error': courseForm.title.$invalid && courseForm.title.$touched}">
                                     <label>Course Title <span class="text-danger">*</span></label>
                                     <input type="text" class="form-control" name="title" ng-model="currentCourse.title" required>
@@ -123,14 +174,6 @@
                         </div>
 
                         <div class="row">
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <label>Classification</label>
-                                    <select class="form-control" ng-model="currentCourse.classification_id" ng-options="c.id as c.classification for c in classifications">
-                                        <option value="">-- Select Classification --</option>
-                                    </select>
-                                </div>
-                            </div>
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label>Provider</label>
@@ -169,9 +212,20 @@
                                     <p class="text-muted"><small>Select the position levels that are required for this training course</small></p>
                                     <div class="well" style="max-height: 250px; overflow-y: auto; background-color: #f9f9f9;">
                                         <div class="row">
+                                            <div class="col-md-12">
+                                                <div class="checkbox">
+                                                    <label>
+                                                        <input type="checkbox" 
+                                                               ng-model="selectAllLevels"
+                                                               ng-change="toggleAllLevels()">
+                                                        <strong>Select All</strong>
+                                                    </label>
+                                                </div>
+                                                <hr style="margin: 10px 0;">
+                                            </div>
                                             <!-- First column: Levels 1 to 7 -->
                                             <div class="col-md-6">
-                                                <div ng-repeat="level in positionLevels" ng-if="level.level_code <= 8">
+                                                <div ng-repeat="level in positionLevels" ng-if="level.level_code <= 7">
                                                     <div class="checkbox">
                                                         <label>
                                                             <input type="checkbox" 
@@ -183,7 +237,7 @@
                                                     </div>
                                                 </div>
                                             </div>
-                                            <!-- Second column: Levels 8 to 13 -->
+                                            <!-- Second column: Levels 8 and above -->
                                             <div class="col-md-6">
                                                 <div ng-repeat="level in positionLevels" ng-if="level.level_code > 7">
                                                     <div class="checkbox">
@@ -247,18 +301,21 @@
                         <thead>
                             <tr>
                                 <th>Classification</th>
-                                <th width="80">Actions</th>
+                                <th width="100">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr ng-repeat="item in classifications">
                                 <td>{{item.classification}}</td>
                                 <td>
-                                    <button class="btn btn-xs btn-info" ng-click="editClassification(item)" title="Edit">
+                                    <button class="btn btn-xs btn-info" ng-click="editClassification(item)" title="Edit" style="margin-right: 3px;">
                                         <i class="fa fa-edit"></i>
                                     </button>
-                                    <button class="btn btn-xs btn-danger" ng-click="deleteClassification(item)" title="Delete">
+                                    <button class="btn btn-xs btn-danger" ng-if="item.course_count == 0" ng-click="deleteClassification(item)" title="Delete">
                                         <i class="fa fa-trash"></i>
+                                    </button>
+                                    <button class="btn btn-xs btn-secondary" ng-if="item.course_count > 0" disabled title="Cannot delete - used by {{item.course_count}} course(s)" style="cursor: not-allowed; opacity: 0.6;">
+                                        <i class="fa fa-ban"></i>
                                     </button>
                                 </td>
                             </tr>
@@ -303,23 +360,90 @@
                         <thead>
                             <tr>
                                 <th>Provider</th>
-                                <th width="80">Actions</th>
+                                <th width="100">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr ng-repeat="item in providers">
                                 <td>{{item.provider}}</td>
                                 <td>
-                                    <button class="btn btn-xs btn-info" ng-click="editProvider(item)" title="Edit">
+                                    <button class="btn btn-xs btn-info" ng-click="editProvider(item)" title="Edit" style="margin-right: 3px;">
                                         <i class="fa fa-edit"></i>
                                     </button>
-                                    <button class="btn btn-xs btn-danger" ng-click="deleteProvider(item)" title="Delete">
+                                    <button class="btn btn-xs btn-danger" ng-if="item.course_count == 0" ng-click="deleteProvider(item)" title="Delete">
                                         <i class="fa fa-trash"></i>
+                                    </button>
+                                    <button class="btn btn-xs btn-secondary" ng-if="item.course_count > 0" disabled title="Cannot delete - used by {{item.course_count}} course(s)" style="cursor: not-allowed; opacity: 0.6;">
+                                        <i class="fa fa-ban"></i>
                                     </button>
                                 </td>
                             </tr>
                             <tr ng-if="providers.length === 0">
                                 <td colspan="2" class="text-center text-muted">No providers found.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Type Management Modal - 251125 -->
+<div class="modal fade" id="typeModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+                <h4 class="modal-title">
+                    <i class="fa fa-list"></i> Manage Training Types
+                </h4>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <input type="text" class="form-control" ng-model="currentType.code" placeholder="Enter code (e.g., BAS)">
+                    </div>
+                    <div class="col-md-4">
+                        <input type="text" class="form-control" ng-model="currentType.type" placeholder="Enter type name">
+                    </div>
+                    <div class="col-md-4">
+                        <button class="btn btn-primary btn-block" ng-click="saveType()">
+                            <i class="fa fa-save"></i> {{isEditModeType ? 'Update' : 'Add'}}
+                        </button>
+                    </div>
+                </div>
+                <br/>
+                <div style="max-height: 300px; overflow-y: auto;">
+                    <table class="table table-striped table-hover table-condensed">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Type</th>
+                                <th width="100">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr ng-repeat="item in trainingTypes">
+                                <td>{{item.code}}</td>
+                                <td>{{item.type}}</td>
+                                <td>
+                                    <button class="btn btn-xs btn-info" ng-click="editType(item)" title="Edit" style="margin-right: 3px;">
+                                        <i class="fa fa-edit"></i>
+                                    </button>
+                                    <button class="btn btn-xs btn-danger" ng-if="item.course_count == 0" ng-click="deleteType(item)" title="Delete">
+                                        <i class="fa fa-trash"></i>
+                                    </button>
+                                    <button class="btn btn-xs btn-secondary" ng-if="item.course_count > 0" disabled title="Cannot delete - used by {{item.course_count}} course(s)" style="cursor: not-allowed; opacity: 0.6;">
+                                        <i class="fa fa-ban"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr ng-if="trainingTypes.length === 0">
+                                <td colspan="3" class="text-center text-muted">No types found.</td>
                             </tr>
                         </tbody>
                     </table>
@@ -340,5 +464,45 @@
         margin-right: 3px;
         margin-bottom: 3px;
         display: inline-block;
+    }
+    /* Toggle Switch Styles */
+    .switch {
+        position: relative;
+        display: inline-block;
+        width: 40px;
+        height: 20px;
+    }
+    .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+    .slider-round {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccc;
+        transition: .4s;
+        border-radius: 20px;
+    }
+    .slider-round:before {
+        position: absolute;
+        content: "";
+        height: 14px;
+        width: 14px;
+        left: 3px;
+        bottom: 3px;
+        background-color: white;
+        transition: .4s;
+        border-radius: 50%;
+    }
+    input:checked + .slider-round {
+        background-color: #5cb85c;
+    }
+    input:checked + .slider-round:before {
+        transform: translateX(20px);
     }
 </style>

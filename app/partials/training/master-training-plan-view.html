@@ -36,16 +36,16 @@
             </tr>
         </thead>
         <tbody ng-repeat="group in groupByClassification()" ng-init="groupIndex = $index">
-            <!-- Classification Header Row -->
-            <tr>
+            <!-- Type Header Row - Only show if group has details after filtering -->
+            <tr ng-if="(group.details | filter:signupFilter).length > 0">
                 <td colspan="19" style="background-color: #FFFF00; font-weight: bold; text-align: center; vertical-align: middle; padding: 3px; font-size: 10px; -webkit-print-color-adjust: exact; print-color-adjust: exact;">
                     {{group.name}}
                 </td>
             </tr>
             
-            <!-- Training rows within this classification -->
+            <!-- Training rows within this type -->
             <!-- First Row: Plan Dates (GREEN background) with training info -->
-            <tr ng-repeat-start="detail in group.details track by $index" ng-init="detailIndex = $index">
+            <tr ng-repeat-start="detail in group.details | filter:signupFilter track by $index" ng-init="detailIndex = $index">
                 <td rowspan="2" style="text-align: center; vertical-align: middle;">{{getContinuousIndex(groupIndex, detailIndex)}}</td>
                         <td rowspan="2" style="vertical-align: middle;"><strong>{{detail.course_title}}</strong></td>
                         <td rowspan="2" style="text-align: center; vertical-align: middle;">{{detail.class_hours}}</td>
@@ -204,6 +204,42 @@
                 </tbody>
     </table>
     
+    <!-- Requested Trainings Section for Print -->
+    <div ng-if="masterPlanRequests && masterPlanRequests.length > 0" style="margin-top: 30px; page-break-inside: avoid;">
+        <h4 style="background-color: #f0f0f0; padding: 8px; border-left: 4px solid #337ab7; font-weight: bold; margin-bottom: 10px; -webkit-print-color-adjust: exact; print-color-adjust: exact;">Requested Trainings</h4>
+        <table class="print-table" style="font-size: 8pt;">
+            <thead>
+                <tr>
+                    <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact; width: 30px; text-align: center;">#</th>
+                    <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact; width: 150px; text-align: center;">Training Name</th>
+                    <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact; width: 200px; text-align: center;">Description</th>
+                    <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact; width: 80px; text-align: center;">Division</th>
+                    <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact; width: 80px; text-align: center;">Department</th>
+                    <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact; width: 60px; text-align: center;">Class Hours</th>
+                    <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact; width: 80px; text-align: center;">Cost per Hour</th>
+                    <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact; width: 80px; text-align: center;">Cost per Pax</th>
+                    <th style="background-color: #46ec04; -webkit-print-color-adjust: exact; print-color-adjust: exact; text-align: center;">Participants</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr ng-repeat="request in masterPlanRequests track by $index">
+                    <td style="text-align: center; vertical-align: middle;">{{$index + 1}}</td>
+                    <td style="vertical-align: middle;"><strong>{{request.name}}</strong></td>
+                    <td style="vertical-align: middle;">{{request.description}}</td>
+                    <td style="vertical-align: middle;">{{request.division_name}}</td>
+                    <td style="vertical-align: middle;">{{request.department_name}}</td>
+                    <td style="text-align: center; vertical-align: middle;">{{request.class_hours}}</td>
+                    <td style="text-align: center; vertical-align: middle;">{{request.cost_per_hour | number:2}}</td>
+                    <td style="text-align: center; vertical-align: middle;">{{request.cost_per_pax | number:2}}</td>
+                    <td style="vertical-align: middle; font-size: 7pt;">
+                        <span ng-if="request.participants_display">{{request.participants_display}}</span>
+                        <span ng-if="!request.participants_display" style="color: #666;">No participants</span>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    
     <!-- Signature Section -->
     <div style="margin-top: 30px; page-break-inside: avoid;">
         <table style="width: 100%; border-collapse: collapse; font-family: Calibri, sans-serif; font-size: 8pt;">
@@ -217,12 +253,12 @@
                     <span ng-if="currentPlan.created_at" style="font-size: 7pt; color: #666; font-style: italic;">Electronically Signed</span>
                 </td>
                 <td style="width: 16.66%; vertical-align: top; padding: 10px; text-align: left;">
-                    <strong>Noted by</strong><br><br>
+                    <strong>Reviewed by</strong><br><br>
                     <strong style="text-decoration: underline;">{{currentPlan.noted_by_name || 'N/A'}}</strong><br>
                     <span>Manager - HR & Admin</span><br>
-                    <span ng-if="currentPlan.noted_date">{{currentPlan.noted_date | date:'MMMM d, yyyy'}}</span>
-                    <span ng-if="!currentPlan.noted_date">_______________</span><br>
-                    <span ng-if="currentPlan.noted_date" style="font-size: 7pt; color: #666; font-style: italic;">Electronically Signed</span>
+                    <span ng-if="currentPlan.reviewed_date">{{currentPlan.reviewed_date | date:'MMMM d, yyyy'}}</span>
+                    <span ng-if="!currentPlan.reviewed_date">_______________</span><br>
+                    <span ng-if="currentPlan.reviewed_date" style="font-size: 7pt; color: #666; font-style: italic;">Electronically Signed</span>
                 </td>
                 <td style="width: 16.66%; vertical-align: top; padding: 10px; text-align: left;">
                     <strong>Approved By:</strong><br><br>
@@ -262,23 +298,22 @@
 </div>
 
 <!-- SCREEN LAYOUT (Visible on screen, hidden when printing) -->
-<div class="">
-    <div class="col-lg-12">
-        <div class="col-xs-12 col-sm-12">
-            <div class="page-header no-print"><h3><i class="fa fa-calendar-check-o"></i> Master Training Plan Details</h3></div>
-            <div class="bs-component">
-                <div style="border-radius: 4px; margin-bottom: 20px;" ng-style="getCardBorderStyle(currentPlan.status)">
-                    <div style="background-color: #337ab7; color: white; padding: 10px 15px; border-radius: 4px 4px 0 0; display: flex; justify-content: space-between; align-items: center;">
-                        <h4 style="margin: 0; color: white;">
-                            Master Training Plan - Year {{currentPlan.tp_year}}
-                            <!-- <span class="label pull-right" ng-class="getStatusClass(currentPlan.status)">{{currentPlan.status}}</span> -->
-                        </h4>
-                        <!-- <button type="button" class="btn btn-default btn-sm" ng-click="cancel()" style="margin: 0;">
-                            <i class="fa fa-arrow-left"></i> Back
-                        </button> -->
-                    </div>
-                    <div style="padding: 15px;">
-          <!-- Plan Information -->
+<div class="row">
+    <div class="col-xs-12">
+        <div class="page-header no-print"><h3><i class="fa fa-calendar-check-o"></i> Master Training Plan Details</h3></div>
+        <div class="bs-component">
+            <div style="border-radius: 4px; margin-bottom: 20px;" ng-style="getCardBorderStyle(currentPlan.status)">
+                <div style="background-color: #337ab7; color: white; padding: 10px 15px; border-radius: 4px 4px 0 0; display: flex; justify-content: space-between; align-items: center;">
+                    <h4 style="margin: 0; color: white;">
+                        Master Training Plan - Year {{currentPlan.tp_year}}
+                        <!-- <span class="label pull-right" ng-class="getStatusClass(currentPlan.status)">{{currentPlan.status}}</span> -->
+                    </h4>
+                    <!-- <button type="button" class="btn btn-default btn-sm" ng-click="cancel()" style="margin: 0;">
+                        <i class="fa fa-arrow-left"></i> Back
+                    </button> -->
+                </div>
+                <div style="padding: 15px;">
+      <!-- Plan Information -->
             <div class="row">
                 <div class="col-md-12">
                     <h4 style="margin-top: 0;"><strong><i class="fa fa-info-circle"></i> Plan Information</strong></h4>
@@ -327,14 +362,11 @@
                                 </div>
                                 <div class="col-md-3 col-sm-6" style="margin-bottom: 10px;">
                                     <div style="padding: 10px; background-color: white; border-left: 3px solid #5bc0de; border-radius: 3px; min-height: 70px; display: flex; flex-direction: column; justify-content: center;"
-                                         ng-class="{'for-review-animation': currentPlan.status === 'FR' || currentPlan.status === 'For Review' || currentPlan.status === 'FN'}">
+                                         ng-class="{'for-review-animation': currentPlan.status === 'FR' || currentPlan.status === 'For Review'}">
                                         <small style="color: #999; display: block; margin-bottom: 5px;">{{getReviewerLabel(currentPlan.status)}}</small>
                                         <strong style="font-size: 13px; line-height: 1.3;">{{currentPlan.noted_by_name || 'N/A'}}</strong>
-                                        <small ng-if="(currentPlan.status === 'FP' || currentPlan.status === 'For Planning') && currentPlan.reviewed_date" style="color: #5cb85c; margin-top: 5px; font-weight: bold;">
+                                        <small ng-if="currentPlan.reviewed_date" style="color: #5cb85c; margin-top: 5px; font-weight: bold;">
                                             <i class="fa fa-calendar-check-o"></i> Reviewed: {{currentPlan.reviewed_date | date:'MMMM d, yyyy h:mm a'}}
-                                        </small>
-                                        <small ng-if="currentPlan.noted_date" style="color: #5cb85c; margin-top: 5px; font-weight: bold;">
-                                            <i class="fa fa-calendar-check-o"></i> Noted: {{currentPlan.noted_date | date:'MMMM d, yyyy h:mm a'}}
                                         </small>
                                     </div>
                                 </div>
@@ -347,16 +379,16 @@
                                         <small style="color: #999; display: block; margin-bottom: 15px;"><i class="fa fa-users"></i> APPROVAL PROGRESS</small>
                                         <div class="row">
                                             <!-- VP Approver -->
-                                            <div class="col-md-3 col-sm-6" style="margin-bottom: 10px;">
-                                                <div style="padding: 10px; border-radius: 4px; border: 2px solid;" 
+                                            <div class="col-lg-3 col-md-6 col-sm-6 col-xs-12" style="margin-bottom: 15px;">
+                                                <div style="padding: 15px; border-radius: 4px; border: 2px solid; height: 120px;" 
                                                      ng-style="currentPlan.vp_approved_date ? {'border-color': '#5cb85c', 'background-color': '#f0fff0'} : {'border-color': '#ddd', 'background-color': '#f9f9f9'}">
-                                                    <div style="display: flex; align-items: center; margin-bottom: 5px;">
+                                                    <div style="display: flex; align-items: center; margin-bottom: 8px;">
                                                         <i class="fa" ng-class="currentPlan.vp_approved_date ? 'fa-check-circle' : 'fa-clock-o'" 
-                                                           style="font-size: 20px; margin-right: 8px;"
+                                                           style="font-size: 18px; margin-right: 8px;"
                                                            ng-style="{'color': currentPlan.vp_approved_date ? '#5cb85c' : '#999'}"></i>
                                                         <strong style="font-size: 11px; color: #666;">VP Approver</strong>
                                                     </div>
-                                                    <div style="font-weight: 500; font-size: 13px;">{{currentPlan.vp_approver_name || 'N/A'}}</div>
+                                                    <div style="font-weight: 500; font-size: 13px; margin-bottom: 8px;">{{currentPlan.vp_approver_name || 'N/A'}}</div>
                                                     <small ng-if="currentPlan.vp_approved_date" style="color: #5cb85c; font-weight: bold;">
                                                         <i class="fa fa-calendar"></i> {{currentPlan.vp_approved_date | date:'MMM d, yyyy h:mm a'}}
                                                     </small>
@@ -367,16 +399,16 @@
                                             </div>
                                             
                                             <!-- ASPAC Approver -->
-                                            <div class="col-md-3 col-sm-6" style="margin-bottom: 10px;">
-                                                <div style="padding: 10px; border-radius: 4px; border: 2px solid;" 
+                                            <div class="col-lg-3 col-md-6 col-sm-6 col-xs-12" style="margin-bottom: 15px;">
+                                                <div style="padding: 15px; border-radius: 4px; border: 2px solid; height: 120px;" 
                                                      ng-style="currentPlan.aspac_approved_date ? {'border-color': '#5cb85c', 'background-color': '#f0fff0'} : {'border-color': '#ddd', 'background-color': '#f9f9f9'}">
-                                                    <div style="display: flex; align-items: center; margin-bottom: 5px;">
+                                                    <div style="display: flex; align-items: center; margin-bottom: 8px;">
                                                         <i class="fa" ng-class="currentPlan.aspac_approved_date ? 'fa-check-circle' : 'fa-clock-o'" 
-                                                           style="font-size: 20px; margin-right: 8px;"
+                                                           style="font-size: 18px; margin-right: 8px;"
                                                            ng-style="{'color': currentPlan.aspac_approved_date ? '#5cb85c' : '#999'}"></i>
                                                         <strong style="font-size: 11px; color: #666;">ASPAC Approver</strong>
                                                     </div>
-                                                    <div style="font-weight: 500; font-size: 13px;">{{currentPlan.aspac_approver_name || 'N/A'}}</div>
+                                                    <div style="font-weight: 500; font-size: 13px; margin-bottom: 8px;">{{currentPlan.aspac_approver_name || 'N/A'}}</div>
                                                     <small ng-if="currentPlan.aspac_approved_date" style="color: #5cb85c; font-weight: bold;">
                                                         <i class="fa fa-calendar"></i> {{currentPlan.aspac_approved_date | date:'MMM d, yyyy h:mm a'}}
                                                     </small>
@@ -387,16 +419,16 @@
                                             </div>
                                             
                                             <!-- Alkhemy Approver -->
-                                            <div class="col-md-3 col-sm-6" style="margin-bottom: 10px;">
-                                                <div style="padding: 10px; border-radius: 4px; border: 2px solid;" 
+                                            <div class="col-lg-3 col-md-6 col-sm-6 col-xs-12" style="margin-bottom: 15px;">
+                                                <div style="padding: 15px; border-radius: 4px; border: 2px solid; height: 120px;" 
                                                      ng-style="currentPlan.alkhemy_approved_date ? {'border-color': '#5cb85c', 'background-color': '#f0fff0'} : {'border-color': '#ddd', 'background-color': '#f9f9f9'}">
-                                                    <div style="display: flex; align-items: center; margin-bottom: 5px;">
+                                                    <div style="display: flex; align-items: center; margin-bottom: 8px;">
                                                         <i class="fa" ng-class="currentPlan.alkhemy_approved_date ? 'fa-check-circle' : 'fa-clock-o'" 
-                                                           style="font-size: 20px; margin-right: 8px;"
+                                                           style="font-size: 18px; margin-right: 8px;"
                                                            ng-style="{'color': currentPlan.alkhemy_approved_date ? '#5cb85c' : '#999'}"></i>
                                                         <strong style="font-size: 11px; color: #666;">Alkhemy Approver</strong>
                                                     </div>
-                                                    <div style="font-weight: 500; font-size: 13px;">{{currentPlan.alkhemy_approver_name || 'N/A'}}</div>
+                                                    <div style="font-weight: 500; font-size: 13px; margin-bottom: 8px;">{{currentPlan.alkhemy_approver_name || 'N/A'}}</div>
                                                     <small ng-if="currentPlan.alkhemy_approved_date" style="color: #5cb85c; font-weight: bold;">
                                                         <i class="fa fa-calendar"></i> {{currentPlan.alkhemy_approved_date | date:'MMM d, yyyy h:mm a'}}
                                                     </small>
@@ -407,16 +439,16 @@
                                             </div>
                                             
                                             <!-- Superhawk Approver -->
-                                            <div class="col-md-3 col-sm-6" style="margin-bottom: 10px;">
-                                                <div style="padding: 10px; border-radius: 4px; border: 2px solid;" 
+                                            <div class="col-lg-3 col-md-6 col-sm-6 col-xs-12" style="margin-bottom: 15px;">
+                                                <div style="padding: 15px; border-radius: 4px; border: 2px solid; height: 120px;" 
                                                      ng-style="currentPlan.superhawk_approved_date ? {'border-color': '#5cb85c', 'background-color': '#f0fff0'} : {'border-color': '#ddd', 'background-color': '#f9f9f9'}">
-                                                    <div style="display: flex; align-items: center; margin-bottom: 5px;">
+                                                    <div style="display: flex; align-items: center; margin-bottom: 8px;">
                                                         <i class="fa" ng-class="currentPlan.superhawk_approved_date ? 'fa-check-circle' : 'fa-clock-o'" 
-                                                           style="font-size: 20px; margin-right: 8px;"
+                                                           style="font-size: 18px; margin-right: 8px;"
                                                            ng-style="{'color': currentPlan.superhawk_approved_date ? '#5cb85c' : '#999'}"></i>
                                                         <strong style="font-size: 11px; color: #666;">Superhawk Approver</strong>
                                                     </div>
-                                                    <div style="font-weight: 500; font-size: 13px;">{{currentPlan.superhawk_approver_name || 'N/A'}}</div>
+                                                    <div style="font-weight: 500; font-size: 13px; margin-bottom: 8px;">{{currentPlan.superhawk_approver_name || 'N/A'}}</div>
                                                     <small ng-if="currentPlan.superhawk_approved_date" style="color: #5cb85c; font-weight: bold;">
                                                         <i class="fa fa-calendar"></i> {{currentPlan.superhawk_approved_date | date:'MMM d, yyyy h:mm a'}}
                                                     </small>
@@ -439,13 +471,20 @@
             <!-- Training Details -->
             <div class="row no-print" style="margin-top: 30px;">
                 <div class="col-md-12">
-                    <h4 style="display: inline-block; margin-top: 8px;"><strong>Training Courses</strong></h4>
-                    <div class="pull-right" ng-if="isUserHR() || isUserPreparer()">
-                        <button type="button" class="btn btn-primary" onclick="window.print()">
-                            <i class="fa fa-print"></i> Print
+                    <div class="pull-left">
+                        <h4 style="display: inline-block; margin-top: 8px; margin-right: 20px; vertical-align: middle;"><strong>Training Courses</strong></h4>
+                        <label class="toggle-switch" style="display: inline-block; margin-top: 8px; margin-right: 15px; vertical-align: middle;">
+                            <input type="checkbox" ng-model="filterSignupsOnly">
+                            <span class="slider"></span>
+                            <span style="margin-left: 10px; font-weight: normal; vertical-align: middle;">Consolidate</span>
+                        </label>
+                        <button type="button" class="btn btn-warning" ng-click="editPlan(currentPlan.id)" ng-if="(currentPlan.status == 'D' || currentPlan.status === 'FP' || currentPlan.status === 'For Planning') && isUserPreparer()" style="vertical-align: middle;">
+                            <i class="fa fa-edit"></i> Edit Master Plan
                         </button>
-                        <button type="button" class="btn btn-success" style="margin-left: 8px;" ng-click="exportToExcel()">
-                            <i class="fa fa-file-excel-o"></i> Export to Excel
+                    </div>
+                    <div class="pull-right">
+                        <button type="button" class="btn btn-info" data-toggle="modal" data-target="#calendarViewModal">
+                            <i class="fa fa-calendar"></i> View Calendar
                         </button>
                     </div>
                     <div style="clear: both;"></div>
@@ -453,66 +492,132 @@
                 </div>
             </div>
 
-            <!-- Training Details Table -->
+            <!-- Training Details Table - Grouped by Type -->
             <div class="row">
                 <div class="col-md-12">
                     <div style="overflow-x: auto;">
-                        <table class="table table-bordered table-striped" style="font-size: 12px;">
-                            <thead>
-                                <tr>
-                                    <th width="50">#</th>
-                                    <th>Training Course</th>
-                                    <th width="100">Class Hours</th>
-                                    <th width="100">Classes Count</th>
-                                    <th width="150">Signup Count</th>
-                                    <th>Schedules</th>
-                                    <th>Target Participants</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr ng-repeat="detail in planDetails track by $index">
-                                    <td>{{$index + 1}}</td>
-                                    <td>
+                        <!-- Loop through each type group -->
+                        <div ng-repeat="group in groupByClassification()" ng-if="(group.details | filter:signupFilter).length > 0" ng-init="groupIndex = $index" style="margin-bottom: 30px;">
+                            <!-- Type Header - Gray Banner with Collapse Toggle -->
+                            <h5 ng-click="group.collapsed = !group.collapsed" 
+                                style="background-color: #f0f0f0; padding: 8px; border-left: 4px solid #337ab7; font-weight: bold; cursor: pointer; margin: 0;">
+                                <i class="fa" ng-class="group.collapsed ? 'fa-chevron-right' : 'fa-chevron-down'" style="margin-right: 8px;"></i>
+                                {{group.name}}
+                            </h5>
+                            
+                            <!-- Courses Table for this type -->
+                            <div ng-show="!group.collapsed">
+                                <table class="table table-bordered table-striped" style="font-size: 12px; margin-bottom: 0;">
+                                    <thead>
+                                        <tr>
+                                            <th width="50">#</th>
+                                            <th width="150">Training Course</th>
+                                            <th width="300">Description</th>
+                                            <th width="100">Classification</th>
+                                            <th width="100">Type</th>
+                                            <th width="80">Class Hours</th>
+                                            <th width="80">Classes Count</th>
+                                            <th width="100">Signup Count</th>
+                                            <th>Schedules</th>
+                                            <th>Target Participants</th>
+                                            <th width="80"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                
+                                <!-- Training Courses for this type -->
+                                <tr ng-repeat="detail in group.details | filter:signupFilter track by $index">
+                                    <td style="vertical-align: middle;">{{getContinuousIndex(groupIndex, $index)}}</td>
+                                    <td style="vertical-align: middle;">
                                         <strong>{{detail.course_code}} - {{detail.course_title}}</strong>
                                     </td>
-                                    <td class="text-center">{{detail.class_hours}}</td>
-                                    <td class="text-center">{{detail.project_classes_count}}</td>
-                                    <td class="text-center">
-                                        <span class="badge" style="background-color: #5cb85c; font-size: 13px; padding: 6px 10px;">{{detail.signup_count}}</span>
-                                        <button type="button" class="btn btn-xs btn-info" ng-click="viewSignupDetails(detail)" ng-if="detail.signup_count > 0" style="margin-left: 8px;">
-                                            <i class="fa fa-eye"></i> View
-                                        </button>
+                                    <td style="font-size: 12px; vertical-align: middle;">{{detail.course_description}}</td>
+                                    <td style="vertical-align: middle;">{{detail.classification_name}}</td>
+                                    <td style="vertical-align: middle;">{{detail.type_name}}</td>
+                                    <td class="text-center" style="vertical-align: middle;">{{detail.class_hours}}</td>
+                                    <td class="text-center" style="vertical-align: middle;">{{detail.project_classes_count}}</td>
+                                    <td class="text-center" style="vertical-align: middle;">
+                                        {{detail.signup_count}}
                                     </td>
-                                    <td style="vertical-align: top;">
+                                    <td style="vertical-align: middle;">
                                         <div ng-if="detail.schedules && detail.schedules.length > 0">
-                                            <div ng-repeat="schedule in detail.schedules track by $index" style="margin-bottom: 8px; padding: 5px; background-color: #f8f9fa; border-left: 3px solid #337ab7; border-radius: 3px;">
-                                                <div style="display: flex; align-items: center; justify-content: space-between;">
-                                                    <span style="color: #337ab7; font-weight: 500; flex: 1;">
-                                                        {{formatScheduleDates(schedule.plan_dates)}}
-                                                    </span>
-                                                    <button type="button" class="btn btn-xs btn-info" ng-click="viewScheduleDetails(detail, $index)" style="margin-left: 10px;">
-                                                        <i class="fa fa-eye"></i> View
-                                                    </button>
-                                                </div>
+                                            <div ng-repeat="schedule in detail.schedules track by $index" style="margin-bottom: 8px;">
+                                                <span>
+                                                    {{formatScheduleDates(schedule.plan_dates)}}
+                                                </span>
                                             </div>
                                         </div>
                                         <div ng-if="!detail.schedules || detail.schedules.length === 0">
                                             <span class="text-muted">No schedules</span>
                                         </div>
                                     </td>
-                                    <td>
+                                    <td style="vertical-align: middle;">
                                         <div ng-if="detail.participantsList && detail.participantsList.length > 0">
                                             <span ng-repeat="participant in detail.participantsList track by $index" style="margin-right: 8px; display: inline;">
                                                 {{participant}}<span ng-if="!$last">,</span>
                                             </span>
                                         </div>
                                         <div ng-if="!detail.participantsList || detail.participantsList.length === 0">
-                                            <span class="text-muted">No participants specified</span>
+                                            <span class="text-muted">-</span>
                                         </div>
                                     </td>
+                                    <td class="text-center" style="vertical-align: middle;">
+                                        <button type="button" class="btn btn-xs btn-primary" ng-click="viewCombinedDetails(detail)">
+                                            <i class="fa fa-eye"></i> View Details
+                                        </button>
+                                    </td>
                                 </tr>
-                                <tr ng-if="planDetails.length === 0">
-                                    <td colspan="7" class="text-center">No training courses in this master training plan.</td>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Empty state message -->
+                    <div ng-if="!groupByClassification() || groupByClassification().length === 0" class="text-center text-muted" style="padding: 20px;">
+                        No training courses in this master training plan.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Requested Trainings Section -->
+            <div class="row" ng-if="masterPlanRequests && masterPlanRequests.length > 0" style="margin-top: 30px;">
+                <div class="col-md-12">
+                    <h5 ng-click="requestsCollapsed = !requestsCollapsed" 
+                        style="background-color: #f0f0f0; padding: 8px; border-left: 4px solid #337ab7; font-weight: bold; cursor: pointer; margin: 0;">
+                        <i class="fa" ng-class="requestsCollapsed ? 'fa-chevron-right' : 'fa-chevron-down'" style="margin-right: 8px;"></i>
+                        Requested Trainings
+                    </h5>
+                    
+                    <div ng-show="!requestsCollapsed" style="overflow-x: auto;">
+                        <table class="table table-bordered table-striped" style="font-size: 12px; margin-bottom: 0; margin-top: 0;">
+                            <thead>
+                                <tr>
+                                    <th width="50" style="text-align: center; vertical-align: middle;">#</th>
+                                    <th width="200" style="text-align: center; vertical-align: middle;">Training Name</th>
+                                    <th width="300" style="text-align: center; vertical-align: middle;">Description</th>
+                                    <th width="100" style="text-align: center; vertical-align: middle;">Division</th>
+                                    <th width="100" style="text-align: center; vertical-align: middle;">Department</th>
+                                    <th width="80" style="text-align: center; vertical-align: middle;">Class Hours</th>
+                                    <th width="100" style="text-align: center; vertical-align: middle;">Cost per Hour</th>
+                                    <th width="100" style="text-align: center; vertical-align: middle;">Cost per Pax</th>
+                                    <th style="text-align: center; vertical-align: middle;">Participants</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr ng-repeat="request in masterPlanRequests track by $index">
+                                    <td class="text-center" style="vertical-align: middle;">{{$index + 1}}</td>
+                                    <td style="vertical-align: middle;"><strong>{{request.name}}</strong></td>
+                                    <td style="vertical-align: middle;">{{request.description}}</td>
+                                    <td style="vertical-align: middle;">{{request.division_name}}</td>
+                                    <td style="vertical-align: middle;">{{request.department_name}}</td>
+                                    <td class="text-center" style="vertical-align: middle;">{{request.class_hours}}</td>
+                                    <td class="text-center" style="vertical-align: middle;">{{request.cost_per_hour | number:2}}</td>
+                                    <td class="text-center" style="vertical-align: middle;">{{request.cost_per_pax | number:2}}</td>
+                                    <td style="vertical-align: middle;">
+                                        <span ng-if="request.participants_display">{{request.participants_display}}</span>
+                                        <span ng-if="!request.participants_display" class="text-muted">No participants</span>
+                                    </td>
                                 </tr>
                             </tbody>
                         </table>
@@ -530,24 +635,17 @@
                      -->
                     <!-- Action buttons - Right aligned -->
                     <div class="pull-right">
-                        <!-- Edit button for Draft status or For Planning status (FP) - Only for preparer -->
-                        <button type="button" class="btn btn-warning" ng-click="editPlan(currentPlan.id)" ng-if="(currentPlan.status == 'D' || currentPlan.status === 'FP' || currentPlan.status === 'For Planning') && isUserPreparer()">
-                            <i class="fa fa-edit"></i> Edit Master Plan
-                        </button>
-                        
                         <!-- Approval buttons - only show if user is the designated approver -->
                         <!-- For Review status (FR) - Show Review button -->
-                        <button type="button" class="btn btn-success" ng-if="(currentPlan.status === 'FR' || currentPlan.status === 'For Review') && canUserApprove()" ng-click="approveMasterPlan(currentPlan.id)" title="Mark as For Planning" style="margin-left: 8px;">
+                        <button type="button" class="btn btn-success" ng-if="(currentPlan.status === 'FR' || currentPlan.status === 'For Review') && canUserApprove()" ng-click="approveMasterPlan(currentPlan.id)" title="Mark as For VP Approval" style="margin-left: 8px;">
                             <i class="fa fa-check"></i> Reviewed
                         </button>
-                        <!-- For Planning status (FP) - Show For Notation button - Only for preparer -->
-                        <button type="button" class="btn btn-success" ng-if="(currentPlan.status === 'FP' || currentPlan.status === 'For Planning') && isUserPreparer()" ng-click="approveMasterPlan(currentPlan.id)" title="Mark for Notation" style="margin-left: 8px;">
-                            <i class="fa fa-sticky-note"></i> Submit for Notation
+                     
+                        <!-- For Planning status (FP) - Show Submit for Review button - Only for preparer -->
+                        <button type="button" class="btn btn-success" ng-if="(currentPlan.status === 'FP' || currentPlan.status === 'For Planning') && isUserPreparer()" ng-click="approveMasterPlan(currentPlan.id)" title="Submit for Review" style="margin-left: 8px;">
+                            <i class="fa fa-paper-plane"></i> Submit for Review
                         </button>
-                        <!-- For Notation status (FN) - Show Note button -->
-                        <button type="button" class="btn btn-success" ng-if="currentPlan.status === 'FN' && canUserApprove()" ng-click="approveMasterPlan(currentPlan.id)" title="Mark as Noted" style="margin-left: 8px;">
-                            <i class="fa fa-check"></i> Noted
-                        </button>
+
                         <!-- For VP Approval status (FVP) - Show Approve button -->
                         <button type="button" class="btn btn-success" ng-if="currentPlan.status === 'FVP' && canUserApprove()" ng-click="approveMasterPlan(currentPlan.id)" title="VP Approval" style="margin-left: 8px;">
                             <i class="fa fa-check"></i> Approved
@@ -558,20 +656,17 @@
                         </button>
                         <!-- Revert button for FR and FN - only for designated approver -->
                         <button type="button" class="btn btn-warning" ng-if="((currentPlan.status === 'FR' || currentPlan.status === 'For Review' || currentPlan.status === 'FN' || currentPlan.status === 'FVP' || currentPlan.status === 'FAP') && canUserApprove())" ng-click="rejectMasterPlan(currentPlan.id)" title="Revert to Draft" style="margin-left: 8px;">
-                            <i class="fa fa-undo"></i> Reverted
+                            <i class="fa fa-undo"></i> Revert
                         </button>
                     </div>
                 </div>
             </div>
                     
-                    </div><!-- End padding div -->
-                </div><!-- End border div -->
-            </div><!-- End bs-component -->
-        </div><!-- End col-xs-12 -->
-    </div><!-- End col-lg-12 -->
-</div><!-- End row screen-layout -->
-
-<style>
+                </div><!-- End padding div -->
+            </div><!-- End border div -->
+        </div><!-- End bs-component -->
+    </div><!-- End col-xs-12 -->
+</div><!-- End row --><style>
     .label {
         padding: 5px 8px;
         font-size: 12px;
@@ -583,9 +678,52 @@
         padding: 15px;
     }
     
+    /* Toggle Switch Styles */
+    .toggle-switch {
+        position: relative;
+        display: inline-block;
+        vertical-align: middle;
+    }
+    
+    .toggle-switch input[type="checkbox"] {
+        display: none;
+    }
+    
+    .toggle-switch .slider {
+        position: relative;
+        display: inline-block;
+        width: 50px;
+        height: 24px;
+        background-color: #ccc;
+        border-radius: 24px;
+        cursor: pointer;
+        transition: background-color 0.3s;
+        vertical-align: middle;
+    }
+    
+    .toggle-switch .slider:before {
+        content: "";
+        position: absolute;
+        height: 18px;
+        width: 18px;
+        left: 3px;
+        bottom: 3px;
+        background-color: white;
+        border-radius: 50%;
+        transition: transform 0.3s;
+    }
+    
+    .toggle-switch input[type="checkbox"]:checked + .slider {
+        background-color: #5bc0de;
+    }
+    
+    .toggle-switch input[type="checkbox"]:checked + .slider:before {
+        transform: translateX(26px);
+    }
+    
     /* Print Styles */
     @media print {
-        .btn, .page-header, .no-print {
+        .btn, .page-header, .no-print, .modal, .modal-backdrop {
             display: none !important;
         }
         .navbar, nav {
@@ -819,8 +957,277 @@
         font-weight: 600 !important;
     }
     
+    /* Ensure proper content width and alignment */
+    .row {
+        margin-left: 0;
+        margin-right: 0;
+    }
+    
+    .col-xs-12 {
+        padding-left: 15px;
+        padding-right: 15px;
+    }
+    
+    /* Better responsive layout */
+    @media (min-width: 1200px) {
+        .col-xs-12 {
+            padding-left: 30px;
+            padding-right: 30px;
+        }
+    }
+    
     .screen-layout {
         display: block;
         margin-top: 70px; /* Add space for fixed navbar */
     }
 </style>
+
+<!-- Calendar View Modal -->
+<div class="modal fade" id="calendarViewModal" tabindex="-1" role="dialog" aria-labelledby="calendarViewModalLabel" style="z-index: 9999;">
+    <div class="modal-dialog" role="document" style="width: 95%; max-width: 1800px; height: 90vh; margin: 20px auto;">
+        <div class="modal-content" style="height: 100%; display: flex; flex-direction: column;">
+            <div class="modal-header" style="background-color: #337ab7; color: white; flex-shrink: 0;">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close" style="color: white; opacity: 0.8;">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+                <h4 class="modal-title" id="calendarViewModalLabel">
+                    <i class="fa fa-calendar"></i> Training Plan Calendar View - Year {{currentPlan.tp_year}}
+                </h4>
+            </div>
+            <div class="modal-body" style="flex: 1; overflow-y: auto; overflow-x: auto; padding: 20px;">
+                <div style="min-width: 1600px;">
+                    <table style="width: 100%; border-collapse: collapse; font-size: 9pt; font-family: Calibri, sans-serif;">
+                        <thead>
+                            <tr>
+                                <th rowspan="2" style="background-color: #46ec04; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold;">#</th>
+                                <th rowspan="2" style="background-color: #46ec04; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold;">LIST OF TRAININGS</th>
+                                <th rowspan="2" style="background-color: #46ec04; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold;">TOTAL NO. OF CLASS HOURS</th>
+                                <th rowspan="2" style="background-color: #46ec04; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold;">NO. OF PROJ. CLASSES</th>
+                                <th rowspan="2" style="background-color: #46ec04; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold;">NO. OF SIGN UPS</th>
+                                <th rowspan="2" style="background-color: #46ec04; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold;">CLASS TIME</th>
+                                <th rowspan="2" style="background-color: #46ec04; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold;">TARGET PARTICIPANTS</th>
+                                <th colspan="12" style="background-color: #46ec04; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold;">TRAINING SCHEDULE</th>
+                            </tr>
+                            <tr>
+                                <th style="background-color: #46ec04; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; width: 60px;">JAN</th>
+                                <th style="background-color: #46ec04; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; width: 60px;">FEB</th>
+                                <th style="background-color: #46ec04; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; width: 60px;">MAR</th>
+                                <th style="background-color: #46ec04; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; width: 60px;">APR</th>
+                                <th style="background-color: #46ec04; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; width: 60px;">MAY</th>
+                                <th style="background-color: #46ec04; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; width: 60px;">JUN</th>
+                                <th style="background-color: #46ec04; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; width: 60px;">JUL</th>
+                                <th style="background-color: #46ec04; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; width: 60px;">AUG</th>
+                                <th style="background-color: #46ec04; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; width: 60px;">SEP</th>
+                                <th style="background-color: #46ec04; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; width: 60px;">OCT</th>
+                                <th style="background-color: #46ec04; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; width: 60px;">NOV</th>
+                                <th style="background-color: #46ec04; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; width: 60px;">DEC</th>
+                            </tr>
+                        </thead>
+                        <tbody ng-repeat="group in groupByClassification()" ng-init="groupIndex = $index">
+                            <!-- Type Header Row - Only show if group has details after filtering -->
+                            <tr ng-if="(group.details | filter:signupFilter).length > 0">
+                                <td colspan="19" style="background-color: #FFFF00; border: 1px solid #000; font-weight: bold; text-align: center; padding: 5px; font-size: 10px;">
+                                    {{group.name}}
+                                </td>
+                            </tr>
+                            
+                            <!-- Training rows within this type -->
+                            <tr ng-repeat-start="detail in group.details | filter:signupFilter track by $index" ng-init="detailIndex = $index">
+                                <td rowspan="2" style="border: 1px solid #000; text-align: center; vertical-align: middle; padding: 6px;">{{getContinuousIndex(groupIndex, detailIndex)}}</td>
+                                <td rowspan="2" style="border: 1px solid #000; vertical-align: middle; padding: 6px;"><strong>{{detail.course_title}}</strong></td>
+                                <td rowspan="2" style="border: 1px solid #000; text-align: center; vertical-align: middle; padding: 6px;">{{detail.class_hours}}</td>
+                                <td rowspan="2" style="border: 1px solid #000; text-align: center; vertical-align: middle; padding: 6px;">{{detail.project_classes_count}}</td>
+                                <td rowspan="2" style="border: 1px solid #000; text-align: center; vertical-align: middle; padding: 6px;">{{detail.signup_count}}</td>
+                                <td rowspan="2" style="border: 1px solid #000; text-align: center; vertical-align: middle; padding: 6px; font-size: 8px;">{{getClassTimeFromSchedules(detail)}}</td>
+                                <td rowspan="2" style="border: 1px solid #000; font-size: 8px; vertical-align: middle; padding: 6px;">{{detail.participants}}</td>
+                                
+                                <!-- Month columns - GREEN for plan dates -->
+                                <td ng-if="getMonthDates(detail.plan_dates, 1) || getMonthDates(detail.actual_plan_dates, 1)" 
+                                    ng-attr-rowspan="{{getMonthDates(detail.actual_plan_dates, 1) ? 1 : 2}}"
+                                    ng-style="getMonthDates(detail.plan_dates, 1) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" 
+                                    style="border: 1px solid #000; font-size: 7px; padding: 4px; vertical-align: top;">
+                                    {{getMonthDatesWithName(detail.plan_dates, 1)}}
+                                </td>
+                                <td ng-if="!getMonthDates(detail.plan_dates, 1) && !getMonthDates(detail.actual_plan_dates, 1)" rowspan="2" style="border: 1px solid #000; background-color: #FFFFFF;"></td>
+                                
+                                <td ng-if="getMonthDates(detail.plan_dates, 2) || getMonthDates(detail.actual_plan_dates, 2)" 
+                                    ng-attr-rowspan="{{getMonthDates(detail.actual_plan_dates, 2) ? 1 : 2}}"
+                                    ng-style="getMonthDates(detail.plan_dates, 2) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" 
+                                    style="border: 1px solid #000; font-size: 7px; padding: 4px; vertical-align: top;">
+                                    {{getMonthDatesWithName(detail.plan_dates, 2)}}
+                                </td>
+                                <td ng-if="!getMonthDates(detail.plan_dates, 2) && !getMonthDates(detail.actual_plan_dates, 2)" rowspan="2" style="border: 1px solid #000; background-color: #FFFFFF;"></td>
+                                
+                                <td ng-if="getMonthDates(detail.plan_dates, 3) || getMonthDates(detail.actual_plan_dates, 3)" 
+                                    ng-attr-rowspan="{{getMonthDates(detail.actual_plan_dates, 3) ? 1 : 2}}"
+                                    ng-style="getMonthDates(detail.plan_dates, 3) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" 
+                                    style="border: 1px solid #000; font-size: 7px; padding: 4px; vertical-align: top;">
+                                    {{getMonthDatesWithName(detail.plan_dates, 3)}}
+                                </td>
+                                <td ng-if="!getMonthDates(detail.plan_dates, 3) && !getMonthDates(detail.actual_plan_dates, 3)" rowspan="2" style="border: 1px solid #000; background-color: #FFFFFF;"></td>
+                                
+                                <td ng-if="getMonthDates(detail.plan_dates, 4) || getMonthDates(detail.actual_plan_dates, 4)" 
+                                    ng-attr-rowspan="{{getMonthDates(detail.actual_plan_dates, 4) ? 1 : 2}}"
+                                    ng-style="getMonthDates(detail.plan_dates, 4) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" 
+                                    style="border: 1px solid #000; font-size: 7px; padding: 4px; vertical-align: top;">
+                                    {{getMonthDatesWithName(detail.plan_dates, 4)}}
+                                </td>
+                                <td ng-if="!getMonthDates(detail.plan_dates, 4) && !getMonthDates(detail.actual_plan_dates, 4)" rowspan="2" style="border: 1px solid #000; background-color: #FFFFFF;"></td>
+                                
+                                <td ng-if="getMonthDates(detail.plan_dates, 5) || getMonthDates(detail.actual_plan_dates, 5)" 
+                                    ng-attr-rowspan="{{getMonthDates(detail.actual_plan_dates, 5) ? 1 : 2}}"
+                                    ng-style="getMonthDates(detail.plan_dates, 5) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" 
+                                    style="border: 1px solid #000; font-size: 7px; padding: 4px; vertical-align: top;">
+                                    {{getMonthDatesWithName(detail.plan_dates, 5)}}
+                                </td>
+                                <td ng-if="!getMonthDates(detail.plan_dates, 5) && !getMonthDates(detail.actual_plan_dates, 5)" rowspan="2" style="border: 1px solid #000; background-color: #FFFFFF;"></td>
+                                
+                                <td ng-if="getMonthDates(detail.plan_dates, 6) || getMonthDates(detail.actual_plan_dates, 6)" 
+                                    ng-attr-rowspan="{{getMonthDates(detail.actual_plan_dates, 6) ? 1 : 2}}"
+                                    ng-style="getMonthDates(detail.plan_dates, 6) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" 
+                                    style="border: 1px solid #000; font-size: 7px; padding: 4px; vertical-align: top;">
+                                    {{getMonthDatesWithName(detail.plan_dates, 6)}}
+                                </td>
+                                <td ng-if="!getMonthDates(detail.plan_dates, 6) && !getMonthDates(detail.actual_plan_dates, 6)" rowspan="2" style="border: 1px solid #000; background-color: #FFFFFF;"></td>
+                                
+                                <td ng-if="getMonthDates(detail.plan_dates, 7) || getMonthDates(detail.actual_plan_dates, 7)" 
+                                    ng-attr-rowspan="{{getMonthDates(detail.actual_plan_dates, 7) ? 1 : 2}}"
+                                    ng-style="getMonthDates(detail.plan_dates, 7) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" 
+                                    style="border: 1px solid #000; font-size: 7px; padding: 4px; vertical-align: top;">
+                                    {{getMonthDatesWithName(detail.plan_dates, 7)}}
+                                </td>
+                                <td ng-if="!getMonthDates(detail.plan_dates, 7) && !getMonthDates(detail.actual_plan_dates, 7)" rowspan="2" style="border: 1px solid #000; background-color: #FFFFFF;"></td>
+                                
+                                <td ng-if="getMonthDates(detail.plan_dates, 8) || getMonthDates(detail.actual_plan_dates, 8)" 
+                                    ng-attr-rowspan="{{getMonthDates(detail.actual_plan_dates, 8) ? 1 : 2}}"
+                                    ng-style="getMonthDates(detail.plan_dates, 8) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" 
+                                    style="border: 1px solid #000; font-size: 7px; padding: 4px; vertical-align: top;">
+                                    {{getMonthDatesWithName(detail.plan_dates, 8)}}
+                                </td>
+                                <td ng-if="!getMonthDates(detail.plan_dates, 8) && !getMonthDates(detail.actual_plan_dates, 8)" rowspan="2" style="border: 1px solid #000; background-color: #FFFFFF;"></td>
+                                
+                                <td ng-if="getMonthDates(detail.plan_dates, 9) || getMonthDates(detail.actual_plan_dates, 9)" 
+                                    ng-attr-rowspan="{{getMonthDates(detail.actual_plan_dates, 9) ? 1 : 2}}"
+                                    ng-style="getMonthDates(detail.plan_dates, 9) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" 
+                                    style="border: 1px solid #000; font-size: 7px; padding: 4px; vertical-align: top;">
+                                    {{getMonthDatesWithName(detail.plan_dates, 9)}}
+                                </td>
+                                <td ng-if="!getMonthDates(detail.plan_dates, 9) && !getMonthDates(detail.actual_plan_dates, 9)" rowspan="2" style="border: 1px solid #000; background-color: #FFFFFF;"></td>
+                                
+                                <td ng-if="getMonthDates(detail.plan_dates, 10) || getMonthDates(detail.actual_plan_dates, 10)" 
+                                    ng-attr-rowspan="{{getMonthDates(detail.actual_plan_dates, 10) ? 1 : 2}}"
+                                    ng-style="getMonthDates(detail.plan_dates, 10) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" 
+                                    style="border: 1px solid #000; font-size: 7px; padding: 4px; vertical-align: top;">
+                                    {{getMonthDatesWithName(detail.plan_dates, 10)}}
+                                </td>
+                                <td ng-if="!getMonthDates(detail.plan_dates, 10) && !getMonthDates(detail.actual_plan_dates, 10)" rowspan="2" style="border: 1px solid #000; background-color: #FFFFFF;"></td>
+                                
+                                <td ng-if="getMonthDates(detail.plan_dates, 11) || getMonthDates(detail.actual_plan_dates, 11)" 
+                                    ng-attr-rowspan="{{getMonthDates(detail.actual_plan_dates, 11) ? 1 : 2}}"
+                                    ng-style="getMonthDates(detail.plan_dates, 11) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" 
+                                    style="border: 1px solid #000; font-size: 7px; padding: 4px; vertical-align: top;">
+                                    {{getMonthDatesWithName(detail.plan_dates, 11)}}
+                                </td>
+                                <td ng-if="!getMonthDates(detail.plan_dates, 11) && !getMonthDates(detail.actual_plan_dates, 11)" rowspan="2" style="border: 1px solid #000; background-color: #FFFFFF;"></td>
+                                
+                                <td ng-if="getMonthDates(detail.plan_dates, 12) || getMonthDates(detail.actual_plan_dates, 12)" 
+                                    ng-attr-rowspan="{{getMonthDates(detail.actual_plan_dates, 12) ? 1 : 2}}"
+                                    ng-style="getMonthDates(detail.plan_dates, 12) ? {'background-color': '#90EE90'} : {'background-color': '#FFFFFF'}" 
+                                    style="border: 1px solid #000; font-size: 7px; padding: 4px; vertical-align: top;">
+                                    {{getMonthDatesWithName(detail.plan_dates, 12)}}
+                                </td>
+                                <td ng-if="!getMonthDates(detail.plan_dates, 12) && !getMonthDates(detail.actual_plan_dates, 12)" rowspan="2" style="border: 1px solid #000; background-color: #FFFFFF;"></td>
+                            </tr>
+                            <!-- Second Row: Actual Dates (YELLOW background) -->
+                            <tr ng-repeat-end>
+                                <td ng-if="getMonthDates(detail.actual_plan_dates, 1)" style="border: 1px solid #000; background-color: #FFFF99; font-size: 7px; padding: 4px; vertical-align: top; border-top: none;">
+                                    {{getMonthDatesWithName(detail.actual_plan_dates, 1)}}
+                                </td>
+                                <td ng-if="getMonthDates(detail.actual_plan_dates, 2)" style="border: 1px solid #000; background-color: #FFFF99; font-size: 7px; padding: 4px; vertical-align: top; border-top: none;">
+                                    {{getMonthDatesWithName(detail.actual_plan_dates, 2)}}
+                                </td>
+                                <td ng-if="getMonthDates(detail.actual_plan_dates, 3)" style="border: 1px solid #000; background-color: #FFFF99; font-size: 7px; padding: 4px; vertical-align: top; border-top: none;">
+                                    {{getMonthDatesWithName(detail.actual_plan_dates, 3)}}
+                                </td>
+                                <td ng-if="getMonthDates(detail.actual_plan_dates, 4)" style="border: 1px solid #000; background-color: #FFFF99; font-size: 7px; padding: 4px; vertical-align: top; border-top: none;">
+                                    {{getMonthDatesWithName(detail.actual_plan_dates, 4)}}
+                                </td>
+                                <td ng-if="getMonthDates(detail.actual_plan_dates, 5)" style="border: 1px solid #000; background-color: #FFFF99; font-size: 7px; padding: 4px; vertical-align: top; border-top: none;">
+                                    {{getMonthDatesWithName(detail.actual_plan_dates, 5)}}
+                                </td>
+                                <td ng-if="getMonthDates(detail.actual_plan_dates, 6)" style="border: 1px solid #000; background-color: #FFFF99; font-size: 7px; padding: 4px; vertical-align: top; border-top: none;">
+                                    {{getMonthDatesWithName(detail.actual_plan_dates, 6)}}
+                                </td>
+                                <td ng-if="getMonthDates(detail.actual_plan_dates, 7)" style="border: 1px solid #000; background-color: #FFFF99; font-size: 7px; padding: 4px; vertical-align: top; border-top: none;">
+                                    {{getMonthDatesWithName(detail.actual_plan_dates, 7)}}
+                                </td>
+                                <td ng-if="getMonthDates(detail.actual_plan_dates, 8)" style="border: 1px solid #000; background-color: #FFFF99; font-size: 7px; padding: 4px; vertical-align: top; border-top: none;">
+                                    {{getMonthDatesWithName(detail.actual_plan_dates, 8)}}
+                                </td>
+                                <td ng-if="getMonthDates(detail.actual_plan_dates, 9)" style="border: 1px solid #000; background-color: #FFFF99; font-size: 7px; padding: 4px; vertical-align: top; border-top: none;">
+                                    {{getMonthDatesWithName(detail.actual_plan_dates, 9)}}
+                                </td>
+                                <td ng-if="getMonthDates(detail.actual_plan_dates, 10)" style="border: 1px solid #000; background-color: #FFFF99; font-size: 7px; padding: 4px; vertical-align: top; border-top: none;">
+                                    {{getMonthDatesWithName(detail.actual_plan_dates, 10)}}
+                                </td>
+                                <td ng-if="getMonthDates(detail.actual_plan_dates, 11)" style="border: 1px solid #000; background-color: #FFFF99; font-size: 7px; padding: 4px; vertical-align: top; border-top: none;">
+                                    {{getMonthDatesWithName(detail.actual_plan_dates, 11)}}
+                                </td>
+                                <td ng-if="getMonthDates(detail.actual_plan_dates, 12)" style="border: 1px solid #000; background-color: #FFFF99; font-size: 7px; padding: 4px; vertical-align: top; border-top: none;">
+                                    {{getMonthDatesWithName(detail.actual_plan_dates, 12)}}
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    
+                    <!-- Requested Trainings Section for Calendar View -->
+                    <div ng-if="masterPlanRequests && masterPlanRequests.length > 0" style="margin-top: 30px;">
+                        <h5 style="background-color: #f0f0f0; padding: 8px; border-left: 4px solid #337ab7; font-weight: bold; margin-bottom: 10px;">Requested Trainings</h5>
+                        <table style="width: 100%; border-collapse: collapse; font-size: 9pt; font-family: Calibri, sans-serif;">
+                            <thead>
+                                <tr>
+                                    <th style="background-color: #46ec04; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; width: 30px;">#</th>
+                                    <th style="background-color: #46ec04; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; width: 150px;">Training Name</th>
+                                    <th style="background-color: #46ec04; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; width: 200px;">Description</th>
+                                    <th style="background-color: #46ec04; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; width: 80px;">Division</th>
+                                    <th style="background-color: #46ec04; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; width: 80px;">Department</th>
+                                    <th style="background-color: #46ec04; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; width: 60px;">Class Hours</th>
+                                    <th style="background-color: #46ec04; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; width: 80px;">Cost per Hour</th>
+                                    <th style="background-color: #46ec04; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; width: 80px;">Cost per Pax</th>
+                                    <th style="background-color: #46ec04; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold;">Participants</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr ng-repeat="request in masterPlanRequests track by $index">
+                                    <td style="border: 1px solid #000; text-align: center; vertical-align: middle; padding: 6px;">{{$index + 1}}</td>
+                                    <td style="border: 1px solid #000; vertical-align: middle; padding: 6px;"><strong>{{request.name}}</strong></td>
+                                    <td style="border: 1px solid #000; vertical-align: middle; padding: 6px;">{{request.description}}</td>
+                                    <td style="border: 1px solid #000; vertical-align: middle; padding: 6px;">{{request.division_name}}</td>
+                                    <td style="border: 1px solid #000; vertical-align: middle; padding: 6px;">{{request.department_name}}</td>
+                                    <td style="border: 1px solid #000; text-align: center; vertical-align: middle; padding: 6px;">{{request.class_hours}}</td>
+                                    <td style="border: 1px solid #000; text-align: center; vertical-align: middle; padding: 6px;">{{request.cost_per_hour | number:2}}</td>
+                                    <td style="border: 1px solid #000; text-align: center; vertical-align: middle; padding: 6px;">{{request.cost_per_pax | number:2}}</td>
+                                    <td style="border: 1px solid #000; vertical-align: middle; padding: 6px; font-size: 8px;">
+                                        <span ng-if="request.participants_display">{{request.participants_display}}</span>
+                                        <span ng-if="!request.participants_display" style="color: #999;">No participants</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer" style="flex-shrink: 0;">
+                <button type="button" class="btn btn-primary" onclick="window.print()">
+                    <i class="fa fa-print"></i> Print
+                </button>
+                <button type="button" class="btn btn-success" ng-click="exportToExcel()">
+                    <i class="fa fa-file-excel-o"></i> Export to Excel
+                </button>
+                <button type="button" class="btn btn-default" data-dismiss="modal">
+                    <i class="fa fa-times"></i> Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

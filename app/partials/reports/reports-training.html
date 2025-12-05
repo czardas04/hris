@@ -62,31 +62,54 @@
                             </div>
                             
                             <div >
-                                <table class="table table-striped table-hover" style="font-size: 13px;" id="training">
+                                <table class="table table-striped table-hover" style="font-size: 11px;" id="training">
                                     <thead>
                                         <tr>
-                                            <th width="10%" ng-click="sortBy('train_date')">
-                                                Date
+                                            <th width="8%" ng-click="sortBy('train_date')">
+                                                Date Complete
                                                 <span ng-show="sortColumn === 'train_date'" class="pull-right">
                                                     <i class="fa" ng-class="{'fa-chevron-up': !sortReverse, 'fa-chevron-down': sortReverse}"></i>
                                                 </span>
                                             </th>
-                                            <th width="10%" ng-click="sortBy('id_no')">
+                                            <th width="8%" ng-click="sortBy('id_no')">
                                                 Employee ID
                                                 <span ng-show="sortColumn === 'id_no'" class="pull-right">
                                                     <i class="fa" ng-class="{'fa-chevron-up': !sortReverse, 'fa-chevron-down': sortReverse}"></i>
                                                 </span>
                                             </th>
-                                            <th width="20%" ng-click="sortBy('emp_name')">
+                                            <th width="15%" ng-click="sortBy('emp_name')">
                                                 Name
                                                 <span ng-show="sortColumn === 'emp_name'" class="pull-right">
                                                     <i class="fa" ng-class="{'fa-chevron-up': !sortReverse, 'fa-chevron-down': sortReverse}"></i>
                                                 </span>
                                             </th>
-                                        
-                                            <th width="40%" ng-click="sortBy('training')">
-                                                Training
+                                            <th width="25%" ng-click="sortBy('training')">
+                                                Title
                                                 <span ng-show="sortColumn === 'training'" class="pull-right">
+                                                    <i class="fa" ng-class="{'fa-chevron-up': !sortReverse, 'fa-chevron-down': sortReverse}"></i>
+                                                </span>
+                                            </th>
+                                            <th width="10%" ng-click="sortBy('code')">
+                                                Course Code
+                                                <span ng-show="sortColumn === 'code'" class="pull-right">
+                                                    <i class="fa" ng-class="{'fa-chevron-up': !sortReverse, 'fa-chevron-down': sortReverse}"></i>
+                                                </span>
+                                            </th>
+                                            <th width="12%" ng-click="sortBy('classification')">
+                                                Classification
+                                                <span ng-show="sortColumn === 'classification'" class="pull-right">
+                                                    <i class="fa" ng-class="{'fa-chevron-up': !sortReverse, 'fa-chevron-down': sortReverse}"></i>
+                                                </span>
+                                            </th>
+                                            <th width="8%" ng-click="sortBy('type')">
+                                                Type
+                                                <span ng-show="sortColumn === 'type'" class="pull-right">
+                                                    <i class="fa" ng-class="{'fa-chevron-up': !sortReverse, 'fa-chevron-down': sortReverse}"></i>
+                                                </span>
+                                            </th>
+                                            <th width="14%" ng-click="sortBy('provider')">
+                                                Provider
+                                                <span ng-show="sortColumn === 'provider'" class="pull-right">
                                                     <i class="fa" ng-class="{'fa-chevron-up': !sortReverse, 'fa-chevron-down': sortReverse}"></i>
                                                 </span>
                                             </th>
@@ -94,10 +117,14 @@
                                     </thead>
                                     <tbody>
                                         <tr ng-repeat="list in trainingsList | filter:searchFilter | orderBy:sortColumn:sortReverse">
-                                            <td>{{ list.train_date }}</td>
+                                            <td>{{ list.train_date | date:'MMM dd, yyyy' }}</td>
                                             <td>{{ list.id_no }}</td>
                                             <td>{{ list.emp_name }}</td>
                                             <td>{{ list.training }}</td>
+                                            <td>{{ list.code || '-' }}</td>
+                                            <td>{{ list.classification || '-' }}</td>
+                                            <td>{{ list.type || '-' }}</td>
+                                            <td>{{ list.provider || '-' }}</td>
                                         </tr>
                                         <tr ng-if="(trainingsList | filter:searchFilter).length === 0">
                                             <td colspan="8">No result (0 found)</td>

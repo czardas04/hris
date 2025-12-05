@@ -303,7 +303,7 @@ app.controller('OBApplicationController', function($scope, $filter, $state, admi
       if (hstatus == "A" || hstatus == "FA") {
         bootbox.dialog({
           size: "large",
-          message: '<fieldset><div align="center"><h5><strong>Over Time Application</strong></h5></div>' +
+          message: '<fieldset><div align="center"><h5><strong>Official Business</strong></h5></div>' +
             '<div class="col-xs-6 col-sm-6 col-md-6">Requested by <input type="text" class="form-control input-sm" value="' + cby + '" readonly/></div>' +
             '<div class="col-xs-6 col-sm-6 col-md-6">Date Created<input type="date" class="form-control input-sm" value="' + cdate + '" readonly/></div>' +
             '<div class="col-xs-12 col-sm-12 col-md-12"><br/></div>' +
@@ -313,30 +313,30 @@ app.controller('OBApplicationController', function($scope, $filter, $state, admi
           animate: true,
           title: "HRIS+",
           buttons: {
-            submit: {
-              label: "Submit for Approval",
-              className: "btn btn-primary",
-              callback: function() {
-                statusCode = 'FA';
-                adminFactory.getDateToday().then(function(res) {
-                  startDate = moment($scope.obdet[0].fdate);
-                  endDate = moment(res.data);
-                  diff = endDate.diff(startDate, 'days')
-                  if (diff <= 0) {
-                    adminFactory.updateOB(headID, statusCode).then(function(results) {
-                      msg = "You have successfully submitted your OB application form!";
-                      CallBootBox(msg);
-                      displayOB($scope.userID);
-                    })
-                  } else {
-                    bootbox.hideAll();
-                    bootbox.alert("Your application can not be submitted because the OB date indicated has already passed.");
-                  }
-                })
+            // submit: {
+            //   label: "Submit for Approval",
+            //   className: "btn btn-primary",
+            //   callback: function() {
+            //     statusCode = 'FA';
+            //     adminFactory.getDateToday().then(function(res) {
+            //       startDate = moment($scope.obdet[0].fdate);
+            //       endDate = moment(res.data);
+            //       diff = endDate.diff(startDate, 'days')
+            //       if (diff <= 0) {
+            //         adminFactory.updateOB(headID, statusCode).then(function(results) {
+            //           msg = "You have successfully submitted your OB application form!";
+            //           CallBootBox(msg);
+            //           displayOB($scope.userID);
+            //         })
+            //       } else {
+            //         bootbox.hideAll();
+            //         bootbox.alert("Your application can not be submitted because the OB date indicated has already passed.");
+            //       }
+            //     })
 
-                return true;
-              }
-            },
+            //     return true;
+            //   }
+            // },
             cancel: {
               label: "Cancel Application",
               className: "btn btn-primary",

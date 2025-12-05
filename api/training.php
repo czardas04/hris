@@ -6,18 +6,36 @@ function getTrainingCourses(){
 	$app = Slim::getInstance();
 	$app->response()->header("Content-Type", "application/json");
 	
+	// Check for 'activeOnly' query parameter - 251126
+	$activeOnly = $app->request()->get('activeOnly');
+	$activeOnly = ($activeOnly === 'true' || $activeOnly === '1');
+	
 	$datas = array();
 	
 	try {
-		// JOIN to get classification and provider names - 251015
+		// JOIN to get classification, provider, and type names - 251125
+		// Check if course is used in training_plan_details - 251126
+		// Filter by status based on activeOnly parameter - 251126
 		$sql = "SELECT 
 					tc.*,
 					tcl.classification,
-					tp.provider
+					tp.provider,
+					tt.type,
+					CASE WHEN EXISTS (
+						SELECT 1 FROM training_plan_details tpd 
+						WHERE tpd.training_course_id = tc.id
+					) THEN 1 ELSE 0 END as is_used_in_plans
 				FROM training_courses tc
 				LEFT JOIN training_classification tcl ON tc.classification_id = tcl.id
 				LEFT JOIN training_provider tp ON tc.provider_id = tp.id
-				ORDER BY tc.title ASC";
+				LEFT JOIN training_type tt ON tc.type_id = tt.id";
+		
+		// Add WHERE clause only if activeOnly is true
+		if ($activeOnly) {
+			$sql .= " WHERE tc.status != 'I' OR tc.status IS NULL";
+		}
+		
+		$sql .= " ORDER BY tc.id ASC";
 		
 		$db = getConnection();
 		$stmt = $db->query($sql);
@@ -53,14 +71,16 @@ function getTrainingCourseById(){
 	$response = array();
 	
 	try {
-		// JOIN to get classification and provider names - 251015
+		// JOIN to get classification, provider, and type names - 251125
 		$sql = "SELECT 
 					tc.*,
 					tcl.classification,
-					tp.provider
+					tp.provider,
+					tt.type
 				FROM training_courses tc
 				LEFT JOIN training_classification tcl ON tc.classification_id = tcl.id
 				LEFT JOIN training_provider tp ON tc.provider_id = tp.id
+				LEFT JOIN training_type tt ON tc.type_id = tt.id
 				WHERE tc.id = ?";
 		
 		$db = getConnection();
@@ -97,14 +117,14 @@ function insertTrainingCourse(){
 	$data = get_object_vars($post);
 	
 	// Extract values from the request
-	$code = $data['code'];
+	$type_id = isset($data['type_id']) && $data['type_id'] ? $data['type_id'] : null; // Training type ID - Optional now - 251126
 	$title = $data['title'];
 	$description = $data['description'];
-	$classification_id = $data['classification_id']; // Changed to ID - 251015
+	$classification_id = $data['classification_id'];
 	$class_hours = $data['class_hours'];
 	$cost_per_hour = $data['cost_per_hour'];
 	$cost_per_pax = $data['cost_per_pax'];
-	$provider_id = $data['provider_id']; // Changed to ID - 251015
+	$provider_id = $data['provider_id'];
 	$required_levels = $data['required_levels']; // This should be an array like [1,2,3]
 	
 	// Convert required_levels array to comma-separated string
@@ -115,9 +135,91 @@ function insertTrainingCourse(){
 	
 	try {
 		$response = array();
+		$db = getConnection();
 		
-		// SQL insert query - using IDs instead of names - 251015
+		$generatedCode = '';
+		$nextNum = 1;
+		
+		// Logic: If type_id is provided, use type-based code; otherwise use classification-based code
+		if($type_id){
+			// TYPE-BASED CODE (e.g., BAS-001, PRE-001)
+			// Get the type code for this type_id
+			$sql = "SELECT code FROM training_type WHERE id = ?";
+			$stmt = $db->prepare($sql);
+			$stmt->execute(array($type_id));
+			$typeRow = $stmt->fetch(PDO::FETCH_ASSOC);
+			
+			if(!$typeRow){
+				$response['status'] = 'error';
+				$response['message'] = 'Invalid training type selected.';
+				echo json_encode($response);
+				return;
+			}
+			
+			$typeCode = $typeRow['code'];
+			
+			// Get the next num for this type
+			$sql = "SELECT MAX(num) as max_num FROM training_courses WHERE type_id = ?";
+			$stmt = $db->prepare($sql);
+			$stmt->execute(array($type_id));
+			$numRow = $stmt->fetch(PDO::FETCH_ASSOC);
+			
+			if($numRow && $numRow['max_num'] !== null){
+				$nextNum = (int)$numRow['max_num'] + 1;
+			}
+			
+			// Generate the course code: TYPECODE-XXX (e.g., BAS-001)
+			$generatedCode = $typeCode . '-' . str_pad($nextNum, 3, '0', STR_PAD_LEFT);
+			
+		} else {
+			// CLASSIFICATION-BASED CODE (e.g., ITS-001, OTS-001)
+			// Get classification name to determine prefix
+			$sql = "SELECT classification FROM training_classification WHERE id = ?";
+			$stmt = $db->prepare($sql);
+			$stmt->execute(array($classification_id));
+			$classRow = $stmt->fetch(PDO::FETCH_ASSOC);
+			
+			if(!$classRow){
+				$response['status'] = 'error';
+				$response['message'] = 'Invalid classification selected.';
+				echo json_encode($response);
+				return;
+			}
+			
+			$classificationName = strtolower($classRow['classification']);
+			$codePrefix = '';
+			
+			// Determine code prefix based on classification name
+			if(strpos($classificationName, 'in-house') !== false || strpos($classificationName, 'inhouse') !== false){
+				$codePrefix = 'IHS';
+			} else if(strpos($classificationName, 'outsource') !== false || strpos($classificationName, 'out-source') !== false){
+				$codePrefix = 'OTS';
+			} else {
+				// Default fallback - use first 3 letters of classification
+				$codePrefix = strtoupper(substr($classRow['classification'], 0, 3));
+			}
+			
+			// Get the next num for this prefix
+			$prefixLen = strlen($codePrefix);
+			$sql = "SELECT MAX(CAST(SUBSTRING(CAST(code AS VARCHAR(50)), " . ($prefixLen + 2) . ", 3) AS INT)) as max_num 
+			        FROM training_courses 
+			        WHERE CAST(code AS VARCHAR(50)) LIKE ?";
+			$stmt = $db->prepare($sql);
+			$stmt->execute(array($codePrefix . '-%'));
+			$numRow = $stmt->fetch(PDO::FETCH_ASSOC);
+			
+			if($numRow && $numRow['max_num'] !== null){
+				$nextNum = (int)$numRow['max_num'] + 1;
+			}
+			
+			// Generate the course code: PREFIX-XXX (e.g., ITS-001, OTS-001)
+			$generatedCode = $codePrefix . '-' . str_pad($nextNum, 3, '0', STR_PAD_LEFT);
+		}
+		
+		// SQL insert query - Updated 251126 to handle NULL type_id
 		$sql = "INSERT INTO training_courses (
+					type_id,
+					num,
 					code, 
 					title, 
 					description, 
@@ -127,15 +229,15 @@ function insertTrainingCourse(){
 					cost_per_pax, 
 					provider_id, 
 					required_levels
-				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 		
-		// Database connection
-		$db = getConnection();
 		$stmt = $db->prepare($sql);
 		
 		// Execute the statement
 		$stmt->execute(array(
-			(string)$code,
+			$type_id ? (int)$type_id : null,
+			(int)$nextNum,
+			(string)$generatedCode,
 			(string)$title,
 			(string)$description,
 			(int)$classification_id,
@@ -171,14 +273,14 @@ function updateTrainingCourse(){
 	
 	// Extract values from the request
 	$id = $data['id'];
-	$code = $data['code'];
+	// NOTE: type_id and code cannot be changed during edit - 251125
 	$title = $data['title'];
 	$description = $data['description'];
-	$classification_id = $data['classification_id']; // Changed to ID - 251015
+	$classification_id = $data['classification_id'];
 	$class_hours = $data['class_hours'];
 	$cost_per_hour = $data['cost_per_hour'];
 	$cost_per_pax = $data['cost_per_pax'];
-	$provider_id = $data['provider_id']; // Changed to ID - 251015
+	$provider_id = $data['provider_id'];
 	$required_levels = $data['required_levels']; // This should be an array like [1,2,3]
 	
 	// Convert required_levels array to comma-separated string
@@ -190,9 +292,8 @@ function updateTrainingCourse(){
 	try {
 		$response = array();
 		
-		// SQL update query - using IDs instead of names - 251015
+		// SQL update query - type_id and code are not updated - 251125
 		$sql = "UPDATE training_courses SET 
-					code = ?, 
 					title = ?, 
 					description = ?, 
 					classification_id = ?, 
@@ -209,7 +310,6 @@ function updateTrainingCourse(){
 		
 		// Execute the statement
 		$stmt->execute(array(
-			(string)$code,
 			(string)$title,
 			(string)$description,
 			(int)$classification_id,
@@ -279,6 +379,160 @@ function deleteTrainingCourse(){
 	echo json_encode($response);
 }
 
+// Get next course code preview for a type - 251125
+function getNextCourseCode(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$type_id = $data['type_id'];
+	$response = array();
+	
+	try {
+		$db = getConnection();
+		
+		// Get the type code
+		$sql = "SELECT code FROM training_type WHERE id = ?";
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array($type_id));
+		$typeRow = $stmt->fetch(PDO::FETCH_ASSOC);
+		
+		if(!$typeRow){
+			$response['status'] = 'error';
+			$response['message'] = 'Invalid training type.';
+			echo json_encode($response);
+			return;
+		}
+		
+		$typeCode = $typeRow['code'];
+		
+		// Get the next num for this type - simplified SQL Server compatible approach
+		$sql = "SELECT code FROM training_courses WHERE type_id = ? ORDER BY code DESC";
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array($type_id));
+		$courses = $stmt->fetchAll(PDO::FETCH_ASSOC);
+		
+		$nextNum = 1;
+		$maxNum = 0;
+		
+		// Parse existing codes to find the highest number
+		foreach($courses as $course) {
+			$code = trim($course['code']);
+			if(strpos($code, $typeCode . '-') === 0) {
+				$numPart = substr($code, strlen($typeCode) + 1);
+				if(is_numeric($numPart)) {
+					$currentNum = intval($numPart);
+					if($currentNum > $maxNum) {
+						$maxNum = $currentNum;
+					}
+				}
+			}
+		}
+		
+		$nextNum = $maxNum + 1;
+		
+		// Generate the preview code
+		$previewCode = $typeCode . '-' . str_pad($nextNum, 3, '0', STR_PAD_LEFT);
+		
+		$response['status'] = 'success';
+		$response['code'] = $previewCode;
+		
+		$db = null;
+		
+	} catch(PDOException $e) {
+		$response['status'] = 'error';
+		$response['message'] = 'Database error: ' . $e->getMessage();
+	}
+	
+	echo json_encode($response);
+}
+
+// Get next course code by prefix (for classification-based codes like ITH, OTH) - 251126
+function getNextCourseCodeByPrefix(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$prefix = $data['prefix'];
+	$response = array();
+	
+	try {
+		$db = getConnection();
+		
+		// Get the next num for this prefix - simplified SQL Server compatible approach
+		$sql = "SELECT code FROM training_courses ORDER BY code DESC";
+		$stmt = $db->prepare($sql);
+		$stmt->execute();
+		$courses = $stmt->fetchAll(PDO::FETCH_ASSOC);
+		
+		$nextNum = 1;
+		$maxNum = 0;
+		
+		// Parse existing codes to find the highest number for this prefix
+		foreach($courses as $course) {
+			$code = trim($course['code']);
+			if(strpos($code, $prefix . '-') === 0) {
+				$numPart = substr($code, strlen($prefix) + 1);
+				if(is_numeric($numPart)) {
+					$currentNum = intval($numPart);
+					if($currentNum > $maxNum) {
+						$maxNum = $currentNum;
+					}
+				}
+			}
+		}
+		
+		$nextNum = $maxNum + 1;
+		
+		// Generate the preview code
+		$previewCode = $prefix . '-' . str_pad($nextNum, 3, '0', STR_PAD_LEFT);
+		
+		$response['status'] = 'success';
+		$response['code'] = $previewCode;
+		
+		$db = null;
+		
+	} catch(PDOException $e) {
+		$response['status'] = 'error';
+		$response['message'] = 'Database error: ' . $e->getMessage();
+	}
+	
+	echo json_encode($response);
+}
+
+// Update course status - 251126
+function updateCourseStatus(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$id = $data['id'];
+	$status = $data['status'];
+	$response = array();
+	
+	try {
+		$db = getConnection();
+		
+		$sql = "UPDATE training_courses SET status = ? WHERE id = ?";
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array($status, $id));
+		
+		$response['status'] = 'success';
+		$response['message'] = 'Course status updated successfully!';
+		
+		$db = null;
+		
+	} catch(PDOException $e) {
+		$response['status'] = 'error';
+		$response['message'] = 'Database error: ' . $e->getMessage();
+	}
+	
+	echo json_encode($response);
+}
+
 // Get all position levels for the checkboxes
 function getPositionLevels(){
 	$app = Slim::getInstance();
@@ -314,7 +568,17 @@ function getTrainingClassifications(){
 	$datas = array();
 	
 	try {
-		$sql = "SELECT * FROM training_classification ORDER BY classification ASC";
+		// Include count of training courses using each classification
+		$sql = "SELECT 
+					tc.*, 
+					COALESCE(course_count.count, 0) as course_count
+				FROM training_classification tc
+				LEFT JOIN (
+					SELECT classification_id, COUNT(*) as count 
+					FROM training_courses 
+					GROUP BY classification_id
+				) course_count ON tc.id = course_count.classification_id
+				ORDER BY tc.id ASC";
 		
 		$db = getConnection();
 		$stmt = $db->query($sql);
@@ -400,6 +664,38 @@ function updateTrainingClassification(){
 	echo json_encode($response);
 }
 
+// Check if classification is used by training courses - 251204
+function checkClassificationUsage(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$id = $data['id'];
+	$response = array();
+	
+	try {
+		$sql = "SELECT COUNT(*) as count FROM training_courses WHERE classification_id = ?";
+		
+		$db = getConnection();
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array($id));
+		$result = $stmt->fetch(PDO::FETCH_ASSOC);
+		
+		$response['status'] = 'success';
+		$response['is_used'] = $result['count'] > 0;
+		$response['usage_count'] = $result['count'];
+		
+		$db = null;
+		
+	} catch(PDOException $e) {
+		$response['status'] = 'error';
+		$response['message'] = 'Database error: ' . $e->getMessage();
+	}
+	
+	echo json_encode($response);
+}
+
 // Delete training classification - 251014
 function deleteTrainingClassification(){
 	$app = Slim::getInstance();
@@ -411,18 +707,29 @@ function deleteTrainingClassification(){
 	$response = array();
 	
 	try {
-		$sql = "DELETE FROM training_classification WHERE id = ?";
-		
+		// First check if classification is being used by training courses
+		$checkSql = "SELECT COUNT(*) as count FROM training_courses WHERE classification_id = ?";
 		$db = getConnection();
-		$stmt = $db->prepare($sql);
-		$stmt->execute(array($id));
+		$checkStmt = $db->prepare($checkSql);
+		$checkStmt->execute(array($id));
+		$result = $checkStmt->fetch(PDO::FETCH_ASSOC);
 		
-		if($stmt->rowCount() > 0){
-			$response['status'] = 'success';
-			$response['message'] = 'Classification deleted successfully.';
-		} else {
+		if($result['count'] > 0){
 			$response['status'] = 'error';
-			$response['message'] = 'Classification not found.';
+			$response['message'] = 'Cannot delete classification. It is currently being used by ' . $result['count'] . ' training course(s).';
+			$response['usage_count'] = $result['count'];
+		} else {
+			$sql = "DELETE FROM training_classification WHERE id = ?";
+			$stmt = $db->prepare($sql);
+			$stmt->execute(array($id));
+			
+			if($stmt->rowCount() > 0){
+				$response['status'] = 'success';
+				$response['message'] = 'Classification deleted successfully.';
+			} else {
+				$response['status'] = 'error';
+				$response['message'] = 'Classification not found.';
+			}
 		}
 		
 		$db = null;
@@ -443,7 +750,18 @@ function getTrainingProviders(){
 	$datas = array();
 	
 	try {
-		$sql = "SELECT * FROM training_provider ORDER BY provider ASC";
+		// Include count of training courses using each provider
+		$sql = "SELECT 
+					tp.*, 
+					COALESCE(course_count.count, 0) as course_count
+				FROM training_provider tp
+				LEFT JOIN (
+					SELECT provider_id, COUNT(*) as count 
+					FROM training_courses 
+					WHERE provider_id IS NOT NULL
+					GROUP BY provider_id
+				) course_count ON tp.id = course_count.provider_id
+				ORDER BY tp.provider ASC";
 		
 		$db = getConnection();
 		$stmt = $db->query($sql);
@@ -540,18 +858,190 @@ function deleteTrainingProvider(){
 	$response = array();
 	
 	try {
-		$sql = "DELETE FROM training_provider WHERE id = ?";
+		// First check if provider is being used by training courses
+		$checkSql = "SELECT COUNT(*) as count FROM training_courses WHERE provider_id = ?";
+		$db = getConnection();
+		$checkStmt = $db->prepare($checkSql);
+		$checkStmt->execute(array($id));
+		$result = $checkStmt->fetch(PDO::FETCH_ASSOC);
+		
+		if($result['count'] > 0){
+			$response['status'] = 'error';
+			$response['message'] = 'Cannot delete provider. It is currently being used by ' . $result['count'] . ' training course(s).';
+			$response['usage_count'] = $result['count'];
+		} else {
+			$sql = "DELETE FROM training_provider WHERE id = ?";
+			$stmt = $db->prepare($sql);
+			$stmt->execute(array($id));
+			
+			if($stmt->rowCount() > 0){
+				$response['status'] = 'success';
+				$response['message'] = 'Provider deleted successfully.';
+			} else {
+				$response['status'] = 'error';
+				$response['message'] = 'Provider not found.';
+			}
+		}
+		
+		$db = null;
+		
+	} catch(PDOException $e) {
+		$response['status'] = 'error';
+		$response['message'] = 'Database error: ' . $e->getMessage();
+	}
+	
+	echo json_encode($response);
+}
+
+// =====================================================
+// TRAINING TYPE API - 251125
+// =====================================================
+
+// Get all training types
+function getTrainingTypes(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	
+	$datas = array();
+	
+	try {
+		// Include count of training courses using each type
+		$sql = "SELECT 
+					tt.*, 
+					COALESCE(course_count.count, 0) as course_count
+				FROM training_type tt
+				LEFT JOIN (
+					SELECT type_id, COUNT(*) as count 
+					FROM training_courses 
+					WHERE type_id IS NOT NULL
+					GROUP BY type_id
+				) course_count ON tt.id = course_count.type_id
+				ORDER BY tt.id ASC";
+		
+		$db = getConnection();
+		$stmt = $db->query($sql);
+		$stmt->execute();
+		
+		while($row = $stmt->fetch(PDO::FETCH_ASSOC)){
+			$datas[] = $row;
+		}
+		
+		$db = null;
+		
+	} catch(PDOException $e) {
+		$datas = array('error' => $e->getMessage());
+	}
+	
+	echo json_encode(utf8ize($datas));
+}
+
+// Insert training type - 251125
+function insertTrainingType(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$type = $data['type'];
+	$code = $data['code'];
+	$response = array();
+	
+	try {
+		$sql = "INSERT INTO training_type (type, code) VALUES (?, ?)";
 		
 		$db = getConnection();
 		$stmt = $db->prepare($sql);
-		$stmt->execute(array($id));
+		$stmt->execute(array((string)$type, (string)$code));
 		
 		if($stmt->rowCount() > 0){
 			$response['status'] = 'success';
-			$response['message'] = 'Provider deleted successfully.';
+			$response['message'] = 'Training type added successfully.';
 		} else {
 			$response['status'] = 'error';
-			$response['message'] = 'Provider not found.';
+			$response['message'] = 'Failed to add training type.';
+		}
+		
+		$db = null;
+		
+	} catch(PDOException $e) {
+		$response['status'] = 'error';
+		$response['message'] = 'Database error: ' . $e->getMessage();
+	}
+	
+	echo json_encode($response);
+}
+
+// Update training type - 251125
+function updateTrainingType(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$type = $data['type'];
+	$code = $data['code'];
+	$id = $data['id'];
+	$response = array();
+	
+	try {
+		$sql = "UPDATE training_type SET type = ?, code = ? WHERE id = ?";
+		
+		$db = getConnection();
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array((string)$type, (string)$code, (int)$id));
+		
+		if($stmt->rowCount() > 0){
+			$response['status'] = 'success';
+			$response['message'] = 'Training type updated successfully.';
+		} else {
+			$response['status'] = 'error';
+			$response['message'] = 'No changes made.';
+		}
+		
+		$db = null;
+		
+	} catch(PDOException $e) {
+		$response['status'] = 'error';
+		$response['message'] = 'Database error: ' . $e->getMessage();
+	}
+	
+	echo json_encode($response);
+}
+
+// Delete training type - 251125
+function deleteTrainingType(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$id = $data['id'];
+	$response = array();
+	
+	try {
+		// First check if type is being used by training courses
+		$checkSql = "SELECT COUNT(*) as count FROM training_courses WHERE type_id = ?";
+		$db = getConnection();
+		$checkStmt = $db->prepare($checkSql);
+		$checkStmt->execute(array($id));
+		$result = $checkStmt->fetch(PDO::FETCH_ASSOC);
+		
+		if($result['count'] > 0){
+			$response['status'] = 'error';
+			$response['message'] = 'Cannot delete training type. It is currently being used by ' . $result['count'] . ' training course(s).';
+			$response['usage_count'] = $result['count'];
+		} else {
+			$sql = "DELETE FROM training_type WHERE id = ?";
+			$stmt = $db->prepare($sql);
+			$stmt->execute(array($id));
+			
+			if($stmt->rowCount() > 0){
+				$response['status'] = 'success';
+				$response['message'] = 'Training type deleted successfully.';
+			} else {
+				$response['status'] = 'error';
+				$response['message'] = 'Training type not found.';
+			}
 		}
 		
 		$db = null;
@@ -715,6 +1205,7 @@ function getTrainingPlanById(){
 		// Get details with course information
 		// Calculate signup_count by summing up plan_participants counts from training_plan_participants
 		// Only count participants from training_plan_div with status 'S' (Submitted) or 'A' (Approved)
+		// UPDATED: Join with training_type to get type information for grouping
 		$sql = "SELECT 
 					tpd.id,
 					tpd.training_plan_id,
@@ -729,10 +1220,14 @@ function getTrainingPlanById(){
 					tpd.plan_dates,
 					tpd.actual_plan_dates,
 					tpd.schedules,
+					tc.code,
 					tc.code as course_code,
 					tc.title as course_title,
+					tc.description as course_description,
 					tc.cost_per_hour,
 					tc.cost_per_pax as training_cost,
+					tc.type_id,
+					tt.type as type_name,
 					tcl.classification as classification_name,
 					(SELECT SUM(
 						CASE 
@@ -749,9 +1244,10 @@ function getTrainingPlanById(){
 					 AND tpd_div.training_course_id = tpd.training_course_id) as actual_signup_count
 				FROM training_plan_details tpd
 				LEFT JOIN training_courses tc ON tpd.training_course_id = tc.id
-				LEFT JOIN training_classification tcl ON tpd.classification_id = tcl.id
+				LEFT JOIN training_type tt ON tc.type_id = tt.id
+				LEFT JOIN training_classification tcl ON tc.classification_id = tcl.id
 				WHERE tpd.training_plan_id = ?
-				ORDER BY tcl.id ASC, tpd.id ASC";
+				ORDER BY tc.type_id ASC, tpd.id ASC";
 		$stmt = $db->prepare($sql);
 		$stmt->execute(array($plan_id));
 		$details = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -1007,8 +1503,7 @@ function updateTrainingPlan(){
 		$superhawk_approver = $row ? $row['comp_head_id'] : null;
 		$stmt1->closeCursor();
 		
-		// Check if we should update status (don't update if current status is 'R')
-		// Get current status first
+		// Check current status
 		$sql = "SELECT status FROM training_plan WHERE id = ?";
 		$stmt_check = $db->prepare($sql);
 		$stmt_check->execute(array((int)$plan['id']));
@@ -1016,8 +1511,8 @@ function updateTrainingPlan(){
 		$current_status = $current_row ? $current_row['status'] : null;
 		$stmt_check->closeCursor();
 		
-		// Determine which status to use: keep current status if it's 'FP', otherwise use the new status
-		$status_to_save = ($current_status === 'FP') ? 'FP' : (string)$plan['status'];
+		// Use the status from the request
+		$status_to_save = (string)$plan['status'];
 		
 		// Update plan - DO NOT update reviewed_by
 		$sql = "UPDATE training_plan SET
@@ -1060,36 +1555,6 @@ function updateTrainingPlan(){
 		$processed_ids = array();
 		
 		// Update or Insert details
-		$sql_update = "UPDATE training_plan_details SET
-						classification_id = ?,
-						class_hours = ?,
-						project_classes_count = ?,
-						class_time_from = ?,
-						class_time_to = ?,
-						target_participants = ?,
-						plan_dates = ?,
-						actual_plan_dates = ?,
-						schedules = ?
-					WHERE id = ?";
-		
-		$sql_insert = "INSERT INTO training_plan_details (
-					training_plan_id, 
-					training_course_id,
-					classification_id, 
-					class_hours,
-					project_classes_count, 
-					signup_count, 
-					class_time_from,
-					class_time_to, 
-					target_participants, 
-					plan_dates, 
-					actual_plan_dates,
-					schedules
-				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-		
-		$stmt_update = $db->prepare($sql_update);
-		$stmt_insert = $db->prepare($sql_insert);
-		
 		foreach($details as $detail){
 			// Convert plan_dates array to comma-separated string if it's an array
 			$plan_dates_str = null;
@@ -1119,6 +1584,19 @@ function updateTrainingPlan(){
 			if(isset($existing_map[$course_id])){
 				// UPDATE existing detail
 				$detail_id = $existing_map[$course_id];
+				
+				$sql_update = "UPDATE training_plan_details SET
+								classification_id = ?,
+								class_hours = ?,
+								project_classes_count = ?,
+								class_time_from = ?,
+								class_time_to = ?,
+								target_participants = ?,
+								plan_dates = ?,
+								actual_plan_dates = ?,
+								schedules = ?
+							WHERE id = ?";
+				$stmt_update = $db->prepare($sql_update);
 				$stmt_update->execute(array(
 					isset($detail['classification_id']) ? (int)$detail['classification_id'] : null,
 					isset($detail['class_hours']) ? (string)$detail['class_hours'] : '0',
@@ -1131,9 +1609,25 @@ function updateTrainingPlan(){
 					$schedules_json,
 					$detail_id
 				));
+				$stmt_update->closeCursor();
 				$processed_ids[] = $detail_id;
 			} else {
 				// INSERT new detail
+				$sql_insert = "INSERT INTO training_plan_details (
+							training_plan_id, 
+							training_course_id,
+							classification_id, 
+							class_hours,
+							project_classes_count, 
+							signup_count, 
+							class_time_from,
+							class_time_to, 
+							target_participants, 
+							plan_dates, 
+							actual_plan_dates,
+							schedules
+						) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+				$stmt_insert = $db->prepare($sql_insert);
 				$stmt_insert->execute(array(
 					(int)$plan['id'],
 					$course_id,
@@ -1148,6 +1642,7 @@ function updateTrainingPlan(){
 					$actual_dates_str,
 					$schedules_json
 				));
+				$stmt_insert->closeCursor();
 			}
 		}
 		
@@ -1157,6 +1652,8 @@ function updateTrainingPlan(){
 			$ids_to_delete = array_diff($all_existing_ids, $processed_ids);
 			
 			if(!empty($ids_to_delete)){
+				// Re-index array to ensure sequential keys for binding
+				$ids_to_delete = array_values($ids_to_delete);
 				$placeholders = implode(',', array_fill(0, count($ids_to_delete), '?'));
 				$sql_delete = "DELETE FROM training_plan_details WHERE id IN ($placeholders)";
 				$stmt_delete = $db->prepare($sql_delete);
@@ -1164,9 +1661,6 @@ function updateTrainingPlan(){
 				$stmt_delete->closeCursor();
 			}
 		}
-		
-		$stmt_update->closeCursor();
-		$stmt_insert->closeCursor();
 		
 		$db->commit();
 		$db = null;
@@ -1383,30 +1877,58 @@ function checkDepartmentHead(){
 	try {
 		$db = getConnection();
 		
-		// Check 1: Is this person a department head?
-		$sql = "SELECT dh.dept_id, dh.dept_name, dl.id, dl.Div_name, dl.di_name
-				FROM department_head dh
-				INNER JOIN division_list dl ON dh.dept_id = dl.dept_id
-				WHERE dh.dept_head_id = ? OR dh.dept_head_id_alt = ?
-				ORDER BY dl.Div_name";
+		// Check 1: Is this person a section head?
+		$sql = "SELECT sh.dept_id, sh.div_id, dl.id, dl.Div_name, dl.di_name
+				FROM section_head sh
+				INNER JOIN division_list dl ON sh.div_id = dl.id
+				WHERE sh.sec_head_id = ? OR sh.sec_head_id_alt = ?";
 		
 		$stmt1 = $db->prepare($sql);
 		$stmt1->execute(array($emp_code, $emp_code));
 		
-		$divisions = array();
+		$secHeadRows = array();
 		while($row = $stmt1->fetch(PDO::FETCH_ASSOC)){
-			$divisions[] = $row;
+			$secHeadRows[] = array(
+				'id' => $row['id'],
+				'Div_name' => $row['Div_name'],
+				'di_name' => $row['di_name'],
+				'dept_id' => $row['dept_id'],
+				'div_id' => $row['div_id']
+			);
 		}
 		$stmt1->closeCursor();
 		
-		if(count($divisions) > 0){
-			// User is department head - return all divisions
-			$result = array(
-				'isDepartmentHead' => true,
-				'divisions' => $divisions
-			);
-		} else {
-			// Check 2: Is this person a division head? Check division_head table
+		if(count($secHeadRows) > 0){
+			// User is section head
+			$result['isDepartmentHead'] = true;
+			$result['divisions'] = $secHeadRows;
+		}
+		
+		// Check 2: Is this person a department head?
+		if(!$result['isDepartmentHead']){
+			$sql = "SELECT dh.dept_id, dh.dept_name, dl.id, dl.Div_name, dl.di_name
+					FROM department_head dh
+					INNER JOIN division_list dl ON dh.dept_id = dl.dept_id
+					WHERE dh.dept_head_id = ? OR dh.dept_head_id_alt = ?
+					ORDER BY dl.Div_name";
+			
+			$stmt1 = $db->prepare($sql);
+			$stmt1->execute(array($emp_code, $emp_code));
+			
+			$divisions = array();
+			while($row = $stmt1->fetch(PDO::FETCH_ASSOC)){
+				$divisions[] = $row;
+			}
+			$stmt1->closeCursor();
+			
+			if(count($divisions) > 0){
+				$result['isDepartmentHead'] = true;
+				$result['divisions'] = $divisions;
+			}
+		}
+		
+		// Check 3: Is this person a division head?
+		if(!$result['isDepartmentHead']){
 			$sql = "SELECT dv.dept_id, dv.div_id, dl.id, dl.Div_name, dl.di_name
 					FROM division_head dv
 					INNER JOIN division_list dl ON dv.div_id = dl.id
@@ -1422,11 +1944,8 @@ function checkDepartmentHead(){
 			$stmt1->closeCursor();
 			
 			if(count($divHeadRows) > 0){
-				// User is division head - return their division(s)
-				$result = array(
-					'isDepartmentHead' => true,
-					'divisions' => $divHeadRows
-				);
+				$result['isDepartmentHead'] = true;
+				$result['divisions'] = $divHeadRows;
 			}
 		}
 		
@@ -1594,11 +2113,7 @@ function getEmployeeTrainingHistory() {
 		
 		// Get training history from res_training table
 		// id_no column matches emp_code
-		$sql = "SELECT 
-					id,
-					id_no,
-					train_date,
-					training
+		$sql = "SELECT *
 				FROM res_training
 				WHERE id_no = ?
 				ORDER BY train_date DESC";
@@ -1701,21 +2216,39 @@ function checkExistingTrainingPlanDiv(){
 	try {
 		$db = getConnection();
 		
-		// Check if a training_plan_div entry exists for this plan and division (any status)
+		// Check if a training_plan_div entry exists for this plan and division
+		// UPDATED: December 1, 2025 - Only block if status is 'S' (Submitted) or 'D' (Draft)
+		// Allow creating new plan if existing plan is approved or in approval workflow
 		$sql = "SELECT tpd.*, 
 				   c.emp_fname + ' ' + c.emp_lname + ' ' + ISNULL(c.emp_suffix, '') as created_by_name
 				FROM training_plan_div tpd
 				LEFT JOIN comp201 c ON tpd.created_by = c.emp_code
 				WHERE CAST(tpd.training_plan_id AS VARCHAR) = ? 
-				AND CAST(tpd.div_id AS VARCHAR) = ?";
+				AND CAST(tpd.div_id AS VARCHAR) = ?
+				AND tpd.status IN ('S', 'D')";
 		
 		$stmt = $db->prepare($sql);
 		$stmt->execute(array($training_plan_id, $div_id));
 		$existing = $stmt->fetch(PDO::FETCH_ASSOC);
 		
-		error_log("Query result: " . ($existing ? "Found existing plan" : "No existing plan"));
+		error_log("Query result: " . ($existing ? "Found existing plan with status " . $existing['status'] : "No existing draft/submitted plan"));
 		
 		if($existing) {
+			// Map status codes to full names
+			$statusMap = array(
+				'D' => 'Draft',
+				'S' => 'Submitted',
+				'FR' => 'For Review',
+				'R' => 'Reviewed',
+				'FN' => 'For Noting',
+				'FVP' => 'For VP Approval',
+				'FAP' => 'For President Approval',
+				'X' => 'Approved',
+				'A' => 'Approved'
+			);
+			
+			$existing['status_name'] = isset($statusMap[$existing['status']]) ? $statusMap[$existing['status']] : $existing['status'];
+			
 			echo json_encode(array(
 				'exists' => true,
 				'plan' => $existing
@@ -1846,10 +2379,26 @@ function createTrainingPlanDivision(){
 			error_log("Total participants inserted: $insertedCount");
 		}
 		
+		// Get dept_approver name to return in response
+		$dept_approver_name = null;
+		if($dept_approver){
+			$db = getConnection();
+			$approverSql = "SELECT LTRIM(RTRIM(emp_fname)) + ' ' + LTRIM(RTRIM(emp_lname)) AS approver_name 
+							FROM comp201 
+							WHERE emp_code = ?";
+			$approverStmt = $db->prepare($approverSql);
+			$approverStmt->execute(array($dept_approver));
+			$approverRow = $approverStmt->fetch(PDO::FETCH_ASSOC);
+			if($approverRow){
+				$dept_approver_name = $approverRow['approver_name'];
+			}
+			$approverStmt->closeCursor();
+		}
+		
 		$db = null;
 		
 		error_log("Training plan div created successfully with ID: $newId");
-		echo json_encode(array('success' => true, 'id' => $newId));
+		echo json_encode(array('success' => true, 'id' => $newId, 'dept_approver_name' => $dept_approver_name));
 		
 	} catch(PDOException $e) {
 		error_log("ERROR in createTrainingPlanDivision: " . $e->getMessage());
@@ -1983,10 +2532,25 @@ function updateTrainingPlanDivision(){
 			error_log("Participants inserted successfully");
 		}
 		
+		// Get dept_approver name to return in response
+		$dept_approver_name = null;
+		if($dept_approver){
+			$approverSql = "SELECT LTRIM(RTRIM(emp_fname)) + ' ' + LTRIM(RTRIM(emp_lname)) AS approver_name 
+							FROM comp201 
+							WHERE emp_code = ?";
+			$approverStmt = $db->prepare($approverSql);
+			$approverStmt->execute(array($dept_approver));
+			$approverRow = $approverStmt->fetch(PDO::FETCH_ASSOC);
+			if($approverRow){
+				$dept_approver_name = $approverRow['approver_name'];
+			}
+			$approverStmt->closeCursor();
+		}
+		
 		$db = null;
 		
 		error_log("Update completed successfully");
-		echo json_encode(array('success' => true));
+		echo json_encode(array('success' => true, 'dept_approver_name' => $dept_approver_name));
 		
 	} catch(PDOException $e) {
 		error_log("Update error: " . $e->getMessage());
@@ -2034,6 +2598,52 @@ function deleteTrainingPlanDivision(){
 		$db = null;
 		
 		echo json_encode(array('success' => true));
+		
+	} catch(PDOException $e) {
+		echo json_encode(array('success' => false, 'message' => $e->getMessage()));
+	}
+}
+
+/**
+ * Cancel training plan division submission (change status from Submitted back to Draft)
+ * December 4, 2025
+ */
+function cancelTrainingPlanDivision(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$id = isset($data['id']) ? $data['id'] : '';
+	
+	try {
+		$db = getConnection();
+		
+		// Check if status is Submitted (S)
+		$checkSql = "SELECT status FROM training_plan_div WHERE id = ?";
+		$checkStmt = $db->prepare($checkSql);
+		$checkStmt->execute(array($id));
+		$row = $checkStmt->fetch(PDO::FETCH_ASSOC);
+		$checkStmt->closeCursor();
+		
+		if(!$row){
+			echo json_encode(array('success' => false, 'message' => 'Training plan division not found'));
+			return;
+		}
+		
+		if($row['status'] != 'S' && $row['status'] != 'Submitted'){
+			echo json_encode(array('success' => false, 'message' => 'Only Submitted entries can be cancelled'));
+			return;
+		}
+		
+		// Update status from S (Submitted) to D (Draft) and clear submitted_at and submitted_by
+		$sql = "UPDATE training_plan_div SET status = 'D', submitted_at = NULL, submitted_by = NULL WHERE id = ?";
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array($id));
+		
+		$db = null;
+		
+		echo json_encode(array('success' => true, 'message' => 'Training plan submission cancelled successfully'));
 		
 	} catch(PDOException $e) {
 		echo json_encode(array('success' => false, 'message' => $e->getMessage()));
@@ -2150,6 +2760,94 @@ function getTrainingPlanDivParticipants(){
 		
 	} catch(PDOException $e) {
 		echo json_encode(array('success' => false, 'message' => $e->getMessage()));
+	}
+}
+
+// ADDED: December 1, 2025 - Check for duplicate participants
+// Validates if employees are already participants in a specific course
+// UPDATED: December 1, 2025 - Check training_plan_participants table first
+function checkDuplicateParticipants(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$training_plan_details_id = isset($data['training_plan_details_id']) ? $data['training_plan_details_id'] : '';
+	$training_plan_div_id = isset($data['training_plan_div_id']) ? $data['training_plan_div_id'] : '';
+	$emp_codes = isset($data['emp_codes']) ? $data['emp_codes'] : array();
+	
+	// FIXED: December 1, 2025 - Use !== '' instead of empty() because 0 is valid for training_plan_div_id
+	if($training_plan_details_id === '' || $training_plan_div_id === '' || empty($emp_codes)){
+		echo json_encode(array('success' => false, 'message' => 'Missing required parameters'));
+		return;
+	}
+	
+	try {
+		$db = getConnection();
+		
+		// UPDATED: December 1, 2025 - Return detailed information about duplicates
+		// Check if employee already exists in training_plan_participants 
+		// and return details about the training_plan_div where they were found
+		
+		$duplicates = array();
+		
+		foreach($emp_codes as $emp_code){
+			// Check training_plan_participants for this training_plan_details_id
+			$sql = "SELECT tpp.id, tpp.training_plan_div_id, tpp.plan_participants,
+					       tpd.status, tpd.created_by, tpd.submitted_by,
+					       e.emp_fname, e.emp_lname
+					FROM training_plan_participants tpp
+					INNER JOIN training_plan_div tpd ON tpp.training_plan_div_id = tpd.id
+					LEFT JOIN comp201 e ON tpd.created_by = e.emp_code
+					WHERE tpp.training_plan_details_id = ? 
+					AND tpp.plan_participants LIKE ?";
+			
+			$stmt = $db->prepare($sql);
+			$stmt->execute(array($training_plan_details_id, '%' . $emp_code . '%'));
+			$result = $stmt->fetch(PDO::FETCH_ASSOC);
+			$stmt->closeCursor();
+			
+			if($result){
+				// Check if emp_code is actually in the CSV list (not just substring match)
+				$participants = array_filter(array_map('trim', explode(',', $result['plan_participants'])));
+				if(in_array($emp_code, $participants)){
+					// Map status codes to full names
+					$statusMap = array(
+						'D' => 'Draft',
+						'S' => 'Submitted',
+						'FR' => 'For Review',
+						'R' => 'Reviewed',
+						'FN' => 'For Noting',
+						'FVP' => 'For VP Approval',
+						'FAP' => 'For President Approval',
+						'X' => 'Approved',
+						'A' => 'Approved'
+					);
+					
+					$statusName = isset($statusMap[$result['status']]) ? $statusMap[$result['status']] : $result['status'];
+					$createdByName = trim($result['emp_fname'] . ' ' . $result['emp_lname']);
+					
+					$duplicates[] = array(
+						'emp_code' => $emp_code,
+						'training_plan_div_id' => $result['training_plan_div_id'],
+						'status' => $result['status'],
+						'status_name' => $statusName,
+						'created_by' => $result['created_by'],
+						'created_by_name' => $createdByName,
+						'submitted_by' => $result['submitted_by']
+					);
+				}
+			}
+		}
+		
+		echo json_encode(array(
+			'success' => true,
+			'existing_participants' => $duplicates
+		));
+		
+		$db = null;
+	} catch(Exception $e) {
+		echo json_encode(array('success' => false, 'message' => 'Error: ' . $e->getMessage()));
 	}
 }
 
@@ -2286,8 +2984,7 @@ function getTrainingPlansForApproval(){
 				LEFT JOIN comp201 noter_emp ON tp.noted_by = noter_emp.emp_code
 				LEFT JOIN comp201 reviewer ON tp.reviewed_by = reviewer.emp_code
 				WHERE (
-					(tp.status = 'FR' AND tp.reviewed_by = ?)
-					OR (tp.status = 'FN' AND tp.noted_by = ?)
+					(tp.status = 'FR' AND tp.noted_by = ?)
 					OR (tp.status = 'FVP' AND tp.vp_approver = ?)
 					OR (tp.status = 'FAP' AND (
 						(tp.aspac_approver = ? AND tp.aspac_approved_date IS NULL)
@@ -2298,7 +2995,7 @@ function getTrainingPlansForApproval(){
 				ORDER BY tp.created_at DESC";
 		
 		$stmt = $db->prepare($sql);
-		$stmt->execute(array($currentUserId, $currentUserId, $currentUserId, $currentUserId, $currentUserId, $currentUserId));
+		$stmt->execute(array($currentUserId, $currentUserId, $currentUserId, $currentUserId, $currentUserId));
 		$plans = $stmt->fetchAll(PDO::FETCH_ASSOC);
 		
 		// Debug logging
@@ -2420,18 +3117,18 @@ function approveTrainingPlan(){
 		
 		// Determine next status and execute update
 		switch($currentStatus) {
-		case 'FR': // For Review -> For Planning
-			// Verify user is the reviewer
-			$stmt = $db->prepare("SELECT reviewed_by FROM training_plan WHERE id = ?");
+		case 'FR': // For Review -> FVP (For VP Approval)
+			// Verify user is the noter (noted_by)
+			$stmt = $db->prepare("SELECT noted_by FROM training_plan WHERE id = ?");
 			$stmt->execute(array($planId));
 			$reviewData = $stmt->fetch(PDO::FETCH_ASSOC);
 			$stmt->closeCursor();
 			
-			if ($currentUser !== $reviewData['reviewed_by']) {
+			if ($currentUser !== $reviewData['noted_by']) {
 				throw new Exception('You are not authorized to review this plan.');
 			}
 			
-			$nextStatus = 'FP';
+			$nextStatus = 'FVP';
 			// Only update status and reviewed_date, don't change reviewed_by
 			$stmt = $db->prepare("UPDATE training_plan 
 				SET status = ?, reviewed_date = ?, updated_at = ?
@@ -2439,13 +3136,33 @@ function approveTrainingPlan(){
 			$stmt->execute(array($nextStatus, $currentDateTime, $currentDateTime, $planId));
 			break;
 			
-		case 'FP': // For Planning -> For Notation
-			$nextStatus = 'FN';
+		case 'FP': // For Planning -> For Review (FR) - handled by frontend savePlan('FR')
+			$nextStatus = 'FR';
 			$stmt = $db->prepare("UPDATE training_plan 
 				SET status = ?, updated_at = ?
 				WHERE id = ?");
 			$stmt->execute(array($nextStatus, $currentDateTime, $planId));
-			$message = 'Master Training Plan marked for notation successfully!';
+			$message = 'Master Training Plan submitted for review successfully!';
+			break;
+			
+		case 'VPA': // VP Approval -> For All Approvers
+			// Verify user is the VP approver
+			$stmt = $db->prepare("SELECT vp_approver FROM training_plan WHERE id = ?");
+			$stmt->execute(array($planId));
+			$vpData = $stmt->fetch(PDO::FETCH_ASSOC);
+			$stmt->closeCursor();
+			
+			if ($currentUser !== $vpData['vp_approver']) {
+				throw new Exception('You are not authorized to approve this plan as VP.');
+			}
+			
+			$nextStatus = 'FAP';
+			// Only update status and vp_approved_date, don't change vp_approver
+			$stmt = $db->prepare("UPDATE training_plan 
+				SET status = ?, vp_approved_date = ?, updated_at = ?
+				WHERE id = ?");
+			$stmt->execute(array($nextStatus, $currentDateTime, $currentDateTime, $planId));
+			$message = 'Master Training Plan approved by VP successfully!';
 			break;			case 'FN': // For Notation -> For VP Approval
 				// Verify user is the noter
 				$stmt = $db->prepare("SELECT noted_by FROM training_plan WHERE id = ?");
@@ -2609,7 +3326,7 @@ function approveTrainingPlan(){
 
 /**
  * Revert Training Plan (formerly Reject)
- * Sets status back to D (Draft) with revert details
+ * Sets status back to FP (For Planning) with revert details
  */
 function rejectTrainingPlan(){
 	$app = Slim::getInstance();
@@ -2625,12 +3342,14 @@ function rejectTrainingPlan(){
 		$db = getConnection();
 		$currentDateTime = date('Y-m-d H:i:s');
 		
-		// Update status to D (Draft) and save revert details
+		// Update status to FP (For Planning) and save revert details
 		$sql = "UPDATE training_plan 
-				SET status = 'D',
+				SET status = 'FP',
 					reverted_by = ?,
 					reverted_date = ?,
 					reverted_reason = ?,
+					reviewed_date = NULL,
+					noted_date = NULL,
 					updated_at = ?
 				WHERE id = ?";
 		
@@ -2643,7 +3362,7 @@ function rejectTrainingPlan(){
 		
 		echo json_encode(array(
 			'status' => 'success',
-			'message' => 'Training plan reverted to Draft successfully'
+			'message' => 'Training plan reverted to For Planning status successfully'
 		));
 		
 	} catch(PDOException $e) {
@@ -2947,6 +3666,368 @@ function getSignupDetails(){
 			'message' => 'Database error: ' . $e->getMessage()
 		));
 	}
+}
+
+// Get participants for a specific training plan detail - 251126
+function getTrainingPlanParticipants(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	
+	$detailId = $app->request()->get('detailId');
+	
+	try {
+		$db = getConnection();
+		
+		// Get the plan_participants CSV from training_plan_participants table
+		$sql = "SELECT tpp.plan_participants, tpp.actual_participants, tpd.created_at
+				FROM training_plan_participants tpp
+				LEFT JOIN training_plan_div tpd ON tpp.training_plan_div_id = tpd.id
+				WHERE tpp.training_plan_details_id = ?";
+		
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array($detailId));
+		$result = $stmt->fetch(PDO::FETCH_ASSOC);
+		$stmt->closeCursor();
+		
+		$participants = array();
+		
+		if ($result && !empty($result['plan_participants'])) {
+			// Split the CSV of employee codes
+			$empCodes = explode(',', $result['plan_participants']);
+			
+			foreach ($empCodes as $empCode) {
+				$empCode = trim($empCode);
+				if (!empty($empCode)) {
+					// Get employee details from comp201
+					$empSql = "SELECT 
+								c.emp_code,
+								LTRIM(RTRIM(c.emp_fname)) + ' ' + LTRIM(RTRIM(c.emp_lname)) + ' ' + ISNULL(LTRIM(RTRIM(c.emp_suffix)), '') as emp_name,
+								dl.Div_name as division
+							FROM comp201 c
+							LEFT JOIN employee_record er ON c.emp_code = er.emp_code
+							LEFT JOIN division_list dl ON er.div_code = dl.id
+							WHERE c.emp_code = ?";
+					
+					$empStmt = $db->prepare($empSql);
+					$empStmt->execute(array($empCode));
+					$empData = $empStmt->fetch(PDO::FETCH_ASSOC);
+					$empStmt->closeCursor();
+					
+					if ($empData) {
+						$participants[] = array(
+							'emp_code' => $empData['emp_code'],
+							'emp_name' => $empData['emp_name'],
+							'division' => $empData['division'] ?: 'N/A',
+							'date_enrolled' => $result['created_at'] ? date('Y-m-d H:i:s', strtotime($result['created_at'])) : 'N/A'
+						);
+					}
+				}
+			}
+		}
+		
+		$db = null;
+		
+		echo json_encode(array(
+			'status' => 'success',
+			'participants' => $participants
+		));
+		
+	} catch(PDOException $e) {
+		echo json_encode(array(
+			'status' => 'error',
+			'message' => 'Database error: ' . $e->getMessage()
+		));
+	}
+}
+
+// ADDED: November 27, 2025 - Get all employees by division ID (for training requests - no filtering)
+// ADDED: November 27, 2025 - Save training plan requests
+function saveTrainingPlanRequests(){
+	$data = json_decode(file_get_contents("php://input"), true);
+	
+	$training_plan_id = isset($data['training_plan_id']) ? $data['training_plan_id'] : null;
+	$training_plan_div_id = isset($data['training_plan_div_id']) ? $data['training_plan_div_id'] : null;
+	$requests = isset($data['requests']) ? $data['requests'] : array();
+	
+	if (empty($training_plan_id) || empty($training_plan_div_id)) {
+		echo json_encode(array('success' => false, 'error' => 'training_plan_id and training_plan_div_id are required'));
+		return;
+	}
+	
+	try {
+		$db = getConnection();
+		$db->beginTransaction();
+		
+		// Delete existing requests for this plan_div_id
+		$sqlDelete = "DELETE FROM training_plan_request WHERE training_plan_div_id = ?";
+		$stmtDelete = $db->prepare($sqlDelete);
+		$stmtDelete->execute(array($training_plan_div_id));
+		
+		// Insert new requests
+		if (!empty($requests)) {
+			$sqlInsert = "INSERT INTO training_plan_request 
+						(name, description, class_hours, cost_per_hour, cost_per_pax, participants, training_plan_id, training_plan_div_id) 
+						VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+			$stmtInsert = $db->prepare($sqlInsert);
+			
+			foreach ($requests as $request) {
+				$name = isset($request['name']) ? $request['name'] : '';
+				$description = isset($request['description']) ? $request['description'] : '';
+				$class_hours = isset($request['class_hours']) ? $request['class_hours'] : 0;
+				$cost_per_hour = isset($request['cost_per_hour']) ? $request['cost_per_hour'] : 0;
+				$cost_per_pax = isset($request['cost_per_pax']) ? $request['cost_per_pax'] : 0;
+				// Participants is already a comma-separated string like "05-083,12-081,A24021"
+				$participants = isset($request['participants']) ? $request['participants'] : '';
+				
+				$stmtInsert->execute(array(
+					$name,
+					$description,
+					$class_hours,
+					$cost_per_hour,
+					$cost_per_pax,
+					$participants,
+					$training_plan_id,
+					$training_plan_div_id
+				));
+			}
+		}
+		
+		$db->commit();
+		$db = null;
+		
+		echo json_encode(array('success' => true, 'message' => 'Training requests saved successfully'));
+		
+	} catch(PDOException $e) {
+		if(isset($db)){
+			$db->rollBack();
+		}
+		echo json_encode(array('success' => false, 'error' => $e->getMessage()));
+	}
+}
+
+// ADDED: November 27, 2025 - Get training requests for a training plan division
+function getTrainingPlanRequests(){
+	$data = json_decode(file_get_contents("php://input"), true);
+	
+	$training_plan_div_id = isset($data['training_plan_div_id']) ? $data['training_plan_div_id'] : null;
+	
+	if (empty($training_plan_div_id)) {
+		echo json_encode(array('success' => false, 'error' => 'training_plan_div_id is required'));
+		return;
+	}
+	
+	try {
+		$db = getConnection();
+		
+		$sql = "SELECT id, name, description, class_hours, cost_per_hour, cost_per_pax, participants, training_plan_id, training_plan_div_id 
+				FROM training_plan_request 
+				WHERE training_plan_div_id = ?";
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array($training_plan_div_id));
+		$requests = $stmt->fetchAll(PDO::FETCH_ASSOC);
+		
+		// Process each request to get employee names for participants
+		foreach($requests as &$request) {
+			if (!empty($request['participants'])) {
+				$participantCodes = array_filter(array_map('trim', explode(',', $request['participants'])));
+				$participantDetails = array();
+				
+				foreach($participantCodes as $empCode) {
+					if (!empty($empCode)) {
+						$empSql = "SELECT emp_code, 
+									RTRIM(emp_lname + ', ' + emp_fname + ' ' + CASE WHEN emp_suffix IN ('NA', 'na', 'N/A', 'n/a') OR emp_suffix IS NULL THEN '' ELSE emp_suffix END) as emp_name
+									FROM comp201
+									WHERE emp_code = ?";
+						$empStmt = $db->prepare($empSql);
+						$empStmt->execute(array($empCode));
+						$empData = $empStmt->fetch(PDO::FETCH_ASSOC);
+						$empStmt->closeCursor();
+						
+						if ($empData) {
+							$participantDetails[] = array(
+								'emp_code' => $empData['emp_code'],
+								'emp_name' => trim($empData['emp_name'])
+							);
+						} else {
+							$participantDetails[] = array(
+								'emp_code' => $empCode,
+								'emp_name' => $empCode
+							);
+						}
+					}
+				}
+				
+				// Store as array of objects with emp_code and emp_name
+				$request['participants_with_names'] = $participantDetails;
+			} else {
+				$request['participants_with_names'] = array();
+			}
+		}
+		
+		$db = null;
+		
+		echo json_encode(array('success' => true, 'requests' => $requests));
+		
+	} catch(PDOException $e) {
+		echo json_encode(array('success' => false, 'error' => $e->getMessage()));
+	}
+}
+
+// ADDED: November 27, 2025 - Get all training requests for a master training plan (across all divisions)
+function getMasterTrainingPlanRequests(){
+	$data = json_decode(file_get_contents("php://input"), true);
+	
+	$training_plan_id = isset($data['training_plan_id']) ? $data['training_plan_id'] : null;
+	
+	if (empty($training_plan_id)) {
+		echo json_encode(array('success' => false, 'error' => 'training_plan_id is required'));
+		return;
+	}
+	
+	try {
+		$db = getConnection();
+		
+		$sql = "SELECT 
+					r.id, 
+					r.name, 
+					r.description, 
+					r.class_hours, 
+					r.cost_per_hour, 
+					r.cost_per_pax, 
+					r.participants, 
+					r.training_plan_id, 
+					r.training_plan_div_id,
+					div.di_name as division_name,
+					dept.d_name as department_name
+				FROM training_plan_request r
+				LEFT JOIN training_plan_div tpd ON r.training_plan_div_id = tpd.id
+				LEFT JOIN division_list div ON tpd.div_id = div.id
+				LEFT JOIN department_list dept ON tpd.dept_id = dept.id
+				WHERE r.training_plan_id = ?
+				ORDER BY div.di_name, dept.d_name, r.name";
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array($training_plan_id));
+		$requests = $stmt->fetchAll(PDO::FETCH_ASSOC);
+		
+		// Process each request to get employee names for participants
+		foreach($requests as &$request) {
+			if (!empty($request['participants'])) {
+				$participantCodes = array_filter(array_map('trim', explode(',', $request['participants'])));
+				$participantDetails = array();
+				
+				foreach($participantCodes as $empCode) {
+					if (!empty($empCode)) {
+						$empSql = "SELECT emp_code, 
+									RTRIM(emp_lname + ', ' + emp_fname + ' ' + CASE WHEN emp_suffix IN ('NA', 'na', 'N/A', 'n/a') OR emp_suffix IS NULL THEN '' ELSE emp_suffix END) as emp_name
+									FROM comp201
+									WHERE emp_code = ?";
+						$empStmt = $db->prepare($empSql);
+						$empStmt->execute(array($empCode));
+						$empData = $empStmt->fetch(PDO::FETCH_ASSOC);
+						$empStmt->closeCursor();
+						
+						if ($empData) {
+							$participantDetails[] = $empData['emp_code'] . ' - ' . trim($empData['emp_name']);
+						} else {
+							$participantDetails[] = $empCode;
+						}
+					}
+				}
+				
+				// Store as comma-separated string with names
+				$request['participants_display'] = implode(', ', $participantDetails);
+			} else {
+				$request['participants_display'] = '';
+			}
+		}
+		
+		$db = null;
+		
+		echo json_encode(array('success' => true, 'requests' => $requests));
+		
+	} catch(PDOException $e) {
+		echo json_encode(array('success' => false, 'error' => $e->getMessage()));
+	}
+}
+
+// UPDATED: November 27, 2025 - Support hierarchical filtering: section > division > department
+// UPDATED: November 27, 2025 - Use current user's emp_code to get their section/div/dept
+function getAllEmployeesByDivisionId(){
+	$data = json_decode(file_get_contents("php://input"), true);
+	$emp_code = isset($data['emp_code']) ? $data['emp_code'] : null;
+	$datas = array();
+	
+	try {
+		$db = getConnection();
+		
+		// Get current user's dept_code, div_code, sect_code from employee_record
+		$userSql = "SELECT dept_code, div_code, sect_code FROM employee_record WHERE emp_code = ?";
+		$userStmt = $db->prepare($userSql);
+		$userStmt->execute(array($emp_code));
+		$userData = $userStmt->fetch(PDO::FETCH_ASSOC);
+		
+		if (!$userData) {
+			$db = null;
+			echo json_encode(array('error' => 'User not found'));
+			return;
+		}
+		
+		$userDeptCode = $userData['dept_code'];
+		$userDivCode = $userData['div_code'];
+		$userSectCode = $userData['sect_code'];
+		
+		// Build query based on hierarchical filtering
+		$sql = "SELECT 
+					c.emp_code, 
+					c.emp_fname, 
+					c.emp_lname,
+					c.emp_suffix,
+					c.position_lvl as position_level,
+					er.div_code,
+					er.div_des,
+					er.dept_code,
+					er.dept_des,
+					er.sect_code,
+					er.sect_des
+				FROM comp201 c
+				INNER JOIN employee_record er ON c.emp_code = er.emp_code
+				INNER JOIN Employee_list el ON c.emp_code = el.emp_code
+				WHERE el.emp_status = 'ACT'";
+		
+		$params = array();
+		
+		// Priority 1: Filter by section (most specific) - if user has sect_code
+		if (!empty($userSectCode)) {
+			$sql .= " AND er.sect_code = ?";
+			$params[] = $userSectCode;
+		}
+		// Priority 2: Filter by division (if no section)
+		else if (!empty($userDivCode)) {
+			$sql .= " AND er.div_code = ?";
+			$params[] = $userDivCode;
+		}
+		// Priority 3: Filter by department (if no section and no division)
+		else if (!empty($userDeptCode)) {
+			$sql .= " AND er.dept_code = ?";
+			$params[] = $userDeptCode;
+		}
+		
+		$sql .= " ORDER BY c.emp_lname, c.emp_fname";
+		
+		$stmt = $db->prepare($sql);
+		$stmt->execute($params);
+		
+		while($row = $stmt->fetch(PDO::FETCH_ASSOC)){
+			$datas[] = $row;
+		}
+		
+		$db = null;
+		
+	} catch(PDOException $e) {
+		$datas = array('error' => $e->getMessage());
+	}
+	
+	echo json_encode(utf8ize($datas));
 }
 
 ?>

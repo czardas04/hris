@@ -62,7 +62,6 @@
                                     <tr style="background-color: #f5f5f5; color: #333;">
                                         <th>Year</th>
                                         <th>Prepared By</th>
-                                        <th>Noted By</th>
                                         <th>Status</th>
                                         <th>Created Date</th>
                                         <th>Updated Date</th>
@@ -73,12 +72,11 @@
                                     <tr ng-repeat="plan in masterTrainingPlans | filter:searchMasterPlan | filter:{status: masterPlanStatusFilter}">
                                         <td><strong>{{plan.tp_year}}</strong></td>
                                         <td>{{plan.prepared_by_name}}</td>
-                                        <td>{{plan.noted_by_name}}</td>
                                         <td>
                                             <span class="label" ng-class="getStatusClass(plan.status)">{{getStatusDisplayText(plan.status)}}</span>
                                         </td>
-                                        <td>{{plan.created_at | date:'MMM d, yyyy h:mm a'}}</td>
-                                        <td>{{plan.updated_at | date:'MMM d, yyyy h:mm a'}}</td>
+                                        <td>{{plan.created_at | date:'MMMM d, yyyy h:mm a'}}</td>
+                                        <td>{{plan.updated_at | date:'MMMM d, yyyy h:mm a'}}</td>
                                         <td style="text-align: center;">
                                             <button type="button" class="btn btn-info btn-xs" ng-click="viewMasterPlan(plan.id)" title="View Details">
                                                 <i class="fa fa-eye"></i> View
@@ -86,7 +84,7 @@
                                         </td>
                                     </tr>
                                     <tr ng-if="masterTrainingPlans.length === 0">
-                                        <td colspan="7" class="text-center text-muted">
+                                        <td colspan="6" class="text-center text-muted">
                                             <i class="fa fa-inbox fa-2x" style="opacity: 0.3;"></i>
                                             <p>No master training plans pending approval</p>
                                         </td>
