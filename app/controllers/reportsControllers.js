@@ -4826,23 +4826,23 @@ app.controller('pmaReports', function($scope, $rootScope, authService, adminFact
                   <div class="col-xs-12 col-sm-6">
                     <label for="dateHired">Date Hired:</label>
                     <div style="display: flex; align-items: center;">
-                      <input type="date" ng-if="isEditingDates" id="dateHired" class="form-control input-sm" ng-model="empDetails.emp_hdate" style="margin-right: 5px;">
-                      <input type="text" ng-if="!isEditingDates" id="dateHired" class="form-control input-sm" value="{{empDetails.emp_hdate | date:'MM/dd/yyyy'}}" readonly style="margin-right: 5px;">
-                      <button type="button" class="btn btn-xs btn-primary" ng-if="!isEditingDates" ng-click="toggleDateEdit()" title="Edit Dates">
+                      <input type="date" ng-if="isEditingDates && isHr" id="dateHired" class="form-control input-sm" ng-model="empDetails.emp_hdate" style="margin-right: 5px;">
+                      <input type="text" ng-if="!isEditingDates || !isHr" id="dateHired" class="form-control input-sm" value="{{empDetails.emp_hdate | date:'MM/dd/yyyy'}}" readonly style="margin-right: 5px;">
+                      <button type="button" class="btn btn-xs btn-primary" ng-if="!isEditingDates && isHr" ng-click="toggleDateEdit()" title="Edit Dates">
                         <i class="fa fa-edit"></i>
                       </button>
-                      <button type="button" class="btn btn-xs btn-success" ng-if="isEditingDates" ng-click="saveDates()" title="Save Dates" style="margin-right: 2px;">
+                      <button type="button" class="btn btn-xs btn-success" ng-if="isEditingDates && isHr" ng-click="saveDates()" title="Save Dates" style="margin-right: 2px;">
                         <i class="fa fa-save"></i>
                       </button>
-                      <button type="button" class="btn btn-xs btn-default" ng-if="isEditingDates" ng-click="cancelDateEdit()" title="Cancel">
+                      <button type="button" class="btn btn-xs btn-default" ng-if="isEditingDates && isHr" ng-click="cancelDateEdit()" title="Cancel">
                         <i class="fa fa-times"></i>
                       </button>
                     </div>
                   </div>
                   <div class="col-xs-12 col-sm-6">
                     <label for="dateOfEffectivity">Date of Effectivity:</label>
-                    <input type="date" ng-if="isEditingDates" id="dateOfEffectivity" class="form-control input-sm" ng-model="empDetails.effectivity_date">
-                    <input type="text" ng-if="!isEditingDates" id="dateOfEffectivity" class="form-control input-sm" value="{{empDetails.effectivity_date | date:'MM/dd/yyyy'}}" readonly>
+                    <input type="date" ng-if="isEditingDates && isHr" id="dateOfEffectivity" class="form-control input-sm" ng-model="empDetails.effectivity_date">
+                    <input type="text" ng-if="!isEditingDates || !isHr" id="dateOfEffectivity" class="form-control input-sm" value="{{empDetails.effectivity_date | date:'MM/dd/yyyy'}}" readonly>
                   </div>
                 </div>
                

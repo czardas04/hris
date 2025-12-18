@@ -5432,6 +5432,21 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
         });
     }
 
+    // ADDED: December 18, 2025 - Training Enrollment Division Management
+    adminFactory.getMyTrainingEnrollments = function(empCode) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/getMyTrainingEnrollments',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: {
+                "emp_code": empCode
+            }
+        });
+    }
+
     adminFactory.checkExistingTrainingPlanDiv = function(data) {
         return $http({
             withCredentials: false,

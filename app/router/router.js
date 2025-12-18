@@ -135,10 +135,20 @@ app.config(function($stateProvider, $urlRouterProvider){
 			templateUrl : 'app/partials/reports/reports-training.html?v=1&cache='+$version,
 			controller : "trainingReports"
 		})/* end  */
-		.state('trainings', {
-			url : '/trainings',
-			templateUrl : 'app/partials/trainings.html?v=1&cache='+$version,
-			controller : "trainingController"
+		.state('training-enrollment-list', {
+			url : '/training-enrollment-list',
+			templateUrl : 'app/partials/training/training-enrollment-list.html?v=1&cache='+$version,
+			controller : "trainingEnrollmentListController"
+		})
+		.state('training-enrollment-create', {
+			url : '/training-enrollment-create',
+			templateUrl : 'app/partials/training/training-enrollment-form.html?v=1&cache='+$version,
+			controller : "trainingPlanController"
+		})
+		.state('training-enrollment-view', {
+			url : '/training-enrollment-view/:id',
+			templateUrl : 'app/partials/training/training-enrollment-view.html?v=1&cache='+$version,
+			controller : "trainingPlanController"
 		})
 		/* Master Training Plan Routes - 251016 */
 		.state('master-training-plan', {

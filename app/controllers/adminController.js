@@ -1265,11 +1265,21 @@ app.controller('userController', function($scope, $rootScope, authService, admin
 						}
 						pmaIdx++;
 					}
+					
 					$scope.employee_record.pmes = result2.data.pmes;
 					$scope.employee_record.training = result2.data.training;
 					$scope.employee_record.da = result2.data.da;
 					$scope.employee_record.employee_schedule = result2.data.work_schedule;
 					$scope.employee_record.award = result2.data.award;	
+					
+					var awrdIdx = 0;
+					while (awrdIdx < $scope.employee_record.award.length) {
+						if ($scope.employee_record.award[awrdIdx].date_reward) {
+							$scope.employee_record.award[awrdIdx].date_reward = new Date($scope.employee_record.award[awrdIdx].date_reward);
+						}
+						awrdIdx++;
+					}
+
 					$scope.employee_record.salary = result2.data.salary;
 					$scope.employee_record.comp201.level_code = result2.data.comp201.position_lvl;
 					$scope.empCode = result2.data.comp201.position_lvl;
@@ -2866,6 +2876,13 @@ app.controller('userController', function($scope, $rootScope, authService, admin
 									$scope.employee_record.da = result2.data.da;
 									$scope.employee_record.employee_schedule = result2.data.work_schedule;
 									$scope.employee_record.award = result2.data.award;	
+									var awrdIdx = 0;
+									while (awrdIdx < $scope.employee_record.award.length) {
+										if ($scope.employee_record.award[awrdIdx].date_reward) {
+											$scope.employee_record.award[awrdIdx].date_reward = new Date($scope.employee_record.award[awrdIdx].date_reward);
+										}
+										awrdIdx++;
+									}
 									$scope.employee_record.salary = result2.data.salary;
 									$scope.employee_record.comp201.level_code = result2.data.comp201.position_lvl;
 
@@ -5171,11 +5188,6 @@ app.controller('toController', function($scope, $rootScope, adminFactory, $http,
 		company = $scope.companies[index].comp_name;
 		index = $scope.departments.findIndex(x => x.id === dept_id);
 		department = $scope.departments[index].d_name;
-
-		
-		
-
-
 
 		adminFactory.buildTO(comp_id, dept_id).then(function(result) {
 			console.log(result);
@@ -7861,7 +7873,7 @@ app.controller('manualCWSIndivuploadController', function($scope, $filter, authS
         $crr = $scope.noDays;
         $crrDay = $start;
         console.log($scope.noDays);
-        if (($scope.noDays <= 0 || sinvalidStart) && authService.authentication.isAdmin == false) {
+        if (($scope.noDays <= 0 || $invalidStart) && authService.authentication.isAdmin == false) {
             msg = "Invalid input date!";
             CallBootBox(msg);
         } else {

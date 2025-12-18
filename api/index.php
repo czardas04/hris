@@ -576,6 +576,9 @@ $app->post('/saveTrainingPlanParticipants', 'saveTrainingPlanParticipants');
 $app->post('/getTrainingPlanDivParticipants', 'getTrainingPlanDivParticipants');
 $app->get('/getTrainingPlanParticipants', 'getTrainingPlanParticipants');
 
+// ADDED: December 18, 2025 - Training Enrollment Division Management
+$app->post('/getMyTrainingEnrollments', 'getMyTrainingEnrollments');
+
 // Training Approval Workflow API - 251104
 $app->post('/getTrainingPlansForApproval', 'getTrainingPlansForApproval');
 $app->post('/approveTrainingPlan', 'approveTrainingPlan');

@@ -2200,6 +2200,54 @@ function getMyTrainingPlanDivisions(){
 }
 
 /**
+ * Get all training enrollment divisions created by the user
+ * ADDED: December 18, 2025
+ */
+function getMyTrainingEnrollments(){
+	$app = Slim::getInstance();
+	$request = $app->request();
+	$data = json_decode($request->getBody());
+	
+	$emp_code = isset($data->emp_code) ? $data->emp_code : '';
+	$datas = array();
+	
+	try {
+		$db = getConnection();
+		
+		$sql = "SELECT 
+					ted.id,
+					ted.training_plan_id,
+					ted.tp_year,
+					ted.dept_id,
+					ted.div_id,
+					ted.created_by,
+					CONVERT(varchar(23), ted.created_at, 126) as created_at,
+					dh.dept_name,
+					dl.Div_name,
+					dl.di_name,
+					RTRIM(c.emp_lname + ', ' + c.emp_fname + ' ' + CASE WHEN c.emp_suffix IN ('NA', 'na', 'N/A', 'n/a') OR c.emp_suffix IS NULL THEN '' ELSE c.emp_suffix END) as created_by_name
+				FROM training_enrollment_div ted
+				LEFT JOIN department_head dh ON ted.dept_id = dh.dept_id
+				LEFT JOIN division_list dl ON ted.div_id = dl.id
+				LEFT JOIN comp201 c ON ted.created_by = c.emp_code
+				WHERE ted.created_by = CAST(? AS VARCHAR(255))
+				ORDER BY ted.created_at DESC";
+		
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array($emp_code));
+		$datas = $stmt->fetchAll(PDO::FETCH_ASSOC);
+		$stmt->closeCursor();
+		
+		$db = null;
+		
+	} catch(PDOException $e) {
+		$datas = array('error' => $e->getMessage());
+	}
+	
+	echo json_encode(utf8ize($datas));
+}
+
+/**
  * Check if a training plan division already exists for a given master plan and division
  */
 function checkExistingTrainingPlanDiv(){
@@ -3717,7 +3765,7 @@ function getTrainingPlanParticipants(){
 						$participants[] = array(
 							'emp_code' => $empData['emp_code'],
 							'emp_name' => $empData['emp_name'],
-							'division' => $empData['division'] ?: 'N/A',
+							'division' => !empty($empData['division']) ? $empData['division'] : 'N/A',
 							'date_enrolled' => $result['created_at'] ? date('Y-m-d H:i:s', strtotime($result['created_at'])) : 'N/A'
 						);
 					}
@@ -3904,6 +3952,7 @@ function getMasterTrainingPlanRequests(){
 				LEFT JOIN division_list div ON tpd.div_id = div.id
 				LEFT JOIN department_list dept ON tpd.dept_id = dept.id
 				WHERE r.training_plan_id = ?
+					AND tpd.status = 'A'
 				ORDER BY div.di_name, dept.d_name, r.name";
 		$stmt = $db->prepare($sql);
 		$stmt->execute(array($training_plan_id));

@@ -4251,35 +4251,35 @@ $rootScope.showPMList = function () {
               <label style="font-size: 16px; font-weight: bold; margin-bottom: 10px; display: block;">Select Personnel Movement:</label>
           </div>
           <div style="display: flex; flex-direction: column; gap: 10px;">
-              <div ng-if="authentication.rtable == 'div_code' || authentication.rtable == 'dept_code'" 
+              <div ng-if="authentication.rtable != 'sect_code'" 
                    style="padding: 10px; border: 1px solid #ccc; border-radius: 5px; background-color: #f9f9f9; cursor: pointer; transition: background-color 0.3s, color 0.3s;" 
                    onmouseover="this.style.backgroundColor='#2875c7'; this.style.color='#fff';" 
                    onmouseout="this.style.backgroundColor='#f9f9f9'; this.style.color='#000';" 
                    ng-click="navigateToAndClose('pma-regularization-form')">
                   Regularization
               </div>
-      <div ng-if="authentication.rtable == 'div_code' || authentication.rtable == 'dept_code'" 
+      <div ng-if="authentication.rtable != 'sect_code'" 
         style="padding: 10px; border: 1px solid #ccc; border-radius: 5px; background-color: #f9f9f9; cursor: pointer; transition: background-color 0.3s, color 0.3s;" 
         onmouseover="this.style.backgroundColor='#2875c7'; this.style.color='#fff';" 
         onmouseout="this.style.backgroundColor='#f9f9f9'; this.style.color='#000';" 
         ng-click="selectTransfer()">
         Transfer
       </div>
-      <div ng-if="authentication.rtable == 'div_code' || authentication.rtable == 'dept_code'" 
+      <div ng-if="authentication.rtable != 'sect_code'" 
         style="padding: 10px; border: 1px solid #ccc; border-radius: 5px; background-color: #f9f9f9; cursor: pointer; transition: background-color 0.3s, color 0.3s;" 
         onmouseover="this.style.backgroundColor='#2875c7'; this.style.color='#fff';" 
         onmouseout="this.style.backgroundColor='#f9f9f9'; this.style.color='#000';" 
         ng-click="navigateToAndClose('pma-change-of-title-form')">
         Change of Title
       </div>
-      <div ng-if="authentication.rtable == 'div_code' || authentication.rtable == 'dept_code'" 
+      <div ng-if="authentication.rtable != 'sect_code'" 
           style="padding: 10px; border: 1px solid #ccc; border-radius: 5px; background-color: #f9f9f9; cursor: pointer; transition: background-color 0.3s, color 0.3s;" 
           onmouseover="this.style.backgroundColor='#2875c7'; this.style.color='#fff';" 
           onmouseout="this.style.backgroundColor='#f9f9f9'; this.style.color='#000';" 
           ng-click="selectPromotion()">
           Promotion
       </div>
-      <div ng-if="authentication.rtable == 'div_code' || authentication.rtable == 'dept_code'" 
+      <div ng-if="authentication.rtable != 'sect_code'" 
         style="padding: 10px; border: 1px solid #ccc; border-radius: 5px; background-color: #f9f9f9; cursor: pointer; transition: background-color 0.3s, color 0.3s;" 
         onmouseover="this.style.backgroundColor='#2875c7'; this.style.color='#fff';" 
         onmouseout="this.style.backgroundColor='#f9f9f9'; this.style.color='#000';" 
@@ -4288,7 +4288,7 @@ $rootScope.showPMList = function () {
       </div>
 
             
-    <div ng-if="authentication.rtable == 'div_code' || authentication.rtable == 'dept_code'" 
+    <div ng-if="authentication.rtable != 'sect_code'" 
       style="padding: 10px; border: 1px solid #ccc; border-radius: 5px; background-color: #f9f9f9; cursor: pointer; transition: background-color 0.3s, color 0.3s;" 
       onmouseover="this.style.backgroundColor='#2875c7'; this.style.color='#fff';" 
       onmouseout="this.style.backgroundColor='#f9f9f9'; this.style.color='#000';" 

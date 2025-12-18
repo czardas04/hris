@@ -420,7 +420,7 @@ app.controller('homeController', function($scope, $state, $location, $rootScope,
   })
 
   $scope.pendingApplications = function() {
-    if ($scope.rtable == "div_code" || $scope.rtable == "dept_code") {
+    if ($scope.rtable == "div_code" || $scope.rtable == "dept_code" || $scope.rtable == "company_code") {
       $scope.pmesStat = "FA";
       bootSize = "medium";
       var tplCrop = `<fieldset>
