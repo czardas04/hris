@@ -1330,7 +1330,7 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                     typeName = 'In-house';
                 } else if (codePrefix === 'OTS') {
                     typeId = 'OTS';
-                    typeName = 'Outsource';
+                    typeName = 'Outsourced';
                 } else {
                     typeId = 'Other';
                     typeName = 'Other';
@@ -1515,7 +1515,7 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                     typeName = 'In-house';
                 } else if (codePrefix === 'OTS') {
                     typeId = 'OTS';
-                    typeName = 'Outsource';
+                    typeName = 'Outsourced';
                 } else {
                     typeId = 'other';
                     typeName = 'Other';
@@ -4026,7 +4026,7 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                     typeName = 'In-house';
                 } else if (codePrefix === 'OTS') {
                     typeId = 'OTS';
-                    typeName = 'Outsource';
+                    typeName = 'Outsourced';
                 } else {
                     typeId = 999;
                     typeName = 'OTHERS';
@@ -4040,7 +4040,8 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                 groups[typeName] = {
                     name: typeName,
                     id: typeId,
-                    details: []
+                    details: [],
+                    collapsed: true
                 };
                 typeData.push(groups[typeName]);
             }
@@ -4827,6 +4828,7 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
     $scope.isDepartmentHead = false;
     $scope.userDeptId = '';
     $scope.availableDivisions = [];
+    $scope.userInfoLoaded = false; // ADDED: December 10, 2025 - Track if user info has been loaded
     
     // UPDATED: October 22, 2025 - Use object to avoid ng-if scope issues
     $scope.selection = {
@@ -4843,9 +4845,12 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
     $scope.showCourseSection = false;
     $scope.coursesLoaded = false; // ADDED: October 23, 2025 - Track if courses are fully loaded
     $scope.masterTrainingPlans = []; // List of available master plans (2025, 2024, etc.)
+    $scope.masterPlansInApproval = []; // Plans that are in approval process
+    $scope.masterPlansProcessed = []; // Plans with status X (already processed/approved)
     $scope.selectedMasterPlan = null;
     $scope.currentPlanDiv = null; // The training_plan_div entry being viewed/created
     $scope.courseParticipants = []; // Array to hold participants for each course before saving
+    $scope.deletedTrainingRequests = []; // ADDED: December 10, 2025 - Track deleted training requests for database removal
     
     // Initialize
     // UPDATED: October 22, 2025 - Check if viewing existing or creating new
@@ -4874,14 +4879,16 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
     };
     
     // Load current user's department and division
+    // UPDATED: December 10, 2025 - Return promise for proper async handling
     $scope.loadUserDepartmentInfo = function() {
         // Check if user is department head, division head, or section head
-        adminFactory.checkDepartmentHead($scope.authentication.userAccount).then(function(result) {
+        return adminFactory.checkDepartmentHead($scope.authentication.userAccount).then(function(result) {
             console.log('Department/Division/Section head check result:', result);
             // Allow if they have any divisions (department head, division head, OR section head)
             if (result.data && result.data.divisions && result.data.divisions.length > 0) {
                 $scope.isDepartmentHead = true;
                 $scope.availableDivisions = result.data.divisions || [];
+                $scope.userInfoLoaded = true;
                 console.log('User is Department/Division/Section Head!');
                 console.log('Available divisions:', $scope.availableDivisions);
                 
@@ -4890,14 +4897,28 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                     $scope.selectedDivisionForParticipants = $scope.availableDivisions[0];
                     console.log('Auto-selected single division:', $scope.selectedDivisionForParticipants);
                 }
+                
+                // FIXED: December 10, 2025 - If master plan was auto-selected, validate it now
+                if ($scope.selectedMasterPlan) {
+                    console.log('Re-validating auto-selected master plan now that user info is loaded');
+                    $scope.onMasterPlanSelected();
+                }
             } else {
                 $scope.isDepartmentHead = false;
                 $scope.availableDivisions = [];
+                $scope.userInfoLoaded = true; // ADDED: December 10, 2025 - Mark user info as loaded even if not a head
                 console.log('User is NOT a Department/Division/Section Head');
+                
+                // FIXED: December 10, 2025 - Show error if master plan was auto-selected but user is not a head
+                if ($scope.selectedMasterPlan) {
+                    bootbox.alert('You must be a department or division head to create a training plan.');
+                    $scope.selectedMasterPlan = null;
+                }
             }
         }, function(error) {
             console.error('Error checking head status:', error);
             $scope.isDepartmentHead = false;
+            $scope.userInfoLoaded = true; // ADDED: December 10, 2025 - Mark user info as loaded even on error
         });
     };
     
@@ -4906,18 +4927,46 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
         console.log('Loading available master training plans...');
         adminFactory.getTrainingPlans().then(function(result) {
             if (result.data && result.data.status === 'success') {
+                var allPlans = result.data.data || [];
+                
                 // Filter to show only For Planning (FP) status plans
-                $scope.masterTrainingPlans = result.data.data.filter(function(plan) {
+                $scope.masterTrainingPlans = allPlans.filter(function(plan) {
                     return plan.status === 'FP' || plan.status === 'For Planning';
                 });
+                
+                // Track plans with status X (already processed/approved)
+                $scope.masterPlansProcessed = allPlans.filter(function(plan) {
+                    return plan.status === 'X';
+                });
+                
+                // Track plans in approval process (not FP, D, or X status)
+                $scope.masterPlansInApproval = allPlans.filter(function(plan) {
+                    return plan.status !== 'FP' && plan.status !== 'For Planning' && 
+                           plan.status !== 'D' && plan.status !== 'Draft' && 
+                           plan.status !== 'X';
+                });
+                
                 console.log('For Planning master training plans loaded:', $scope.masterTrainingPlans);
+                console.log('Master plans processed (X):', $scope.masterPlansProcessed);
+                console.log('Master plans in approval:', $scope.masterPlansInApproval);
+                
+                // Auto-select if only one plan available
+                if ($scope.masterTrainingPlans.length === 1) {
+                    $scope.selectedMasterPlan = $scope.masterTrainingPlans[0];
+                    console.log('Auto-selected single master plan:', $scope.selectedMasterPlan);
+                    $scope.onMasterPlanSelected();
+                }
             } else {
                 $scope.masterTrainingPlans = [];
+                $scope.masterPlansInApproval = [];
+                $scope.masterPlansProcessed = [];
                 bootbox.alert('Error loading training plans. Please try again.');
             }
         }, function(error) {
             console.error('Error loading master plans:', error);
             $scope.masterTrainingPlans = [];
+            $scope.masterPlansInApproval = [];
+            $scope.masterPlansProcessed = [];
             bootbox.alert('Error loading training plans. Please try again.');
         });
     };
@@ -5114,12 +5163,19 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
     
     // ADDED: October 22, 2025 - When user selects a master training plan
     // UPDATED: October 22, 2025 - Show division selector after master plan selected
+    // FIXED: December 10, 2025 - Proper validation after user info loaded
     $scope.onMasterPlanSelected = function() {
         if (!$scope.selectedMasterPlan) {
             return;
         }
         
         console.log('Master plan selected:', $scope.selectedMasterPlan);
+        
+        // FIXED: December 10, 2025 - Wait for user info to load before validating
+        if (!$scope.userInfoLoaded) {
+            console.log('Waiting for user info to load before validating...');
+            return; // Will be called again after auto-selection once user info loads
+        }
         
         // Check if user is department/division head
         if (!$scope.isDepartmentHead || $scope.availableDivisions.length === 0) {
@@ -5382,6 +5438,7 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                             requests.forEach(function(request) {
                                 var requestDetail = {
                                     id: 'request_' + request.id,
+                                    database_id: request.id, // ADDED: December 10, 2025 - Store database ID for deletion tracking
                                     course_id: null,
                                     course_code: 'REQ-' + request.id,
                                     course_title: request.name,
@@ -5584,7 +5641,7 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                     typeName = 'In-house';
                 } else if (codePrefix === 'OTS') {
                     typeId = 'OTS';
-                    typeName = 'Outsource';
+                    typeName = 'Outsourced';
                 } else {
                     typeId = 999;
                     typeName = 'OTHERS';
@@ -5598,7 +5655,8 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                 groups[typeName] = {
                     name: typeName,
                     id: typeId,
-                    details: []
+                    details: [],
+                    collapsed: true
                 };
                 typeData.push(groups[typeName]);
             }
@@ -6526,7 +6584,9 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
             description: '',
             class_hours: null,
             cost_per_hour: null,
-            cost_per_pax: 0
+            cost_per_pax: 0,
+            isEditing: false,
+            editingDetail: null
         };
         
         $('#requestTrainingModal').modal('show');
@@ -6538,46 +6598,190 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
             return;
         }
         
-        // Create a new training detail object with request data
-        var newDetail = {
-            id: 'request_' + Date.now(), // Temporary ID
-            course_id: null, // No course ID for requests
-            course_code: 'REQ-' + (Date.now().toString().slice(-4)), // Generate request code
-            course_title: $scope.trainingRequest.name,
-            course_description: $scope.trainingRequest.description || '',
-            classification_id: null,
-            classification_name: 'Requested Trainings',
-            type_id: 'request',
-            type_name: 'Requested Trainings',
-            class_hours: $scope.trainingRequest.class_hours,
-            cost_per_hour: $scope.trainingRequest.cost_per_hour || 0,
-            training_cost: $scope.trainingRequest.cost_per_pax || 0,
-            project_classes_count: 0,
-            participants: '',
-            is_request: true, // Flag to identify this as a request
-            // Store request-specific fields for saving to database
-            request_name: $scope.trainingRequest.name,
-            request_description: $scope.trainingRequest.description,
-            request_class_hours: $scope.trainingRequest.class_hours,
-            request_cost_per_hour: $scope.trainingRequest.cost_per_hour || 0,
-            request_cost_per_pax: $scope.trainingRequest.cost_per_pax || 0
+        // Check if editing existing request
+        if ($scope.trainingRequest.isEditing && $scope.trainingRequest.editingDetail) {
+            // Update existing training request
+            var detail = $scope.trainingRequest.editingDetail;
+            
+            console.log('=== EDITING TRAINING REQUEST ===');
+            console.log('Before update:', {
+                course_title: detail.course_title,
+                request_name: detail.request_name,
+                class_hours: detail.class_hours,
+                request_class_hours: detail.request_class_hours
+            });
+            
+            // Update display fields
+            detail.course_title = $scope.trainingRequest.name;
+            detail.course_description = $scope.trainingRequest.description || '';
+            detail.class_hours = parseFloat($scope.trainingRequest.class_hours) || 0;
+            detail.cost_per_hour = parseFloat($scope.trainingRequest.cost_per_hour) || 0;
+            detail.training_cost = parseFloat($scope.trainingRequest.cost_per_pax) || 0;
+            
+            // Update request-specific fields (used for saving to database)
+            detail.request_name = $scope.trainingRequest.name;
+            detail.request_description = $scope.trainingRequest.description || '';
+            detail.request_class_hours = parseFloat($scope.trainingRequest.class_hours) || 0;
+            detail.request_cost_per_hour = parseFloat($scope.trainingRequest.cost_per_hour) || 0;
+            detail.request_cost_per_pax = parseFloat($scope.trainingRequest.cost_per_pax) || 0;
+            
+            console.log('After update:', {
+                course_title: detail.course_title,
+                request_name: detail.request_name,
+                class_hours: detail.class_hours,
+                request_class_hours: detail.request_class_hours
+            });
+            
+            // Update grouped details
+            updateGroupedDetails();
+            
+            // Close modal
+            $('#requestTrainingModal').modal('hide');
+            
+            // Show success message
+            bootbox.alert({
+                message: '<i class="fa fa-check-circle" style="color: green; font-size: 24px;"></i><br><br>' +
+                         '<strong>Requested Training Updated</strong><br><br>' +
+                         'The requested training has been updated successfully.',
+                className: 'training-bootbox'
+            });
+        } else {
+            // Create a new training detail object with request data
+            var newDetail = {
+                id: 'request_' + Date.now(), // Temporary ID
+                course_id: null, // No course ID for requests
+                course_code: 'REQ-' + (Date.now().toString().slice(-4)), // Generate request code
+                course_title: $scope.trainingRequest.name,
+                course_description: $scope.trainingRequest.description || '',
+                classification_id: null,
+                classification_name: 'Requested Trainings',
+                type_id: 'request',
+                type_name: 'Requested Trainings',
+                class_hours: $scope.trainingRequest.class_hours,
+                cost_per_hour: $scope.trainingRequest.cost_per_hour || 0,
+                training_cost: $scope.trainingRequest.cost_per_pax || 0,
+                project_classes_count: 0,
+                participants: '',
+                is_request: true, // Flag to identify this as a request
+                // Store request-specific fields for saving to database
+                request_name: $scope.trainingRequest.name,
+                request_description: $scope.trainingRequest.description,
+                request_class_hours: $scope.trainingRequest.class_hours,
+                request_cost_per_hour: $scope.trainingRequest.cost_per_hour || 0,
+                request_cost_per_pax: $scope.trainingRequest.cost_per_pax || 0
+            };
+            
+            // Add to planDetails
+            $scope.planDetails.push(newDetail);
+            
+            // Update grouped details
+            updateGroupedDetails();
+            
+            // Close modal
+            $('#requestTrainingModal').modal('hide');
+            
+            // Show success message
+            bootbox.alert({
+                message: '<i class="fa fa-check-circle" style="color: green; font-size: 24px;"></i><br><br>' +
+                         '<strong>Requested Training Added</strong><br><br>' +
+                         'The requested training has been added to your plan. It will be saved when you submit the training plan.',
+                className: 'training-bootbox'
+            });
+        }
+    };
+    
+    // ADDED: December 10, 2025 - Edit training request
+    $scope.editTrainingRequest = function(detail) {
+        if (!detail.is_request) {
+            return;
+        }
+        
+        // Populate form with existing data
+        $scope.trainingRequest = {
+            name: detail.request_name,
+            description: detail.request_description,
+            class_hours: detail.request_class_hours,
+            cost_per_hour: detail.request_cost_per_hour,
+            cost_per_pax: detail.request_cost_per_pax,
+            isEditing: true,
+            editingDetail: detail
         };
         
-        // Add to planDetails
-        $scope.planDetails.push(newDetail);
+        // Open modal
+        $('#requestTrainingModal').modal('show');
+    };
+    
+    // ADDED: December 10, 2025 - Delete training request
+    $scope.deleteTrainingRequest = function(detail) {
+        if (!detail.is_request) {
+            return;
+        }
         
-        // Update grouped details
-        updateGroupedDetails();
-        
-        // Close modal
-        $('#requestTrainingModal').modal('hide');
-        
-        // Show success message
-        bootbox.alert({
-            message: '<i class="fa fa-check-circle" style="color: green; font-size: 24px;"></i><br><br>' +
-                     '<strong>Requested Training Added</strong><br><br>' +
-                     'The requested training has been added to your plan. It will be saved when you submit the training plan.',
-            className: 'training-bootbox'
+        bootbox.confirm({
+            message: '<i class="fa fa-exclamation-triangle" style="color: #d9534f; font-size: 24px;"></i><br><br>' +
+                     '<strong>Delete Requested Training?</strong><br><br>' +
+                     'Are you sure you want to delete "' + detail.course_title + '"?<br><br>' ,
+            className: 'training-bootbox',
+            buttons: {
+                confirm: {
+                    label: '<i class="fa fa-trash"></i> Delete',
+                    className: 'btn-danger'
+                },
+                cancel: {
+                    label: '<i class="fa fa-times"></i> Cancel',
+                    className: 'btn-default'
+                }
+            },
+            callback: function(confirmed) {
+                if (confirmed) {
+                    // Track for database deletion if it has a real database ID (not a temp ID)
+                    if (detail.database_id) {
+                        $scope.deletedTrainingRequests.push(detail.database_id);
+                        console.log('Marked training request for deletion:', detail.database_id);
+                    }
+                    
+                    // Remove from planDetails
+                    var index = $scope.planDetails.indexOf(detail);
+                    if (index > -1) {
+                        $scope.planDetails.splice(index, 1);
+                    }
+                    
+                    // Also remove from courseParticipants if exists
+                    for (var i = $scope.courseParticipants.length - 1; i >= 0; i--) {
+                        if ($scope.courseParticipants[i].detailId === detail.id) {
+                            $scope.courseParticipants.splice(i, 1);
+                            break;
+                        }
+                    }
+                    
+                    // Update grouped details
+                    updateGroupedDetails();
+                    
+                    // Clear the form to prevent old data from appearing
+                    $scope.trainingRequest = {
+                        name: '',
+                        description: '',
+                        class_hours: null,
+                        cost_per_hour: null,
+                        cost_per_pax: 0,
+                        isEditing: false,
+                        editingDetail: null
+                    };
+                    
+                    // Apply changes
+                    if (!$scope.$$phase) {
+                        $scope.$apply();
+                    }
+                    
+                    // Show success message
+                    bootbox.alert({
+                        message: '<i class="fa fa-check-circle" style="color: green; font-size: 24px;"></i><br><br>' +
+                                 '<strong>Requested Training Deleted</strong><br><br>' +
+                                 'The requested training has been removed from your plan.',
+                        className: 'training-bootbox'
+                    });
+                }
+            }
         });
     };
     
@@ -6788,9 +6992,12 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
     // UPDATED: October 22, 2025 - Added UPDATE logic when editing existing draft
     // UPDATED: November 10, 2025 - Convert 'Draft' to 'D' for database compatibility
     function saveTrainingPlanWithStatus(status) {
+        console.log('=================== SAVE TRAINING PLAN ===================');
         console.log('Saving training plan with status:', status);
         console.log('isCreateMode:', $scope.isCreateMode);
         console.log('planDivId:', $scope.planDivId);
+        console.log('Total planDetails:', $scope.planDetails.length);
+        console.log('planDetails:', $scope.planDetails);
         
         // ADDED: November 10, 2025 - Convert 'Draft' to 'D' for database
         if (status === 'Draft') {
@@ -6858,9 +7065,17 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
         
         // ADDED: December 1, 2025 - Add training requests WITHOUT participants
         // Check planDetails for requests that weren't in courseParticipants
+        console.log('Checking for training requests without participants...');
         for (var m = 0; m < $scope.planDetails.length; m++) {
             var detail = $scope.planDetails[m];
+            console.log('Detail', m, '- is_request:', detail.is_request, 'id:', detail.id);
             if (detail.is_request && processedRequestIds.indexOf(detail.id) === -1) {
+                console.log('Found training request without participants:', detail);
+                console.log('  - request_name:', detail.request_name);
+                console.log('  - request_class_hours:', detail.request_class_hours);
+                console.log('  - request_cost_per_hour:', detail.request_cost_per_hour);
+                console.log('  - request_cost_per_pax:', detail.request_cost_per_pax);
+                
                 // This is a training request without participants - include it anyway
                 trainingRequests.push({
                     name: detail.request_name,
@@ -6873,6 +7088,9 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
             }
         }
         
+        console.log('Final training requests to save:', trainingRequests.length, trainingRequests);
+        console.log('Deleted training requests (tracked):', $scope.deletedTrainingRequests);
+        
         // IMPORTANT: Check if this is an UPDATE or CREATE
         if (!$scope.isCreateMode && $scope.planDivId) {
             // UPDATE existing training plan div
@@ -6880,7 +7098,8 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                 id: $scope.planDivId,
                 status: status,
                 submitted_by: $scope.authentication.userAccount,
-                participants: participantsToSave
+                participants: participantsToSave,
+                deletedTrainingRequests: $scope.deletedTrainingRequests // ADDED: December 10, 2025 - Send deleted request IDs
             };
             
             // NOTE: November 10, 2025 - dept_approver is automatically fetched from department_head table in API
@@ -6891,31 +7110,32 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
             adminFactory.updateTrainingPlanDivision(updateData)
                 .then(function(response) {
                     if (response.data && response.data.success) {
-                        // Save training requests if any
-                        if (trainingRequests.length > 0) {
-                            console.log('Saving training requests...');
-                            var requestData = {
-                                training_plan_id: $scope.selectedMasterPlan.id,
-                                training_plan_div_id: $scope.planDivId,
-                                requests: trainingRequests
-                            };
-                            
-                            console.log('Request data being sent:', requestData);
-                            
-                            adminFactory.saveTrainingPlanRequests(requestData)
-                                .then(function(requestResponse) {
-                                    console.log('Training requests save response:', requestResponse);
-                                    if (!requestResponse.data || !requestResponse.data.success) {
-                                        console.error('Error saving training requests:', requestResponse.data);
-                                    } else {
-                                        console.log('Training requests saved successfully!');
-                                    }
-                                }, function(error) {
-                                    console.error('Error saving training requests:', error);
-                                });
-                        } else {
-                            console.log('No training requests to save');
-                        }
+                        // UPDATED: December 10, 2025 - Always call saveTrainingPlanRequests to handle deletions
+                        // The API does DELETE all existing requests then re-inserts, so we need to call it even with empty array
+                        console.log('Saving training requests...');
+                        var requestData = {
+                            training_plan_id: $scope.selectedMasterPlan.id,
+                            training_plan_div_id: $scope.planDivId,
+                            requests: trainingRequests
+                        };
+                        
+                        console.log('Request data being sent:', requestData);
+                        
+                        adminFactory.saveTrainingPlanRequests(requestData)
+                            .then(function(requestResponse) {
+                                console.log('Training requests save response:', requestResponse);
+                                if (!requestResponse.data || !requestResponse.data.success) {
+                                    console.error('Error saving training requests:', requestResponse.data);
+                                } else {
+                                    console.log('Training requests saved successfully!');
+                                }
+                            }, function(error) {
+                                console.error('Error saving training requests:', error);
+                            });
+                        
+                        // ADDED: December 10, 2025 - Clear deleted requests array after successful save
+                        $scope.deletedTrainingRequests = [];
+                        console.log('Cleared deleted training requests array');
                         
                         var totalSaved = 0;
                         for (var i = 0; i < $scope.courseParticipants.length; i++) {

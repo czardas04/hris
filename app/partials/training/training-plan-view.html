@@ -327,13 +327,39 @@
                     <div style="padding: 30px;">
                         <div class="row">
                             <div class="col-md-8 col-md-offset-2">
-                                <div class="alert alert-info">
+                                <!-- Info message only when multiple plans available -->
+                                <div class="alert alert-info" ng-if="masterTrainingPlans && masterTrainingPlans.length > 1">
                                     <i class="fa fa-info-circle"></i>
                                     <strong>Select a Training Plan:</strong> Choose which master training plan your division will participate in.
                                 </div>
                                 
-                                <!-- Master Training Plan Selector -->
-                                <div class="form-group">
+                                <!-- No Master Plans Available Message -->
+                                <div class="alert alert-warning" ng-if="(!masterTrainingPlans || masterTrainingPlans.length === 0) && (!masterPlansInApproval || masterPlansInApproval.length === 0) && (!masterPlansProcessed || masterPlansProcessed.length === 0)">
+                                    <p style="margin: 0;">
+                                        <i class="fa fa-exclamation-triangle"></i> 
+                                        <strong>No master training plans available.</strong> Please contact your administrator.
+                                    </p>
+                                </div>
+                                
+                                <!-- Master Plans Already Processed Message (Status X) -->
+                                <div class="alert alert-success" ng-if="(!masterTrainingPlans || masterTrainingPlans.length === 0) && masterPlansProcessed && masterPlansProcessed.length > 0">
+                                    <p style="margin: 0;">
+                                        <i class="fa fa-check-circle"></i> 
+                                        <strong>The training plan for this year has already been processed.</strong> Adding of training plans for this year is no longer available.
+                                    </p>
+                                </div>
+                                
+                                <!-- Master Plans In Approval Message -->
+                                <div class="alert alert-info" ng-if="(!masterTrainingPlans || masterTrainingPlans.length === 0) && (!masterPlansProcessed || masterPlansProcessed.length === 0) && masterPlansInApproval && masterPlansInApproval.length > 0">
+                                    <p style="margin: 0;">
+                                        <i class="fa fa-clock-o"></i> 
+                                        <strong>Master training plan is currently in the approval process.</strong>
+                                    </p>
+                                </div>
+                                
+                                <!-- Master Training Plan Selector (only show if more than 1 plan) -->
+                                <!-- UPDATED: December 10, 2025 - Disable until user info loaded -->
+                                <div class="form-group" ng-if="masterTrainingPlans && masterTrainingPlans.length > 1">
                                     <label for="masterPlanSelect" style="font-size: 14px;">
                                         <i class="fa fa-calendar"></i> Master Training Plan <span class="text-danger">*</span>
                                     </label>
@@ -342,8 +368,9 @@
                                             ng-model="selectedMasterPlan" 
                                             ng-options="plan as (plan.tp_year + ' Training Plan') for plan in masterTrainingPlans track by plan.id"
                                             ng-change="onMasterPlanSelected()"
+                                            ng-disabled="!userInfoLoaded"
                                             style="font-size: 14px; height: 40px;">
-                                        <option value="">-- Select Training Plan --</option>
+                                        <option value="">{{ userInfoLoaded ? '-- Select Training Plan --' : 'Loading...' }}</option>
                                     </select>
                                 </div>
                                 
@@ -481,7 +508,9 @@
                                             <th width="120" class="text-center" style="vertical-align: middle;">TOTAL NO. OF CLASS HOURS</th>
                                             <th width="120" class="text-center" style="vertical-align: middle;">COST PER HOUR (Php)</th>
                                             <th width="120" class="text-center" style="vertical-align: middle;">TRAINING COST PER PAX (Php)</th>
+                                            <th width="120" class="text-center" style="vertical-align: middle;">Target Participants</th>
                                             <th width="250" class="text-center" style="vertical-align: middle;">Participants</th>
+                                            <th width="100" class="text-center" style="vertical-align: middle;" ng-if="(group.name === 'Requested Trainings' || group.id === 'request') && !isViewMode">Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -498,6 +527,7 @@
                                             <td class="text-center">{{detail.class_hours}}</td>
                                             <td class="text-center">{{detail.cost_per_hour | number:2}}</td>
                                             <td class="text-center">{{detail.training_cost | number:2}}</td>
+                                            <td class="text-center">{{detail.participants || '-'}}</td>
                                             <td class="text-center">
                                                 <!-- UPDATED: October 22, 2025 - Show/hide buttons based on mode -->
                                                 <div>
@@ -517,6 +547,17 @@
                                                     <!-- Add button - only show in create/edit mode (not in view mode) -->
                                                     <button ng-if="!isViewMode" class="btn btn-primary btn-xs" ng-click="addParticipants(detail.id, detail.type_id)" title="Add Participants">
                                                         <i class="fa fa-plus"></i> Add
+                                                    </button>
+                                                </div>
+                                            </td>
+                                            <!-- ADDED: December 10, 2025 - Actions column for training requests -->
+                                            <td class="text-center" ng-if="!isViewMode && detail.is_request" style="vertical-align: middle;">
+                                                <div style="white-space: nowrap;">
+                                                    <button class="btn btn-warning btn-xs" ng-click="editTrainingRequest(detail)" title="Edit Training Request" style="margin-bottom: 4px; display: block; width: 70px; margin-left: auto; margin-right: auto;">
+                                                        <i class="fa fa-edit"></i> Edit
+                                                    </button>
+                                                    <button class="btn btn-danger btn-xs" ng-click="deleteTrainingRequest(detail)" title="Delete Training Request" style="display: block; width: 70px; margin-left: auto; margin-right: auto;">
+                                                        <i class="fa fa-trash"></i> Delete
                                                     </button>
                                                 </div>
                                             </td>
@@ -1010,7 +1051,7 @@
                         <thead style="background-color: #f5f5f5;">
                             <tr>
                                 <th width="25" class="text-center">#</th>
-                                <th width="90" class="text-center">Date Complete</th>
+                                <th width="90" class="text-center">Date Completed</th>
                                 <th>Title</th>
                                 <th width="80" class="text-center">Course Code</th>
                                 <th width="80" class="text-center">Classification</th>
@@ -1056,6 +1097,7 @@
 </div>
 
 <!-- Request Training Modal -->
+<!-- UPDATED: December 10, 2025 - Support for editing training requests -->
 <div class="modal fade" id="requestTrainingModal" tabindex="-1" role="dialog">
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
@@ -1064,7 +1106,9 @@
                     <span aria-hidden="true">&times;</span>
                 </button>
                 <h4 class="modal-title">
-                    <i class="fa fa-plus"></i> Request Training
+                    <i class="fa" ng-class="trainingRequest.isEditing ? 'fa-edit' : 'fa-plus'"></i> 
+                    <span ng-if="!trainingRequest.isEditing">Request Training</span>
+                    <span ng-if="trainingRequest.isEditing">Edit Requested Training</span>
                 </h4>
             </div>
             <div class="modal-body">
@@ -1120,7 +1164,9 @@
                 </button>
                 <button type="button" class="btn btn-primary" ng-click="submitTrainingRequest()" 
                         ng-disabled="!trainingRequest.name">
-                    <i class="fa fa-check"></i> Add
+                    <i class="fa" ng-class="trainingRequest.isEditing ? 'fa-save' : 'fa-check'"></i> 
+                    <span ng-if="!trainingRequest.isEditing">Add</span>
+                    <span ng-if="trainingRequest.isEditing">Update</span>
                 </button>
             </div>
         </div>

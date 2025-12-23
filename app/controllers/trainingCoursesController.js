@@ -64,17 +64,9 @@ app.controller('trainingCoursesController', function($scope, $rootScope, adminFa
             // Add display_type for grouping - 251126
             $scope.trainingCourses.forEach(function(course) {
                 if (!course.type_id || course.type_id === null) {
-                    var codePrefix = course.code ? course.code.split('-')[0] : '';
-                    
-                    if (codePrefix === 'IHS') {
-                        course.display_type = 'In-house';
-                    } else if (codePrefix === 'OTS') {
-                        course.display_type = 'Outsource';
-                    } else {
-                        course.display_type = course.type || '';
-                    }
+                    course.display_type = course.type || '-';
                 } else {
-                    course.display_type = course.type || '';
+                    course.display_type = course.type || '-';
                 }
             });
             
@@ -173,7 +165,7 @@ app.controller('trainingCoursesController', function($scope, $rootScope, adminFa
                 // Determine code prefix based on classification name
                 if (classificationName.indexOf('in-house') !== -1 || classificationName.indexOf('inhouse') !== -1) {
                     codePrefix = 'IHS';
-                } else if (classificationName.indexOf('outsource') !== -1 || classificationName.indexOf('out-source') !== -1) {
+                } else if (classificationName.indexOf('outsourced') !== -1 || classificationName.indexOf('out-source') !== -1) {
                     codePrefix = 'OTS';
                 } else {
                     // Default fallback - use first 3 letters of classification

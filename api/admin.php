@@ -3691,7 +3691,7 @@ function saveToHeads(){
 				$stmt = $db->prepare($sql);
 				$stmt->execute(array($newRow->sec_name, $newRow->sec_head, $newRow->sec_head_id,$newRow->sec_head_alt, $newRow->sec_head_id_alt, $newRow->div_id,$newRow->sec_id,$newRow->both_approver,$newRow->comp_id,$newRow->dept_id));
 			}{
-				$sql = "UPDATE section_head SET sec_name = ?, sec_head_id = ?, sec_head_alt = ?, sec_head_id_alt = ?, both_approver = ? WHERE id = ?";
+				$sql = "UPDATE section_head SET sec_head = ?, sec_head_id = ?, sec_head_alt = ?, sec_head_id_alt = ?, both_approver = ? WHERE id = ?";
 				$db = null;
 				$db = getConnection();
 				$stmt = $db->prepare($sql);

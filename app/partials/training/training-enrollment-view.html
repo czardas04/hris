@@ -1,0 +1,237 @@
+<!-- Training Enrollment View - CREATED: December 18, 2025 -->
+<!-- Shows training courses with schedules for enrollment -->
+<div ng-init="init()">
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="panel-body">
+                <div class="col-xs-12 col-sm-12">
+                    <div class="page-header no-print">
+                        <h3>
+                            <i class="fa fa-calendar-check-o"></i> 
+                            <span ng-if="isCreateMode">Create Training Enrollment</span>
+                            <span ng-if="!isCreateMode">Training Enrollment Details</span>
+                        </h3>
+                    </div>
+                    
+                    <!-- Master Plan Selector (for create mode) -->
+                    <div ng-show="showMasterPlanSelector" class="bs-component">
+                        <div style="border: 1px solid #ddd; border-radius: 4px; margin-bottom: 20px;">
+                            <div style="background-color: #337ab7; color: white; padding: 10px 15px; border-radius: 4px 4px 0 0;">
+                                <h4 style="margin: 0; color: white;">
+                                    <i class="fa fa-plus-circle"></i> Master Training Plan <span ng-if="selectedMasterPlan" style="color: #ffffff; font-weight: bold;">- Year {{selectedYear}}</span>
+                                </h4>
+                            </div>
+                            <div style="padding: 30px;">
+                                <div class="row">
+                                    <div class="col-md-8 col-md-offset-2">
+                                        <!-- Info message - only show if multiple divisions -->
+                                        <div class="alert alert-info" ng-if="masterTrainingPlans && masterTrainingPlans.length > 0 && availableDivisions.length > 1">
+                                            <i class="fa fa-info-circle"></i>
+                                            <strong>Select Division:</strong> Choose which division you want to add enrollees.
+                                        </div>
+                                        
+                                        <!-- No Master Plans Available Message -->
+                                        <div class="alert alert-warning" ng-if="!masterTrainingPlans || masterTrainingPlans.length === 0">
+                                            <p style="margin: 0;">
+                                                <i class="fa fa-exclamation-triangle"></i> 
+                                                <strong>No completed (approved) training plans available.</strong>
+                                            </p>
+                                        </div>
+                                        
+                                        <!-- Master Training Plan Selector -->
+                                        <div class="form-group" ng-if="masterTrainingPlans && masterTrainingPlans.length > 1">
+                                            <label for="masterPlanSelect" style="font-size: 14px;">
+                                                <i class="fa fa-calendar"></i> Master Training Plan <span class="text-danger">*</span>
+                                            </label>
+                                            <select id="masterPlanSelect" 
+                                                    class="form-control" 
+                                                    ng-model="selectedMasterPlan" 
+                                                    ng-options="plan as (plan.tp_year) for plan in masterTrainingPlans track by plan.id"
+                                                    ng-change="onMasterPlanSelected()"
+                                                    ng-disabled="!userInfoLoaded"
+                                                    style="font-size: 14px; height: 40px;">
+                                                <option value="">{{ userInfoLoaded ? '-- Select Master Training Plan --' : 'Loading...' }}</option>
+                                            </select>
+                                        </div>
+                                        
+                                        <!-- Division Selector (shown after master plan selected) -->
+                                        <div class="form-group" ng-if="selectedMasterPlan && availableDivisions.length > 1">
+                                            <label for="divisionSelect" style="font-size: 14px;">
+                                                <i class="fa fa-building"></i> Select Division <span class="text-danger">*</span>
+                                            </label>
+                                            <select id="divisionSelect" 
+                                                    class="form-control" 
+                                                    ng-model="selection.division" 
+                                                    ng-options="div as (div.Div_name || div.di_name) for div in availableDivisions track by div.id"
+                                                    style="font-size: 14px; height: 40px;">
+                                                <option value="">-- Select Division --</option>
+                                            </select>
+                                            <p class="help-block">
+                                                <i class="fa fa-info-circle"></i> All participants will be from this division
+                                            </p>
+                                        </div>
+                                        
+                                        <!-- Show selected division if only one available -->
+                                        <div class="alert alert-success" ng-if="selectedMasterPlan && availableDivisions.length === 1 && selection.division">
+                                            <i class="fa fa-check-circle"></i>
+                                            <strong>Division:</strong> {{selection.division.Div_name || selection.division.di_name}}<span ng-if="selection.division.dept_name"> ({{selection.division.dept_name}})</span>
+                                        </div>
+                                        
+                                        <!-- Proceed Button -->
+                                        <div class="text-center" style="margin-top: 20px;" ng-if="selectedMasterPlan">
+                                            <button class="btn btn-primary btn-lg" 
+                                                    ng-click="proceedToShowCourses()" 
+                                                    ng-disabled="!selection.division">
+                                                <i class="fa fa-arrow-right"></i> Proceed to View Courses
+                                            </button>
+                                            <p class="help-block" ng-if="!selection.division" style="color: #a94442; margin-top: 10px;">
+                                                <i class="fa fa-exclamation-triangle"></i> Please select a division to proceed
+                                            </p>
+                                        </div>
+                                        
+                                        <div class="text-center" style="margin-top: 30px;">
+                                            <button class="btn btn-default" ng-click="cancel()">
+                                                <i class="fa fa-arrow-left"></i> Back
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Course Section (hidden until plan selected) -->
+                    <div ng-show="showCourseSection" class="bs-component">
+                    <!-- Course Section (hidden until plan selected) -->
+                    <div ng-show="showCourseSection" class="bs-component">
+                        <div style="border: 1px solid #ddd; border-radius: 4px; margin-bottom: 20px;">
+                            <div style="background-color: #337ab7; color: white; padding: 10px 15px; border-radius: 4px 4px 0 0; display: flex; justify-content: space-between; align-items: center;">
+                                <h4 style="margin: 0; color: white;">
+                                    {{selectedYear}} TRAINING ENROLLMENT FOR {{selection.division.Div_name || selection.division.di_name || 'SELECTED DIVISION'}}
+                                </h4>
+                                <button class="btn btn-default btn-sm" ng-click="cancel()" style="margin: 0;">
+                                    <i class="fa fa-arrow-left"></i> Back
+                                </button>
+                            </div>
+                            <div style="padding: 15px;">
+                      
+                        
+                        <!-- Training Courses Table - Grouped by Type with Collapse -->
+                        <div style="overflow-x: auto;">
+                            <!-- Loop through each type group -->
+                            <div ng-repeat="group in courseGroups" ng-if="group.details.length > 0" ng-init="groupIndex = $index" style="margin-bottom: 20px;">
+                                <!-- Type Header - Collapsible -->
+                                <h5 ng-click="group.collapsed = !group.collapsed" 
+                                    style="background-color: #f5f5f5; padding: 10px 15px; border-left: 4px solid #337ab7; font-weight: bold; cursor: pointer; margin: 0; border: 1px solid #ddd;">
+                                    <i class="fa" ng-class="group.collapsed ? 'fa-chevron-right' : 'fa-chevron-down'" style="margin-right: 8px;"></i>
+                                    {{group.name}}
+                                </h5>
+                                
+                                <!-- Courses Table for this type -->
+                                <div ng-show="!group.collapsed">
+                                    <table class="table table-bordered table-hover" style="font-size: 12px; margin-bottom: 0;">
+                                        <thead style="background-color: #f9f9f9;">
+                                            <tr>
+                                                <th style="width: 50px; text-align: center;">#</th>
+                                                <th>Training Course</th>
+                                                <th style="width: 300px;">Description</th>
+                                                <th style="width: 120px; text-align: center;">Classification</th>
+                                                <th style="width: 100px; text-align: center;">Type</th>
+                                                <th style="width: 100px; text-align: center;">Class Hours</th>
+                                                <th style="width: 300px; text-align: center;">Schedules</th>
+                                                <th style="width: 250px; text-align: center;">Enrolled Participants</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <!-- Training Course Rows -->
+                                            <tr ng-repeat="course in group.details | filter:filterCourses">
+                                                <td style="text-align: center; vertical-align: middle;">{{getContinuousIndex(groupIndex, $index)}}</td>
+                                                <td style="vertical-align: middle;">
+                                                    <strong>{{course.title}}</strong>
+                                                </td>
+                                                <td style="vertical-align: middle; font-size: 11px;">
+                                                    {{course.description || 'N/A'}}
+                                                </td>
+                                                <td style="text-align: center; vertical-align: middle;">{{course.classification}}</td>
+                                                <td style="text-align: center; vertical-align: middle;">{{course.type}}</td>
+                                                <td style="text-align: center; vertical-align: middle;">{{course.class_hours}}</td>
+                                                <td style="vertical-align: middle; font-size: 11px; padding: 8px;">
+                                                    <div ng-if="course.schedulesArray.length === 0" class="text-muted">
+                                                        No schedules
+                                                    </div>
+                                                    <div ng-repeat="schedule in course.schedulesArray" style="margin-bottom: 6px; padding: 4px; border-left: 3px solid #337ab7; padding-left: 8px;">
+                                                        <div style="font-weight: bold; color: #333; margin-bottom: 2px;">Schedule {{schedule.index}}</div>
+                                                        <div style="color: #555;">{{schedule.display}}</div>
+                                                        <div style="color: #999; font-size: 10px; margin-top: 2px;">
+                                                            <i class="fa fa-clock-o"></i> {{schedule.time}}
+                                                        </div>
+                                                        <div style="margin-top: 4px; padding: 3px 6px; background-color: #f0f8ff; border-radius: 3px; display: inline-block;">
+                                                            <span style="color: #337ab7; font-weight: bold;">{{schedule.availableSlots}}</span> 
+                                                            <span style="color: #666; font-size: 9px;">slots available</span>
+                                                        </div>
+                                                        <div style="margin-top: 6px;">
+                                                            <button class="btn btn-primary btn-sm" ng-click="enrollInSchedule(course, schedule)">
+                                                                <i class="fa fa-user-plus"></i> Add Enrollees
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td style="vertical-align: top; font-size: 11px; padding: 8px;">
+                                                    <div ng-if="course.schedulesArray.length === 0" class="text-muted">
+                                                        No schedules
+                                                    </div>
+                                                    <div ng-repeat="schedule in course.schedulesArray" style="margin-bottom: 6px; padding: 4px; border-left: 3px solid #5cb85c; padding-left: 8px; background-color: #f9f9f9; min-height: 135px;">
+                                                        <div style="font-weight: bold; color: #333; margin-bottom: 2px;">Schedule {{schedule.index}}</div>
+                                                        <div ng-if="!schedule.enrolledParticipants || schedule.enrolledParticipants.length === 0" class="text-muted" style="font-style: italic; font-size: 10px;">
+                                                            No enrollees yet
+                                                        </div>
+                                                        <div ng-if="schedule.enrolledParticipants && schedule.enrolledParticipants.length > 0">
+                                                            <div ng-repeat="participant in schedule.enrolledParticipants" style="padding: 2px 0; font-size: 10px; display: flex; align-items: center; justify-content: space-between;">
+                                                                <span>
+                                                                    <i class="fa fa-user" style="color: #5cb85c; margin-right: 4px;"></i>
+                                                                    {{participant.emp_code}} - {{participant.emp_name}}
+                                                                </span>
+                                                                <button class="btn btn-xs btn-danger" ng-click="removeParticipant(course, schedule, participant)" title="Remove participant" style="padding: 0px 4px; font-size: 9px; margin-left: 5px;">
+                                                                    <i class="fa fa-times"></i>
+                                                                </button>
+                                                            </div>
+                                                            <div style="margin-top: 4px; padding-top: 4px; border-top: 1px solid #ddd; font-weight: bold; color: #5cb85c; font-size: 10px;">
+                                                                Total: {{schedule.enrolledParticipants.length}} enrollee(s)
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            
+                            <!-- Empty state message -->
+                            <div ng-if="!courseGroups || courseGroups.length === 0 || trainingCourses.length === 0" class="text-center text-muted" style="padding: 30px; border: 1px solid #ddd;">
+                                <i class="fa fa-info-circle" style="font-size: 24px; color: #999;"></i>
+                                <p style="margin-top: 10px; color: #999;">
+                                    No training courses with schedules found for {{selectedYear}}
+                                </p>
+                            </div>
+                        </div>
+                        
+                        <!-- Action Buttons at Bottom -->
+                        <div class="row" style="margin-top: 20px;" ng-if="isCreateMode">
+                            <div class="col-md-12 text-right">
+                                <button class="btn btn-default btn-lg" ng-click="cancel()">
+                                    <i class="fa fa-times"></i> Cancel
+                                </button>
+                                <button class="btn btn-primary btn-lg" ng-click="saveEnrollment()">
+                                    <i class="fa fa-save"></i> Save Enrollment ({{selectedCourses.length}} course(s))
+                                </button>
+                            </div>
+                        </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

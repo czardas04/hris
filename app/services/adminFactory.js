@@ -5432,6 +5432,65 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
         });
     }
 
+    // ADDED: December 18, 2025 - Training Enrollment Division Management
+    adminFactory.getMyTrainingEnrollments = function(empCode) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/getMyTrainingEnrollments',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: {
+                "emp_code": empCode
+            }
+        });
+    }
+
+    adminFactory.getTrainingCoursesWithSchedules = function(tpYear) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/getTrainingCoursesWithSchedules',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: {
+                "tp_year": tpYear
+            }
+        });
+    }
+
+    // CREATED: December 18, 2025 - Get participants for enrollment
+    adminFactory.getEnrollmentParticipants = function(trainingPlanId, courseId, divId) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/getEnrollmentParticipants',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: {
+                "training_plan_id": trainingPlanId,
+                "course_id": courseId,
+                "div_id": divId
+            }
+        });
+    }
+
+    // ADDED: December 19, 2025 - Save Training Enrollment Participants
+    adminFactory.saveEnrollmentParticipants = function(enrollmentData) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/saveEnrollmentParticipants',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: enrollmentData
+        });
+    }
+
     adminFactory.checkExistingTrainingPlanDiv = function(data) {
         return $http({
             withCredentials: false,
