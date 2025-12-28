@@ -267,7 +267,72 @@ app.controller('trainingEnrollmentViewController', ['$scope', '$state', '$stateP
         if ($scope.availableDivisions.length === 1) {
             $scope.selection.division = $scope.availableDivisions[0];
             console.log('Auto-selected single division:', $scope.selection.division);
+            // ADDED: December 23, 2025 - Trigger division validation for auto-selected division
+            $scope.onDivisionSelected();
         }
+    };
+
+    // ADDED: December 23, 2025 - Track previous division for validation
+    $scope.previousDivision = null;
+
+    // ADDED: December 23, 2025 - Handle division selection change
+    $scope.onDivisionSelected = function() {
+        var selectedDiv = $scope.selection.division;
+        
+        if (!selectedDiv || !$scope.selectedMasterPlan) {
+            return;
+        }
+        
+        console.log('Division selected:', selectedDiv);
+        
+        // Check if this division already has an enrollment for this plan
+        var data = {
+            training_plan_id: $scope.selectedMasterPlan.id,
+            div_id: selectedDiv.div_id,
+            tp_year: $scope.selectedYear
+        };
+        
+        adminFactory.checkExistingEnrollmentDiv(data)
+            .then(function(response) {
+                if (response.data && response.data.exists) {
+                    var existing = response.data.enrollment;
+                    var createdDate = existing.created_at ? new Date(existing.created_at) : null;
+                    var dateStr = createdDate ? createdDate.toLocaleString('en-US', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        hour12: true
+                    }) : 'unknown date';
+                    
+                    bootbox.alert({
+                        message: '<div style="text-align: center;">' +
+                                '<i class="fa fa-exclamation-triangle" style="font-size: 48px; color: #f0ad4e; margin-bottom: 15px;"></i>' +
+                                '<h4>Division Already Has Training Enrollment</h4>' +
+                                '<p style="margin-top: 15px;">This division already has training enrollment records for ' + $scope.selectedYear + '.</p>' +
+                                '<div style="background-color: #f9f9f9; padding: 15px; border-radius: 5px; margin-top: 15px; text-align: left;">' +
+                                '<p><strong>Created by:</strong> ' + (existing.created_by_name || existing.created_by) + '</p>' +
+                                '<p><strong>Created:</strong> ' + dateStr + '</p>' +
+                                '</div>' +
+                                '<p style="margin-top: 15px; color: #666;">To add more enrollees, please edit the existing enrollment record instead of creating a new one.</p>' +
+                                '</div>',
+                        title: 'Training Enrollment Already Exists',
+                        className: 'bootbox-warning'
+                    });
+                    
+                    // Reset division selection to previous or null
+                    $scope.selection.division = $scope.previousDivision;
+                    if (!$scope.$$phase) {
+                        $scope.$apply();
+                    }
+                } else {
+                    // No existing enrollment, keep the selection
+                    $scope.previousDivision = selectedDiv;
+                }
+            }, function(error) {
+                console.error('Error checking existing enrollment:', error);
+            });
     };
     
     // Proceed to show courses
@@ -293,7 +358,7 @@ app.controller('trainingEnrollmentViewController', ['$scope', '$state', '$stateP
     $scope.loadTrainingCoursesWithSchedules = function() {
         console.log('Loading training courses with schedules for year:', $scope.selectedYear);
         
-        adminFactory.getTrainingCoursesWithSchedules($scope.selectedYear)
+        return adminFactory.getTrainingCoursesWithSchedules($scope.selectedYear)
             .then(function(response) {
                 if (response.data && !response.data.error) {
                     $scope.trainingCourses = response.data;
@@ -307,6 +372,11 @@ app.controller('trainingEnrollmentViewController', ['$scope', '$state', '$stateP
                     
                     // Group courses by type and cache the result
                     $scope.courseGroups = $scope.createCourseGroups();
+                    
+                    // Fetch enrolled counts for all schedules
+                    if ($scope.selectedMasterPlan) {
+                        $scope.fetchEnrolledCounts();
+                    }
                 } else {
                     $scope.trainingCourses = [];
                     $scope.courseGroups = [];
@@ -405,15 +475,17 @@ app.controller('trainingEnrollmentViewController', ['$scope', '$state', '$stateP
                     });
                     
                     formattedSchedules.push({
+                        id: schedule.id, // ADDED: December 23, 2025 - Include schedule ID for matching with enrolled participants
                         index: index + 1,
                         display: monthParts.join(' & '),
                         time: schedule.class_time_from && schedule.class_time_to 
                             ? schedule.class_time_from + ' - ' + schedule.class_time_to 
                             : 'N/A',
                         participants: schedule.participants || 0,
-                        enrolledCount: schedule.enrolled_count || 0,
-                        availableSlots: (schedule.participants || 0) - (schedule.enrolled_count || 0),
-                        enrolledParticipants: [] // Initialize empty array for enrolled participants
+                        capacity: schedule.participants || 0, // ADDED: December 23, 2025 - Add capacity for slot calculation
+                        enrolledCount: schedule.enrolled_count || 0, // Total enrolled from ALL divisions (from API)
+                        availableSlots: (schedule.participants || 0) - (schedule.enrolled_count || 0), // Capacity minus total enrolled
+                        enrolledParticipants: [] // Initialize empty array for enrolled participants from THIS division
                     });
                 }
             });
@@ -426,13 +498,128 @@ app.controller('trainingEnrollmentViewController', ['$scope', '$state', '$stateP
     };
     
     // Load existing enrollment
+    // UPDATED: December 23, 2025 - Load existing enrollment details
     $scope.loadExistingEnrollment = function() {
         console.log('Loading existing enrollment:', $scope.enrollmentId);
-        // TODO: Implement loading existing enrollment
-        bootbox.alert({
-            message: '<i class="fa fa-info-circle"></i><br><br><strong>Feature Coming Soon</strong><br><br>Viewing existing enrollments will be available soon.',
-            className: 'training-bootbox'
-        });
+        
+        adminFactory.getEnrollmentById($scope.enrollmentId)
+            .then(function(response) {
+                if (response.data && !response.data.error) {
+                    var enrollment = response.data;
+                    console.log('Enrollment loaded:', enrollment);
+                    
+                    // Set enrollment data
+                    $scope.enrollmentData = enrollment;
+                    $scope.selectedYear = enrollment.tp_year;
+                    
+                    // Set division
+                    $scope.selection.division = {
+                        id: enrollment.div_id,
+                        div_id: enrollment.div_id,
+                        dept_id: enrollment.dept_id,
+                        Div_name: enrollment.Div_name,
+                        di_name: enrollment.di_name,
+                        dept_name: enrollment.dept_name
+                    };
+                    
+                    // Load the master plan
+                    adminFactory.getTrainingPlans().then(function(result) {
+                        if (result.data && result.data.status === 'success') {
+                            var allPlans = result.data.data || [];
+                            $scope.selectedMasterPlan = allPlans.find(function(plan) {
+                                return plan.id == enrollment.training_plan_id;
+                            });
+                            
+                            if ($scope.selectedMasterPlan) {
+                                console.log('Master plan found:', $scope.selectedMasterPlan);
+                                
+                                // Load courses and schedules
+                                $scope.loadTrainingCoursesWithSchedules().then(function() {
+                                    // Map enrolled participants to schedules
+                                    if (enrollment.participants && enrollment.participants.length > 0) {
+                                        console.log('=== PARTICIPANT MAPPING DEBUG ===');
+                                        console.log('Total participants from API:', enrollment.participants.length);
+                                        console.log('Participants data:', enrollment.participants);
+                                        
+                                        // Group participants by course and schedule
+                                        var participantsByCourseSchedule = {};
+                                        enrollment.participants.forEach(function(p) {
+                                            var key = p.course_id + '_' + p.training_schedule_id;
+                                            console.log('Participant key:', key, 'for', p.emp_name, '- Course:', p.course_id, 'Schedule:', p.training_schedule_id);
+                                            
+                                            if (!participantsByCourseSchedule[key]) {
+                                                participantsByCourseSchedule[key] = {
+                                                    course_id: p.course_id,
+                                                    schedule_id: p.training_schedule_id,
+                                                    participants: []
+                                                };
+                                            }
+                                            participantsByCourseSchedule[key].participants.push({
+                                                emp_code: p.emp_code,
+                                                emp_name: p.emp_name,
+                                                position: p.position || p.position_level_des || 'N/A',
+                                                position_level: p.position_level || '',
+                                                position_level_des: p.position_level_des || ''
+                                            });
+                                        });
+                                        
+                                        console.log('Participants grouped by course/schedule:', participantsByCourseSchedule);
+                                        
+                                        // Map to course schedules
+                                        $scope.trainingCourses.forEach(function(course) {
+                                            console.log('Processing course:', course.id, '-', course.title);
+                                            if (course.schedulesArray && course.schedulesArray.length > 0) {
+                                                course.schedulesArray.forEach(function(schedule) {
+                                                    var key = course.id + '_' + schedule.id;
+                                                    console.log('Looking for schedule key:', key, '- Schedule ID:', schedule.id, 'Index:', schedule.index);
+                                                    
+                                                    if (participantsByCourseSchedule[key]) {
+                                                        schedule.enrolledParticipants = participantsByCourseSchedule[key].participants;
+                                                        console.log('✓ MATCHED! Mapped ' + schedule.enrolledParticipants.length + ' participants from THIS division to schedule ' + schedule.index + ' of course ' + course.title);
+                                                    } else {
+                                                        console.log('✗ NO MATCH for key:', key);
+                                                    }
+                                                });
+                                            }
+                                        });
+                                        console.log('=== END PARTICIPANT MAPPING ===');
+                                        
+                                        // Fetch enrolled counts for all schedules
+                                        $scope.fetchEnrolledCounts();
+                                    } else {
+                                        console.log('No participants found in enrollment data');
+                                    }
+                                    
+                                    // Show course section
+                                    $scope.showMasterPlanSelector = false;
+                                    $scope.showCourseSection = true;
+                                });
+                            } else {
+                                bootbox.alert('Error: Training plan not found.');
+                                $state.go('training-enrollment-list');
+                            }
+                        }
+                    });
+                } else {
+                    bootbox.alert({
+                        message: '<i class="fa fa-exclamation-triangle"></i><br><br><strong>Error</strong><br><br>' + 
+                                 (response.data && response.data.message ? response.data.message : 'Failed to load enrollment.'),
+                        className: 'training-bootbox',
+                        callback: function() {
+                            $state.go('training-enrollment-list');
+                        }
+                    });
+                }
+            }, function(error) {
+                console.error('Error loading enrollment:', error);
+                bootbox.alert({
+                    message: '<i class="fa fa-exclamation-triangle"></i><br><br><strong>Error</strong><br><br>Failed to load enrollment details.',
+                    className: 'training-bootbox',
+                    callback: function() {
+                        $state.go('training-enrollment-list');
+                    }
+                });
+            });
     };
 
     // Enroll in specific schedule
@@ -550,7 +737,7 @@ app.controller('trainingEnrollmentViewController', ['$scope', '$state', '$stateP
                         levelText = 'No position info';
                     }
                     
-                    modalHtml += '<div class="employee-item" data-emp-name="' + emp.emp_name.toLowerCase() + '" data-section="recommended" style="padding: 5px; border-bottom: 1px solid #f0f0f0;">' +
+                    modalHtml += '<div class="employee-item" data-emp-name="' + emp.emp_name.toLowerCase() + '" data-emp-code="' + emp.emp_code + '" data-section="recommended" style="padding: 5px; border-bottom: 1px solid #f0f0f0;">' +
                                  '<label style="font-weight: normal; margin: 0; cursor: pointer;">' +
                                  '<input type="checkbox" class="participant-checkbox" data-emp-code="' + emp.emp_code + '" data-emp-name="' + emp.emp_name + '" data-position="' + (position || 'N/A') + '" style="margin-right: 8px;"> ' +
                                  '<strong>' + emp.emp_code + '</strong> - ' + emp.emp_name +
@@ -571,7 +758,7 @@ app.controller('trainingEnrollmentViewController', ['$scope', '$state', '$stateP
                     var position = emp.position_level_des || emp.position || emp.emp_position || 'N/A';
                     var level = emp.position_level || 'N/A';
                     
-                    modalHtml += '<div class="employee-item" data-emp-name="' + empName.toLowerCase() + '" data-section="others" style="padding: 5px; border-bottom: 1px solid #f0f0f0;">' +
+                    modalHtml += '<div class="employee-item" data-emp-name="' + empName.toLowerCase() + '" data-emp-code="' + emp.emp_code + '" data-section="others" style="padding: 5px; border-bottom: 1px solid #f0f0f0;">' +
                                  '<label style="font-weight: normal; margin: 0; cursor: pointer;">' +
                                  '<input type="checkbox" class="participant-checkbox" data-emp-code="' + emp.emp_code + '" data-emp-name="' + empName + '" data-position="' + position + '" style="margin-right: 8px;"> ' +
                                  '<strong>' + emp.emp_code + '</strong> - ' + empName +
@@ -617,14 +804,17 @@ app.controller('trainingEnrollmentViewController', ['$scope', '$state', '$stateP
                     var safeEmpName = String(participant.emp_name).replace(/'/g, "\\'").replace(/"/g, '&quot;');
                     var safePosition = String(participant.position || 'N/A').replace(/'/g, "\\'").replace(/"/g, '&quot;');
                     
-                    var item = '<div class="employee-item" data-emp-name="' + safeEmpName.toLowerCase() + '">' +
+                    var item = '<div class="employee-item" data-emp-name="' + safeEmpName.toLowerCase() + '" data-emp-code="' + participant.emp_code + '">' +
                                '<label style="font-weight: normal; margin: 5px 0; cursor: pointer; display: block; padding: 5px; border-bottom: 1px solid #eee; background-color: #f0f8ff;">' +
-                               '<input type="checkbox" class="selected-checkbox" data-emp-code="' + participant.emp_code + '" data-emp-name="' + safeEmpName + '" data-position="' + safePosition + '" checked> ' +
+                               '<input type="checkbox" class="selected-checkbox" data-emp-code="' + participant.emp_code + '" data-emp-name="' + safeEmpName + '" data-position="' + safePosition + '"> ' +
                                '<strong>' + participant.emp_code + '</strong> - ' + participant.emp_name +
                                '<br><small style="color: #666; margin-left: 20px;">' + participant.position + '</small>' +
                                '</label></div>';
                     
                     modalDiv.find('#selectedList').append(item);
+                    
+                    // Hide this employee from the available lists
+                    modalDiv.find('#recommendedList .employee-item[data-emp-code="' + participant.emp_code + '"], #othersList .employee-item[data-emp-code="' + participant.emp_code + '"]').hide();
                 });
                 modalDiv.find('#noSelection').hide();
                 modalDiv.find('#selectedCount').text(schedule.enrolledParticipants.length);
@@ -661,7 +851,10 @@ app.controller('trainingEnrollmentViewController', ['$scope', '$state', '$stateP
                 console.log('Move to selected clicked. Found checkboxes:', checkedBoxes.length);
                 
                 if (checkedBoxes.length === 0) {
-                    bootbox.alert('Please select at least one employee to add.');
+                    bootbox.alert({
+                        message: 'Please select at least one employee to add.',
+                        className: 'modal-on-top'
+                    });
                     return;
                 }
                 
@@ -679,9 +872,9 @@ app.controller('trainingEnrollmentViewController', ['$scope', '$state', '$stateP
                         var safeEmpName = String(empName).replace(/'/g, "\\'").replace(/"/g, '&quot;');
                         var safePosition = String(position).replace(/'/g, "\\'").replace(/"/g, '&quot;');
                         
-                        var item = '<div class="employee-item" data-emp-name="' + safeEmpName.toLowerCase() + '">' +
+                        var item = '<div class="employee-item" data-emp-name="' + safeEmpName.toLowerCase() + '" data-emp-code="' + empCode + '">' +
                                    '<label style="font-weight: normal; margin: 5px 0; cursor: pointer; display: block; padding: 5px; border-bottom: 1px solid #eee; background-color: #f0f8ff;">' +
-                                   '<input type="checkbox" class="selected-checkbox" data-emp-code="' + empCode + '" data-emp-name="' + safeEmpName + '" data-position="' + safePosition + '" checked> ' +
+                                   '<input type="checkbox" class="selected-checkbox" data-emp-code="' + empCode + '" data-emp-name="' + safeEmpName + '" data-position="' + safePosition + '"> ' +
                                    '<strong>' + empCode + '</strong> - ' + empName +
                                    '<br><small style="color: #666; margin-left: 20px;">' + position + '</small>' +
                                    '</label></div>';
@@ -689,6 +882,9 @@ app.controller('trainingEnrollmentViewController', ['$scope', '$state', '$stateP
                         modalDiv.find('#selectedList').append(item);
                         modalDiv.find('#noSelection').hide();
                         console.log('Added to selected list:', empCode);
+                        
+                        // Hide the employee item from the available lists
+                        checkbox.closest('.employee-item').hide();
                     } else {
                         console.log('Already in selected list:', empCode);
                     }
@@ -703,11 +899,23 @@ app.controller('trainingEnrollmentViewController', ['$scope', '$state', '$stateP
             modalDiv.find('#moveToAvailable').on('click', function() {
                 var checkedBoxes = modalDiv.find('#selectedList .selected-checkbox:checked');
                 if (checkedBoxes.length === 0) {
-                    bootbox.alert('Please select at least one participant to remove.');
+                    bootbox.alert({
+                        message: 'Please select at least one participant to remove.',
+                        className: 'modal-on-top'
+                    });
                     return;
                 }
                 
-                checkedBoxes.closest('.employee-item').remove();
+                checkedBoxes.each(function() {
+                    var empCode = $(this).data('emp-code');
+                    
+                    // Show the employee item back in the available lists
+                    modalDiv.find('#recommendedList .employee-item[data-emp-code="' + empCode + '"], #othersList .employee-item[data-emp-code="' + empCode + '"]').show();
+                    
+                    // Remove from selected list
+                    $(this).closest('.employee-item').remove();
+                });
+                
                 updateSelectedCount();
                 
                 if (modalDiv.find('#selectedList .employee-item').length === 0) {
@@ -739,15 +947,29 @@ app.controller('trainingEnrollmentViewController', ['$scope', '$state', '$stateP
                     return;
                 }
                 
-                if (selectedParticipants.length > schedule.availableSlots) {
+                // Calculate how many NEW participants we're adding (considering what's already enrolled from THIS division)
+                var currentParticipantsFromThisDivision = schedule.enrolledParticipants ? schedule.enrolledParticipants.length : 0;
+                var newParticipantsCount = selectedParticipants.length;
+                var netChange = newParticipantsCount - currentParticipantsFromThisDivision;
+                var newTotalEnrolled = parseInt(schedule.enrolledCount || 0) + netChange;
+                
+                // Check if the new total would exceed capacity
+                if (newTotalEnrolled > schedule.capacity) {
+                    var slotsNeeded = newTotalEnrolled - schedule.capacity;
                     bootbox.alert({
-                        message: '<i class="fa fa-exclamation-triangle"></i><br><br>You have selected ' + selectedParticipants.length + ' participants, but only ' + schedule.availableSlots + ' slots are available.',
+                        message: '<i class="fa fa-exclamation-triangle"></i><br><br>' +
+                                 'Cannot save: This would result in ' + newTotalEnrolled + ' total participants, but capacity is only ' + schedule.capacity + '.<br><br>' +
+                                 'Currently enrolled across ALL divisions: ' + schedule.enrolledCount + '<br>' +
+                                 'Available slots: ' + schedule.availableSlots + '<br>' +
+                                 'You are trying to add: ' + netChange + ' more participant(s).<br><br>' +
+                                 'Please reduce your selection by ' + slotsNeeded + ' participant(s).',
                         className: 'training-bootbox'
                     });
                     return;
                 }
                 
                 console.log('Enrolling participants:', selectedParticipants);
+                console.log('Current from this division:', currentParticipantsFromThisDivision, 'New selection:', newParticipantsCount, 'Net change:', netChange);
                 
                 var enrollmentData = {
                     training_plan_id: $scope.selectedMasterPlan.id,
@@ -767,12 +989,20 @@ app.controller('trainingEnrollmentViewController', ['$scope', '$state', '$stateP
                     schedule.enrolledParticipants = [];
                 }
                 
+                // Calculate how many participants we're adding/removing from this division
+                var previousCount = schedule.enrolledParticipants.length;
+                var newCount = selectedParticipants.length;
+                var difference = newCount - previousCount;
+                
                 // Replace the entire list with the selected participants (this handles both add and remove)
                 schedule.enrolledParticipants = selectedParticipants.slice();
                 
-                // Update enrolled count and available slots
-                schedule.enrolledCount = schedule.enrolledParticipants.length;
-                schedule.availableSlots = schedule.participants - schedule.enrolledCount;
+                // Update total enrolled count across ALL divisions
+                // enrolledCount represents total from all divisions, so adjust it by the difference
+                schedule.enrolledCount = Math.max(0, parseInt(schedule.enrolledCount || 0) + difference);
+                
+                // Available slots = capacity - total enrolled from ALL divisions
+                schedule.availableSlots = Math.max(0, schedule.capacity - schedule.enrolledCount);
                 
                 // Close modal
                 modalDiv.modal('hide');
@@ -783,8 +1013,7 @@ app.controller('trainingEnrollmentViewController', ['$scope', '$state', '$stateP
                 // Show confirmation message
                 bootbox.alert({
                     message: '<i class="fa fa-check-circle"></i><br><br><strong>Participants Added</strong><br><br>' +
-                             'Added ' + selectedParticipants.length + ' participant(s) to ' + course.title + '.<br><br>' +
-                             '<em>Click "Save Enrollment" button to save to database.</em>',
+                             'Added ' + selectedParticipants.length + ' participant(s) to ' + course.title + '.',
                     className: 'training-bootbox'
                 });
             });
@@ -828,9 +1057,11 @@ app.controller('trainingEnrollmentViewController', ['$scope', '$state', '$stateP
                     if (index > -1) {
                         schedule.enrolledParticipants.splice(index, 1);
                         
-                        // Update enrolled count and available slots
-                        schedule.enrolledCount = schedule.enrolledParticipants.length;
-                        schedule.availableSlots = schedule.participants - schedule.enrolledCount;
+                        // Update total enrolled count across ALL divisions (decrement by 1)
+                        schedule.enrolledCount = Math.max(0, parseInt(schedule.enrolledCount || 0) - 1);
+                        
+                        // Available slots = capacity - total enrolled from ALL divisions
+                        schedule.availableSlots = Math.max(0, schedule.capacity - schedule.enrolledCount);
                         
                         $scope.$apply();
                         
@@ -956,7 +1187,60 @@ app.controller('trainingEnrollmentViewController', ['$scope', '$state', '$stateP
     $scope.cancel = function() {
         $state.go('training-enrollment-list');
     };
-
+    
+    // Fetch enrolled counts for all schedules - ADDED: December 26, 2025
+    $scope.fetchEnrolledCounts = function() {
+        if (!$scope.selectedMasterPlan) {
+            console.log('No selected master plan, skipping enrolled counts fetch');
+            return;
+        }
+        
+        console.log('Fetching enrolled counts for plan ID:', $scope.selectedMasterPlan.id);
+        
+        adminFactory.getAllScheduleEnrolledCounts($scope.selectedMasterPlan.id)
+            .then(function(response) {
+                console.log('Raw response from API:', response.data);
+                
+                if (response.data && !response.data.error) {
+                    var counts = response.data;
+                    console.log('Enrolled counts fetched:', counts);
+                    
+                    // Map counts to schedules
+                    $scope.trainingCourses.forEach(function(course) {
+                        console.log('Processing course:', course.id, course.title, 'Detail ID:', course.training_plan_detail_id);
+                        if (course.schedulesArray && course.schedulesArray.length > 0) {
+                            course.schedulesArray.forEach(function(schedule) {
+                                console.log('Checking schedule:', schedule.id, 'for course detail:', course.training_plan_detail_id);
+                                
+                                var match = counts.find(function(c) {
+                                    var matches = c.training_plan_details_id == course.training_plan_detail_id && 
+                                                  c.training_schedule_id == schedule.id;
+                                    console.log('  Comparing:', c.training_plan_details_id, '==', course.training_plan_detail_id, '&&', c.training_schedule_id, '==', schedule.id, '=', matches);
+                                    return matches;
+                                });
+                                
+                                if (match) {
+                                    schedule.enrolledCount = match.enrolled_count || 0;
+                                    schedule.availableSlots = Math.max(0, schedule.capacity - schedule.enrolledCount);
+                                    console.log('✓ Updated schedule ' + schedule.id + ': enrolled=' + schedule.enrolledCount + ', available=' + schedule.availableSlots);
+                                } else {
+                                    console.log('✗ No match found for schedule:', schedule.id);
+                                }
+                            });
+                        }
+                    });
+                    
+                    // Apply changes
+                    if (!$scope.$$phase) {
+                        $scope.$apply();
+                    }
+                }
+            })
+            .catch(function(error) {
+                console.error('Error fetching enrolled counts:', error);
+            });
+    };
+    
     // Filter courses by search text
     $scope.filterCourses = function(course) {
         if (!$scope.searchText) {

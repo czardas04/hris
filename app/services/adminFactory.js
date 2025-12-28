@@ -5433,6 +5433,21 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
     }
 
     // ADDED: December 18, 2025 - Training Enrollment Division Management
+    // ADDED: December 23, 2025 - Get enrollment by ID
+    adminFactory.getEnrollmentById = function(enrollmentId) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/getEnrollmentById',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: {
+                "enrollment_id": enrollmentId
+            }
+        });
+    };
+
     adminFactory.getMyTrainingEnrollments = function(empCode) {
         return $http({
             withCredentials: false,
@@ -5460,6 +5475,21 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
             }
         });
     }
+    
+    // CREATED: December 26, 2025 - Get all enrolled counts for schedules
+    adminFactory.getAllScheduleEnrolledCounts = function(trainingPlanId) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/getAllScheduleEnrolledCounts',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: {
+                "training_plan_id": trainingPlanId
+            }
+        });
+    }
 
     // CREATED: December 18, 2025 - Get participants for enrollment
     adminFactory.getEnrollmentParticipants = function(trainingPlanId, courseId, divId) {
@@ -5479,6 +5509,19 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
     }
 
     // ADDED: December 19, 2025 - Save Training Enrollment Participants
+    // ADDED: December 23, 2025 - Check if enrollment div already exists
+    adminFactory.checkExistingEnrollmentDiv = function(data) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/checkExistingEnrollmentDiv',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: data
+        });
+    };
+
     adminFactory.saveEnrollmentParticipants = function(enrollmentData) {
         return $http({
             withCredentials: false,

@@ -2271,10 +2271,161 @@ function getTrainingCoursesWithSchedules(){
 	echo json_encode(utf8ize($datas));
 }
 
+// CREATED: December 26, 2025 - Get all enrolled counts for schedules in a training plan
+function getAllScheduleEnrolledCounts(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$training_plan_id = isset($data['training_plan_id']) ? $data['training_plan_id'] : '';
+	
+	try {
+		$db = getConnection();
+		
+		// Get all enrolled counts grouped by course and schedule
+		$sql = "SELECT 
+					tep.training_plan_details_id,
+					tep.training_schedule_id,
+					SUM(
+						CASE 
+							WHEN tep.participants IS NOT NULL AND tep.participants != '' 
+							THEN LEN(tep.participants) - LEN(REPLACE(tep.participants, ',', '')) + 1
+							ELSE 0 
+						END
+					) as enrolled_count
+				FROM training_enrollment_participants tep
+				WHERE tep.training_plan_id = ?
+				GROUP BY tep.training_plan_details_id, tep.training_schedule_id";
+		
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array($training_plan_id));
+		$results = $stmt->fetchAll(PDO::FETCH_ASSOC);
+		
+		$db = null;
+		
+		echo json_encode($results);
+		
+	} catch(PDOException $e) {
+		echo json_encode(array('error' => true, 'message' => $e->getMessage()));
+	}
+}
+
 /**
  * Get all training enrollment divisions created by the user
  * ADDED: December 18, 2025
  */
+// ADDED: December 23, 2025 - Get enrollment details by ID with all participants
+function getEnrollmentById(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$enrollment_id = isset($data['enrollment_id']) ? $data['enrollment_id'] : '';
+	
+	try {
+		$db = getConnection();
+		
+		// Get enrollment div record
+		$sql = "SELECT 
+					ted.id,
+					ted.training_plan_id,
+					ted.tp_year,
+					ted.dept_id,
+					ted.div_id,
+					ted.created_by,
+					CONVERT(varchar(23), ted.created_at, 126) as created_at,
+					dh.dept_name,
+					dl.Div_name,
+					dl.di_name,
+					RTRIM(c.emp_lname + ', ' + c.emp_fname + ' ' + CASE WHEN c.emp_suffix IN ('NA', 'na', 'N/A', 'n/a') OR c.emp_suffix IS NULL THEN '' ELSE c.emp_suffix END) as created_by_name
+				FROM training_enrollment_div ted
+				LEFT JOIN department_head dh ON ted.dept_id = dh.dept_id
+				LEFT JOIN division_list dl ON ted.div_id = dl.id
+				LEFT JOIN comp201 c ON ted.created_by = c.emp_code
+				WHERE ted.id = ?";
+		
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array($enrollment_id));
+		$enrollment = $stmt->fetch(PDO::FETCH_ASSOC);
+		
+		if(!$enrollment){
+			echo json_encode(array('error' => true, 'message' => 'Enrollment not found'));
+			return;
+		}
+		
+		// Get all participants grouped by course and schedule for this specific enrollment division
+		$training_enrollment_div_id = $enrollment['training_plan_id'] . '-' . $enrollment['tp_year'] . '-' . $enrollment['dept_id'] . '-' . $enrollment['div_id'];
+		
+		$participantsSql = "SELECT 
+						tep.id,
+						tep.training_plan_details_id,
+						tep.training_enrollment_div_id,
+						tep.training_schedule_id,
+						tep.participants,
+						tep.status,
+						tc.id as course_id,
+						tc.title as course_title
+						FROM training_enrollment_participants tep
+						LEFT JOIN training_plan_details tpd ON tep.training_plan_details_id = tpd.id
+						LEFT JOIN training_courses tc ON tpd.training_course_id = tc.id
+						WHERE tep.training_enrollment_div_id = ? 
+						AND tep.status = 'A'
+						ORDER BY tc.title, tep.training_schedule_id";
+		
+		$participantsStmt = $db->prepare($participantsSql);
+		$participantsStmt->execute(array($enrollment['id']));
+		$participantRows = $participantsStmt->fetchAll(PDO::FETCH_ASSOC);
+		
+		// Expand comma-separated participants into individual records with employee names
+		$participants = array();
+		foreach($participantRows as $row) {
+			$empCodes = explode(',', $row['participants']);
+			foreach($empCodes as $empCode) {
+				$empCode = trim($empCode);
+				if($empCode) {
+					// Get employee name and position information
+					$empSql = "SELECT 
+								RTRIM(c.emp_lname + ', ' + c.emp_fname + ' ' + CASE WHEN c.emp_suffix IN ('NA', 'na', 'N/A', 'n/a') OR c.emp_suffix IS NULL THEN '' ELSE c.emp_suffix END) as emp_name,
+								c.position_lvl as position_level,
+								pl.level_des as position_level_des
+							   FROM comp201 c
+							   LEFT JOIN position_level pl ON c.position_lvl = pl.level_code
+							   WHERE c.emp_code = ?";
+					$empStmt = $db->prepare($empSql);
+					$empStmt->execute(array($empCode));
+					$empData = $empStmt->fetch(PDO::FETCH_ASSOC);
+					
+					$participants[] = array(
+						'id' => $row['id'],
+						'training_plan_details_id' => $row['training_plan_details_id'],
+						'training_enrollment_div_id' => $row['training_enrollment_div_id'],
+						'training_schedule_id' => $row['training_schedule_id'],
+						'emp_code' => $empCode,
+						'status' => $row['status'],
+						'course_id' => $row['course_id'],
+						'course_title' => $row['course_title'],
+						'emp_name' => $empData ? $empData['emp_name'] : 'Unknown',
+						'position_level' => $empData ? $empData['position_level'] : '',
+						'position_level_des' => $empData ? $empData['position_level_des'] : '',
+						'position' => $empData ? $empData['position_level_des'] : ''
+					);
+				}
+			}
+		}
+		
+		$enrollment['participants'] = $participants;
+		
+		echo json_encode($enrollment);
+		
+	} catch(PDOException $e) {
+		echo json_encode(array('error' => true, 'message' => $e->getMessage()));
+	}
+	
+	$db = null;
+}
+
 function getMyTrainingEnrollments(){
 	$app = Slim::getInstance();
 	$request = $app->request();
@@ -4246,6 +4397,55 @@ function getEnrollmentParticipants(){
 }
 
 // ADDED: December 19, 2025 - Save Training Enrollment Participants
+// ADDED: December 23, 2025 - Check if enrollment div already exists
+function checkExistingEnrollmentDiv(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$training_plan_id = isset($data['training_plan_id']) ? strval($data['training_plan_id']) : '';
+	$div_id = isset($data['div_id']) ? strval($data['div_id']) : '';
+	$tp_year = isset($data['tp_year']) ? strval($data['tp_year']) : '';
+	
+	error_log("Checking existing enrollment - Plan ID: $training_plan_id, Div ID: $div_id, Year: $tp_year");
+	
+	try {
+		$db = getConnection();
+		
+		// Check if a training_enrollment_div entry exists for this plan, year, and division
+		$sql = "SELECT ted.*, 
+				   c.emp_fname + ' ' + c.emp_lname + ' ' + ISNULL(c.emp_suffix, '') as created_by_name
+				FROM training_enrollment_div ted
+				LEFT JOIN comp201 c ON ted.created_by = c.emp_code
+				WHERE CAST(ted.training_plan_id AS VARCHAR) = ? 
+				AND CAST(ted.div_id AS VARCHAR) = ?
+				AND ted.tp_year = ?";
+		
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array($training_plan_id, $div_id, $tp_year));
+		$existing = $stmt->fetch(PDO::FETCH_ASSOC);
+		
+		error_log("Query result: " . ($existing ? "Found existing enrollment" : "No existing enrollment"));
+		
+		if($existing) {
+			echo json_encode(array(
+				'exists' => true,
+				'enrollment' => $existing
+			));
+		} else {
+			echo json_encode(array(
+				'exists' => false
+			));
+		}
+		
+	} catch(PDOException $e) {
+		echo json_encode(array('error' => true, 'message' => $e->getMessage()));
+	}
+	
+	$db = null;
+}
+
 function saveEnrollmentParticipants(){
 	$app = Slim::getInstance();
 	$app->response()->header("Content-Type", "application/json");
@@ -4332,9 +4532,10 @@ function saveEnrollmentParticipants(){
 		$divRecord = $divCheckStmt->fetch(PDO::FETCH_ASSOC);
 		
 		if(!$divRecord){
-			// Create training_enrollment_div record
+			// Create training_enrollment_div record using OUTPUT INSERTED.id for SQL Server
 			$divInsertSql = "INSERT INTO training_enrollment_div 
 							 (training_plan_id, tp_year, dept_id, div_id, created_by, created_at) 
+							 OUTPUT INSERTED.id
 							 VALUES 
 							 (:training_plan_id, :tp_year, :dept_id, :div_id, :created_by, GETDATE())";
 			$divInsertStmt = $db->prepare($divInsertSql);
@@ -4344,21 +4545,30 @@ function saveEnrollmentParticipants(){
 			$divInsertStmt->bindParam(':div_id', $div_id);
 			$divInsertStmt->bindParam(':created_by', $created_by);
 			$divInsertStmt->execute();
+			
+			// Get the newly inserted ID from OUTPUT
+			$insertedRow = $divInsertStmt->fetch(PDO::FETCH_ASSOC);
+			$training_enrollment_div_id = $insertedRow['id'];
+		} else {
+			// Use existing record ID
+			$training_enrollment_div_id = $divRecord['id'];
 		}
-		
-		// Generate training_enrollment_div_id (format: TPID-YEAR-DEPTID-DIVID)
-		$training_enrollment_div_id = $training_plan_id . '-' . $tp_year . '-' . $dept_id . '-' . $div_id;
 		
 		// training_schedule_id is already extracted from the schedules JSON above
 		
 		// Delete existing participants for this schedule
+		// Note: Using = instead of LIKE for exact match
 		$deleteSql = "DELETE FROM training_enrollment_participants 
-					  WHERE training_schedule_id LIKE :training_schedule_id";
+					  WHERE training_schedule_id = :training_schedule_id 
+					  AND training_enrollment_div_id = :training_enrollment_div_id";
 		$deleteStmt = $db->prepare($deleteSql);
 		$deleteStmt->bindParam(':training_schedule_id', $training_schedule_id);
+		$deleteStmt->bindParam(':training_enrollment_div_id', $training_enrollment_div_id);
 		$deleteStmt->execute();
 		
-		// Insert new participants
+		// Insert one row with all participants as comma-separated string
+		$participantsString = implode(',', $participants);
+		
 		$insertSql = "INSERT INTO training_enrollment_participants 
 					  (training_plan_id, training_plan_details_id, training_enrollment_div_id, 
 					   training_schedule_id, participants, status) 
@@ -4367,15 +4577,12 @@ function saveEnrollmentParticipants(){
 					   :training_schedule_id, :participants, 'A')";
 		
 		$insertStmt = $db->prepare($insertSql);
-		
-		foreach($participants as $emp_code){
-			$insertStmt->bindParam(':training_plan_id', $training_plan_id);
-			$insertStmt->bindParam(':training_plan_details_id', $training_plan_details_id);
-			$insertStmt->bindParam(':training_enrollment_div_id', $training_enrollment_div_id);
-			$insertStmt->bindParam(':training_schedule_id', $training_schedule_id);
-			$insertStmt->bindParam(':participants', $emp_code);
-			$insertStmt->execute();
-		}
+		$insertStmt->bindParam(':training_plan_id', $training_plan_id);
+		$insertStmt->bindParam(':training_plan_details_id', $training_plan_details_id);
+		$insertStmt->bindParam(':training_enrollment_div_id', $training_enrollment_div_id);
+		$insertStmt->bindParam(':training_schedule_id', $training_schedule_id);
+		$insertStmt->bindParam(':participants', $participantsString);
+		$insertStmt->execute();
 		
 		$db->commit();
 		

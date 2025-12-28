@@ -63,6 +63,7 @@
                                                     class="form-control" 
                                                     ng-model="selection.division" 
                                                     ng-options="div as (div.Div_name || div.di_name) for div in availableDivisions track by div.id"
+                                                    ng-change="onDivisionSelected()"
                                                     style="font-size: 14px; height: 40px;">
                                                 <option value="">-- Select Division --</option>
                                             </select>
@@ -217,13 +218,16 @@
                         </div>
                         
                         <!-- Action Buttons at Bottom -->
-                        <div class="row" style="margin-top: 20px;" ng-if="isCreateMode">
+                        <div class="row" style="margin-top: 20px;">
                             <div class="col-md-12 text-right">
                                 <button class="btn btn-default btn-lg" ng-click="cancel()">
                                     <i class="fa fa-times"></i> Cancel
                                 </button>
-                                <button class="btn btn-primary btn-lg" ng-click="saveEnrollment()">
+                                <button class="btn btn-primary btn-lg" ng-click="saveEnrollment()" ng-if="isCreateMode">
                                     <i class="fa fa-save"></i> Save Enrollment ({{selectedCourses.length}} course(s))
+                                </button>
+                                <button class="btn btn-primary btn-lg" ng-click="saveEnrollment()" ng-if="!isCreateMode">
+                                    <i class="fa fa-save"></i> Update Enrollment
                                 </button>
                             </div>
                         </div>
