@@ -141,7 +141,7 @@ app.config(function($stateProvider, $urlRouterProvider){
 			controller : "trainingEnrollmentListController"
 		})
 		.state('training-enrollment-view', {
-			url : '/training-enrollment-view/:enrollmentId',
+			url : '/training-enrollment-view/:enrollmentId?mode',
 			templateUrl : 'app/partials/training/training-enrollment-view.html?v=1&cache='+$version,
 			controller : "trainingEnrollmentViewController"
 		})
@@ -174,6 +174,18 @@ app.config(function($stateProvider, $urlRouterProvider){
 			controller : "trainingPlanViewController"
 		})
 		/* End Training Plan Routes */
+		/* Training Request Routes - 251229 */
+		.state('training-request-list', {
+			url : '/training-request-list',
+			templateUrl : 'app/partials/training/training-request-list.html?v=1&cache='+$version,
+			controller : "trainingRequestController"
+		})
+		.state('training-request-form', {
+			url : '/training-request-form/:requestId',
+			templateUrl : 'app/partials/training/training-request-form.html?v=1&cache='+$version,
+			controller : "trainingRequestController"
+		})
+		/* End Training Request Routes */
 		.state('employee-information', {
 			url : '/employee-information',
 			templateUrl : 'app/partials/empinfo.html?v=1&cache='+$version,

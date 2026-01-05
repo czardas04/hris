@@ -580,10 +580,13 @@ $app->get('/getTrainingPlanParticipants', 'getTrainingPlanParticipants');
 $app->post('/getMyTrainingEnrollments', 'getMyTrainingEnrollments');
 $app->post('/getTrainingCoursesWithSchedules', 'getTrainingCoursesWithSchedules');
 $app->post('/getAllScheduleEnrolledCounts', 'getAllScheduleEnrolledCounts'); // ADDED: December 26, 2025
+$app->post('/getEnrolledParticipantsByCourseSchedule', 'getEnrolledParticipantsByCourseSchedule'); // ADDED: January 2, 2026
+$app->post('/getEmployeeInfoByCode', 'getEmployeeInfoByCode'); // ADDED: January 2, 2026
 $app->post('/getEnrollmentParticipants', 'getEnrollmentParticipants');
 $app->post('/getEnrollmentById', 'getEnrollmentById'); // ADDED: December 23, 2025
 $app->post('/checkExistingEnrollmentDiv', 'checkExistingEnrollmentDiv'); // ADDED: December 23, 2025
 $app->post('/saveEnrollmentParticipants', 'saveEnrollmentParticipants'); // ADDED: December 19, 2025
+$app->post('/deleteTrainingEnrollment', 'deleteTrainingEnrollment'); // ADDED: January 2, 2026
 
 // Training Approval Workflow API - 251104
 $app->post('/getTrainingPlansForApproval', 'getTrainingPlansForApproval');
@@ -598,6 +601,15 @@ $app->post('/revertTrainingPlanDiv', 'revertTrainingPlanDiv');
 
 // Get Signup Details - 251113
 $app->post('/getSignupDetails', 'getSignupDetails');
+
+// Training Request CRUD API - 251229
+$app->get('/getTrainingRequests', 'getTrainingRequests');
+$app->post('/getTrainingRequestById', 'getTrainingRequestById');
+$app->post('/insertTrainingRequest', 'insertTrainingRequest');
+$app->post('/updateTrainingRequest', 'updateTrainingRequest');
+$app->post('/deleteTrainingRequest', 'deleteTrainingRequest');
+$app->post('/updateTrainingRequestStatus', 'updateTrainingRequestStatus');
+
 
 $app->run();
 

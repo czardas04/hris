@@ -15,12 +15,12 @@
     <div style="height:700px; width:auto; overflow-x:auto ; overflow-y: scroll; padding-bottom:10px;">
         <table class="table table-hover" style="font-size: 12px;">
             <tr>
-                <td><strong>Date Created</strong></td>
+                <td><strong>Event Date</strong></td>
                 <td><strong>Title</strong></td>
                 <td><strong>Status</strong></td>
             </tr>
-            <tr dir-paginate="ann in announceList | filter: search.$|itemsPerPage:20" ng-click="displayDetails(ann.id)" style="cursor: pointer;">
-                <td>{{ ann.date_created }}</td>
+            <tr dir-paginate="ann in announceList | filter: search.$ | orderBy:'-event_date' | itemsPerPage:20" ng-click="displayDetails(ann.id)" style="cursor: pointer;">
+                <td>{{ ann.event_date }}</td>
                 <td>{{ ann.title }}</td>
                 <td>{{ ann.status }}</td>
             </tr>
@@ -37,6 +37,10 @@
     </div>
     <h4><strong>Announcement Details</strong></h4>
     <br/>
+    <div class="col-xs-12">
+        Date Created
+        <input type="text" class="form-control input-sm" ng-model="announcementDetails.date_created" disabled/>
+    </div>
     <div class="col-xs-12">
         Title
         <input type="text" class="form-control input-sm" ng-model="announcementDetails.title"/>
@@ -72,6 +76,7 @@
     </div>
     <div class="col-xs-12" align="right">
         <br/><br/>
-        <button class="btn btn-primary" ng-click="saveAnnouncement()"><i class="fa fa-disk"></i>Save</button>
+        <button class="btn btn-primary" ng-click="saveAnnouncement()"><i class="fa fa-save"></i>&nbsp;Save</button>
+        <button class="btn btn-danger" ng-click="deleteAnnouncement(announcementDetails.id)" ng-show="announcementDetails.id != 0"><i class="fa fa-trash"></i>&nbsp;Delete</button>
     </div>
 </div>

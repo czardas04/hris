@@ -9,7 +9,8 @@
                         <h3>
                             <i class="fa fa-calendar-check-o"></i> 
                             <span ng-if="isCreateMode">Create Training Enrollment</span>
-                            <span ng-if="!isCreateMode">Training Enrollment Details</span>
+                            <span ng-if="!isCreateMode && isViewMode">View Training Enrollment</span>
+                            <span ng-if="!isCreateMode && !isViewMode">Edit Training Enrollment</span>
                         </h3>
                     </div>
                     
@@ -24,8 +25,32 @@
                             <div style="padding: 30px;">
                                 <div class="row">
                                     <div class="col-md-8 col-md-offset-2">
+                                        <!-- Year Selector - Show if multiple plans available -->
+                                        <div class="form-group" ng-if="masterTrainingPlans && masterTrainingPlans.length > 0">
+                                            <label for="yearSelect" style="font-size: 14px;">
+                                                <i class="fa fa-calendar"></i> Select Training Plan Year <span class="text-danger">*</span>
+                                            </label>
+                                            <select id="yearSelect" 
+                                                    class="form-control" 
+                                                    ng-model="selectedMasterPlan"
+                                                    ng-options="plan as plan.tp_year for plan in masterTrainingPlans"
+                                                    ng-change="onMasterPlanSelected(selectedMasterPlan)"
+                                                    style="font-size: 14px; height: 40px;">
+                                                <option value="">-- Select Year --</option>
+                                            </select>
+                                            <p class="help-block">
+                                                <i class="fa fa-info-circle"></i> Choose which year's training plan to create enrollment for
+                                            </p>
+                                        </div>
+                                        
+                                        <!-- Show selected year if only one plan available -->
+                                        <div class="alert alert-success" ng-if="masterTrainingPlans && masterTrainingPlans.length === 1 && selectedMasterPlan" style="display: none;">
+                                            <i class="fa fa-check-circle"></i>
+                                            <strong>Training Plan Year:</strong> {{selectedMasterPlan.tp_year}}
+                                        </div>
+                                        
                                         <!-- Info message - only show if multiple divisions -->
-                                        <div class="alert alert-info" ng-if="masterTrainingPlans && masterTrainingPlans.length > 0 && availableDivisions.length > 1">
+                                        <div class="alert alert-info" ng-if="selectedMasterPlan && availableDivisions.length > 1">
                                             <i class="fa fa-info-circle"></i>
                                             <strong>Select Division:</strong> Choose which division you want to add enrollees.
                                         </div>
@@ -36,22 +61,6 @@
                                                 <i class="fa fa-exclamation-triangle"></i> 
                                                 <strong>No completed (approved) training plans available.</strong>
                                             </p>
-                                        </div>
-                                        
-                                        <!-- Master Training Plan Selector -->
-                                        <div class="form-group" ng-if="masterTrainingPlans && masterTrainingPlans.length > 1">
-                                            <label for="masterPlanSelect" style="font-size: 14px;">
-                                                <i class="fa fa-calendar"></i> Master Training Plan <span class="text-danger">*</span>
-                                            </label>
-                                            <select id="masterPlanSelect" 
-                                                    class="form-control" 
-                                                    ng-model="selectedMasterPlan" 
-                                                    ng-options="plan as (plan.tp_year) for plan in masterTrainingPlans track by plan.id"
-                                                    ng-change="onMasterPlanSelected()"
-                                                    ng-disabled="!userInfoLoaded"
-                                                    style="font-size: 14px; height: 40px;">
-                                                <option value="">{{ userInfoLoaded ? '-- Select Master Training Plan --' : 'Loading...' }}</option>
-                                            </select>
                                         </div>
                                         
                                         <!-- Division Selector (shown after master plan selected) -->
@@ -170,7 +179,7 @@
                                                             <span style="color: #337ab7; font-weight: bold;">{{schedule.availableSlots}}</span> 
                                                             <span style="color: #666; font-size: 9px;">slots available</span>
                                                         </div>
-                                                        <div style="margin-top: 6px;">
+                                                        <div style="margin-top: 6px;" ng-if="!isViewMode">
                                                             <button class="btn btn-primary btn-sm" ng-click="enrollInSchedule(course, schedule)">
                                                                 <i class="fa fa-user-plus"></i> Add Enrollees
                                                             </button>
@@ -192,7 +201,7 @@
                                                                     <i class="fa fa-user" style="color: #5cb85c; margin-right: 4px;"></i>
                                                                     {{participant.emp_code}} - {{participant.emp_name}}
                                                                 </span>
-                                                                <button class="btn btn-xs btn-danger" ng-click="removeParticipant(course, schedule, participant)" title="Remove participant" style="padding: 0px 4px; font-size: 9px; margin-left: 5px;">
+                                                                <button ng-if="!isViewMode" class="btn btn-xs btn-danger" ng-click="removeParticipant(course, schedule, participant)" title="Remove participant" style="padding: 0px 4px; font-size: 9px; margin-left: 5px;">
                                                                     <i class="fa fa-times"></i>
                                                                 </button>
                                                             </div>
@@ -220,13 +229,13 @@
                         <!-- Action Buttons at Bottom -->
                         <div class="row" style="margin-top: 20px;">
                             <div class="col-md-12 text-right">
-                                <button class="btn btn-default btn-lg" ng-click="cancel()">
-                                    <i class="fa fa-times"></i> Cancel
+                                <button class="btn btn-default" ng-click="cancel()">
+                                    <i class="fa fa-times"></i> <span ng-if="isViewMode">Back</span><span ng-if="!isViewMode">Cancel</span>
                                 </button>
-                                <button class="btn btn-primary btn-lg" ng-click="saveEnrollment()" ng-if="isCreateMode">
-                                    <i class="fa fa-save"></i> Save Enrollment ({{selectedCourses.length}} course(s))
+                                <button class="btn btn-primary" ng-click="saveEnrollment()" ng-if="isCreateMode && !isViewMode">
+                                    <i class="fa fa-save"></i> Save Enrollment
                                 </button>
-                                <button class="btn btn-primary btn-lg" ng-click="saveEnrollment()" ng-if="!isCreateMode">
+                                <button class="btn btn-primary" ng-click="saveEnrollment()" ng-if="!isCreateMode && !isViewMode">
                                     <i class="fa fa-save"></i> Update Enrollment
                                 </button>
                             </div>

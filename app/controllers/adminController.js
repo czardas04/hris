@@ -3821,7 +3821,8 @@ app.controller('announcementController', function($scope, $rootScope, adminFacto
 		//get index
 		index = $scope.announceList.findIndex(x => x.id === id);
 		console.log(index);
-		$scope.announcementDetails = $scope.announceList[index];
+		// Create a copy to avoid modifying the list item directly
+		$scope.announcementDetails = angular.copy($scope.announceList[index]);
 		$scope.announcementDetails.event_date = new Date(moment($scope.announceList[index].event_date).format("YYYY-MM-DD"));
 		$scope.announcementDetails.start_date = new Date(moment($scope.announceList[index].start_date).format("YYYY-MM-DD"));
 		$scope.announcementDetails.expiry_date = new Date(moment($scope.announceList[index].expiry_date).format("YYYY-MM-DD"));
@@ -3829,15 +3830,25 @@ app.controller('announcementController', function($scope, $rootScope, adminFacto
 
 	$scope.saveAnnouncement = function() {
 		var file = $scope.myFile;
-		$scope.announcementDetails.event_date = moment($scope.announcementDetails.event_date).format("YYYY-MM-DD");
-		$scope.announcementDetails.start_date = moment($scope.announcementDetails.start_date).format("YYYY-MM-DD");
-		$scope.announcementDetails.expiry_date = moment($scope.announcementDetails.expiry_date).format("YYYY-MM-DD");
+		// Convert dates to string format for saving
+		var eventDate = moment($scope.announcementDetails.event_date).format("YYYY-MM-DD");
+		var startDate = moment($scope.announcementDetails.start_date).format("YYYY-MM-DD");
+		var expiryDate = moment($scope.announcementDetails.expiry_date).format("YYYY-MM-DD");
 
-		adminFactory.saveAnnouncement(file, $scope.announcementDetails).then(function(result) {
+		// Create a copy of the object with formatted dates
+		var dataToSave = angular.copy($scope.announcementDetails);
+		dataToSave.event_date = eventDate;
+		dataToSave.start_date = startDate;
+		dataToSave.expiry_date = expiryDate;
+
+		adminFactory.saveAnnouncement(file, dataToSave).then(function(result) {
 			console.log(result);
 			Notification.show("Successfully Saved");
+			// Refresh the list
 			adminFactory.getAllAnnouncements().then(function(result2) {
 				$scope.announceList = result2.data;
+				// Reset the form
+				$scope.newRecord();
 			})
 		})
 	}

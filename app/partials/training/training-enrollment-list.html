@@ -28,6 +28,7 @@
                                 <th>Year</th>
                                 <th>Department</th>
                                 <th>Division</th>
+                                <th>Section</th>
                                 <th>Created By</th>
                                 <th>Created At</th>
                                 <th></th>
@@ -38,6 +39,7 @@
                                 <td><strong>{{enrollment.tp_year}}</strong></td>
                                 <td>{{enrollment.dept_name}}</td>
                                 <td>{{enrollment.Div_name || enrollment.di_name}}</td>
+                                <td>{{enrollment.created_by_section || enrollment.section_name || '-'}}</td>
                                 <td>{{enrollment.created_by_name}}</td>
                                 <td>
                                     <span ng-if="enrollment.created_at">{{enrollment.created_at | date:'MMM dd, yyyy'}}</span>
@@ -49,19 +51,25 @@
                                         &nbsp View &nbsp
                                     </button>
                                     
-                                    <!-- Edit Button -->
-                                    <button class="btn btn-warning btn-xs" ng-click="editEnrollment(enrollment)" title="Edit Enrollment">
+                                    <!-- Edit Button - Only show if current user is the creator -->
+                                    <button class="btn btn-warning btn-xs" 
+                                            ng-if="enrollment.created_by === authentication.userAccount" 
+                                            ng-click="editEnrollment(enrollment)" 
+                                            title="Edit Enrollment">
                                         &nbsp Edit &nbsp
                                     </button>
                                     
-                                    <!-- Delete Button -->
-                                    <button class="btn btn-danger btn-xs" ng-click="deleteEnrollment(enrollment)" title="Delete">
+                                    <!-- Delete Button - Only show if current user is the creator -->
+                                    <button class="btn btn-danger btn-xs" 
+                                            ng-if="enrollment.created_by === authentication.userAccount" 
+                                            ng-click="deleteEnrollment(enrollment)" 
+                                            title="Delete">
                                         Delete
                                     </button>
                                 </td>
                             </tr>
                             <tr ng-if="(myTrainingEnrollments | filter:customFilter).length <= 0">
-                                <td colspan="6">No result (0 found)</td>
+                                <td colspan="7">No result (0 found)</td>
                             </tr>
                         </tbody>
                     </table>

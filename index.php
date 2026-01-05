@@ -127,6 +127,7 @@
 									<li ng-if="authentication.isHr" ><a ui-sref="master-training-plan">Master Training Plan</a></li>
 									<li ng-if="authentication.position != 'rnkNfile'"><a ui-sref="training-plan-list" >Training Plan</a></li>
 									<li ng-if="authentication.position != 'rnkNfile'"><a ui-sref="training-enrollment-list">Training Enrollment</a></li>
+									<li ng-if="authentication.position != 'rnkNfile'"><a ui-sref="training-request-list">Training Request</a></li>
 								</ul>
 							</li>
 							<!-- End Training Menu -->
@@ -287,6 +288,7 @@
 		document.write('<script type="text/javascript" src="app/controllers/trainingPlanController.js?v=' + appVersion + '"><\/script>');
 		document.write('<script type="text/javascript" src="app/controllers/trainingApprovalsController.js?v=' + appVersion + '"><\/script>');
 		document.write('<script type="text/javascript" src="app/controllers/trainingEnrollmentController.js?v=' + appVersion + '"><\/script>');
+		document.write('<script type="text/javascript" src="app/controllers/trainingRequestController.js?v=' + appVersion + '"><\/script>');
 		document.write('<script type="text/javascript" src="app/controllers/pmesController.js?v=' + appVersion + '"><\/script>');
 		document.write('<script type="text/javascript" src="app/controllers/pmesEvaluationController.js?v=' + appVersion + '"><\/script>');
 		document.write('<script type="text/javascript" src="app/controllers/applicantController.js?v=' + appVersion + '"><\/script>');

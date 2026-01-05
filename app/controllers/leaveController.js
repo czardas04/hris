@@ -161,31 +161,31 @@ app.controller('leaveApplicationController', function($scope, $timeout,$http, $f
     if (start != null || end != null || ltype != null) {
       // START: to control SL/VL application for not allowing to exceed leave balances - 03-27-2025 bobot
       dateToday = moment().format("YYYY-MM-DD"); 
-      adminFactory.getLeaveCredits(userID2, dateToday).then(function(result4){
-        console.log('Leave Credits:',result4.data);        
-        $emp_vl = result4.data.prev_vl;
-        $emp_sl = result4.data.prev_sl;
+      // adminFactory.getLeaveCredits(userID2, dateToday).then(function(result4){
+      //   console.log('Leave Credits:',result4.data);        
+      //   $emp_vl = result4.data.prev_vl;
+      //   $emp_sl = result4.data.prev_sl;
 
-        console.log('SL Leave Credits:',$emp_sl);
-        console.log('VL Leave Credits:',$emp_vl);
-        console.log('# of days:',$scope.noDays);
+      //   console.log('SL Leave Credits:',$emp_sl);
+      //   console.log('VL Leave Credits:',$emp_vl);
+      //   console.log('# of days:',$scope.noDays);
 
 
-        if (ltype == 'SL' &&  $scope.noDays > $emp_sl)  {          
-              $scope.noDays = 0;
-              msg = "You have exceeded your SL credits!";
-              CallBootBox(msg);
-              $scope.btnShow=0;
-              return;
-        } else if ((ltype == 'VL' || ltype == 'EL') &&  $scope.noDays > $emp_vl) {
-              $scope.noDays = 0;
-              msg = "You have exceeded your VL/EL credits!";
-              CallBootBox(msg);
-              $scope.btnShow=0;
-              return;
-        } 
+      //   if (ltype == 'SL' &&  $scope.noDays > $emp_sl)  {          
+      //         $scope.noDays = 0;
+      //         msg = "You have exceeded your SL credits!";
+      //         CallBootBox(msg);
+      //         $scope.btnShow=0;
+      //         return;
+      //   } else if ((ltype == 'VL' || ltype == 'EL') &&  $scope.noDays > $emp_vl) {
+      //         $scope.noDays = 0;
+      //         msg = "You have exceeded your VL/EL credits!";
+      //         CallBootBox(msg);
+      //         $scope.btnShow=0;
+      //         return;
+      //   } 
 
-      })       
+      // })       
       
       // END: to control SL/VL application for not allowing to exceed leave balances - 03-27-2025 bobot
 
@@ -1167,10 +1167,151 @@ app.controller('leaveApplicationController', function($scope, $timeout,$http, $f
     }
   */
 
-  $scope.addLeave = function(empcode, empname, cdate, empdiv, type, fdate, tdate, days, reason, deptcode, divcode, status, brkDays, act, prevBal, approver) {
+  // $scope.addLeave = function(empcode, empname, cdate, empdiv, type, fdate, tdate, days, reason, deptcode, divcode, status, brkDays, act, prevBal, approver) {
+  //   console.log(approver);
+  //   console.log($scope.leaveEmp);
+  //   console.log($scope.myEmps[$scope.leaveEmp]);
+
+  //   if($scope.applyOther){
+  //     empcode = $scope.myEmps[$scope.leaveEmp].emp_code;
+  //     empname = $scope.myEmps[$scope.leaveEmp].emp_name;
+  //     if($scope.position == 'dvh' || $scope.position == 'dh'){
+  //       approver = $scope.userID;
+  //     }
+  //   }
+  //   console.log(empcode, empname, cdate, empdiv, type, fdate, tdate, days, reason, deptcode, divcode, status, brkDays, act, approver);
+  //   cdate = moment(cdate).format("YYYY-MM-DD");
+  //   fdate = moment(fdate).format("YYYY-MM-DD");
+  //   tdate = moment(tdate).format("YYYY-MM-DD");
+
+  //   console.log(empcode, empname, cdate, empdiv, type, fdate, tdate, days, reason, deptcode, divcode, status, brkDays, act, approver);
+  //   //verify leave balance here
+  //   adminFactory.getLeaveBalance($scope.userID).then(function(bal) {
+
+  //     if (type == "SL") {
+  //       colmn = bal.data[0].s_leave;
+  //     } else if (type == "VL" || type == "TL") {
+  //       colmn = bal.data[0].v_leave;
+  //     } else if (type == "EL") {
+  //       colmn = bal.data[0].e_leave;
+  //     } else if (type == "MOB") {
+  //       colmn = bal.data[0].med_leave;
+  //     } else if (type == "MOB") {
+  //       colmn = bal.data[0].ob_gyne_leave;
+  //     } else if (type == "VOV") {
+  //       colmn = bal.data[0].vov_leave;
+  //     }
+  //     if (type != "UL") {
+  //       msg = act + type + " Application for Approval?";
+  //       bootbox.dialog({
+  //         message: msg,
+  //         title: "HRIS+",
+  //         buttons: {
+  //           cancel: {
+  //             label: "Cancel",
+  //             className: "btn btn-primary btn-sm",
+  //             callback: function() {
+
+  //               return true;
+  //             }
+  //           },
+  //           cntn: {
+  //             label: "Continue",
+  //             className: "btn btn-primary btn-sm",
+  //             callback: function() {
+  //               adminFactory.addLeave(empcode, empname, cdate, empdiv, type, fdate, tdate, days, reason, status, deptcode, divcode, brkDays, approver, $scope.vlCategory).then(function(results) {
+  //                 uploadLeaveFiles(parseInt(results.data.leave_id));
+  //                 $response = results.data.message;
+  //                 bootbox.dialog({
+  //                   message: $response,
+  //                   title: "HRIS+",
+  //                   buttons: {
+  //                     yes: {
+  //                       label: "Okay",
+  //                       className: "btn btn-primary btn-sm",
+  //                       callback: function() {
+  //                         if (status == "FA") {
+  //                           $subject = "HRIS+ LOA: Request for Approval";
+  //                           $link = "http://hris.aspacphils.com.ph/hris-plus-version-2.0/#/approvals/leave-of-absence";
+  //                           adminFactory.sendEmail($subject, empname, approver, reason, $link).success(function(res) {
+  //                             console.log(res);
+  //                           }).error(function() {
+  //                             console.log("error");
+  //                           });
+  //                         }
+  //                         $state.go('applications-LOA');
+  //                         return true;
+  //                       }
+  //                     }
+  //                   }
+  //                 });
+  //               });
+  //               return true;
+  //             }
+  //           }
+  //         }
+  //       });
+  //     } else {
+  //       msg = act + type + " Application for Approval?";
+  //       bootbox.dialog({
+  //         message: msg,
+  //         title: "HRIS+",
+  //         buttons: {
+  //           cancel: {
+  //             label: "Cancel",
+  //             className: "btn btn-primary btn-sm",
+  //             callback: function() {
+  //               return true;
+  //             }
+  //           },
+  //           cntn: {
+  //             label: "Continue",
+  //             className: "btn btn-primary btn-sm",
+  //             callback: function() {
+  //               adminFactory.addLeave(empcode, empname, cdate, empdiv, type, fdate, tdate, days, reason, status, deptcode, divcode, brkDays, approver, $scope.vlCategory).then(function(results) {
+  //                 console.log(results.data);
+  //                 uploadLeaveFiles(parseInt(results.data.leave_id));
+  //                 $response = results.data.message;
+  //                 bootbox.dialog({
+  //                   message: $response,
+  //                   title: "HRIS+",
+  //                   buttons: {
+  //                     yes: {
+  //                       label: "Okay",
+  //                       className: "btn btn-primary btn-sm",
+  //                       callback: function() {
+  //                         if (status == "FA") {
+  //                           $subject = "HRIS+ LOA: Request for Approval";
+  //                           $link = "http://hris.aspacphils.com.ph/hris-plus-version-2.0/#/approvals/leave-of-absence";
+  //                           adminFactory.sendEmail($subject, empname, approver, reason, $link).success(function(res) {
+  //                             console.log(res);
+  //                           }).error(function() {
+  //                             console.log("error");
+  //                           });
+  //                         }
+  //                         $state.go('applications-LOA');
+  //                         return true;
+  //                       }
+  //                     }
+  //                   }
+  //                 });
+  //               });
+  //               return true;
+  //             }
+  //           }
+  //         }
+  //       });
+  //     }
+  //   })
+  // }
+
+    $scope.addLeave = function(empcode, empname, cdate, empdiv, type, fdate, tdate, days, reason, deptcode, divcode, status, brkDays, act, prevBal, approver) {
     console.log(approver);
     console.log($scope.leaveEmp);
     console.log($scope.myEmps[$scope.leaveEmp]);
+    console.log(days);
+
+     
 
     if($scope.applyOther){
       empcode = $scope.myEmps[$scope.leaveEmp].emp_code;
@@ -1185,7 +1326,37 @@ app.controller('leaveApplicationController', function($scope, $timeout,$http, $f
     tdate = moment(tdate).format("YYYY-MM-DD");
 
     console.log(empcode, empname, cdate, empdiv, type, fdate, tdate, days, reason, deptcode, divcode, status, brkDays, act, approver);
-    //verify leave balance here
+    
+
+     // START: to control SL/VL application for not allowing to exceed leave balances - 03-27-2025 bobot
+      dateToday = moment().format("YYYY-MM-DD"); 
+      adminFactory.getLeaveCredits($scope.userID, dateToday).then(function(result4){
+        console.log('Leave Credits:',result4.data);        
+        $emp_vl = result4.data.prev_vl;
+        $emp_sl = result4.data.prev_sl;
+
+        console.log('SL Leave Credits:',$emp_sl);
+        console.log('VL Leave Credits:',$emp_vl);
+        console.log('# of days:',$scope.noDays);
+
+
+        if (type == 'SL' &&  days > $emp_sl)  {          
+              $scope.noDays = 0;
+              msg = "You have exceeded your SL credits!";
+              CallBootBox(msg);
+              $scope.btnShow=0;
+              $scope.removeBrkDown()
+              return;
+        } else if ((type == 'VL' || type == 'EL') &&  $scope.noDays > $emp_vl) {
+              $scope.noDays = 0;
+              msg = "You have exceeded your VL/EL credits!";
+              CallBootBox(msg);
+              $scope.btnShow=0;
+              $scope.removeBrkDown();
+              return;
+        } else{
+           //verify leave balance here 
+    
     adminFactory.getLeaveBalance($scope.userID).then(function(bal) {
 
       if (type == "SL") {
@@ -1303,6 +1474,13 @@ app.controller('leaveApplicationController', function($scope, $timeout,$http, $f
         });
       }
     })
+        }
+
+      })       
+      
+      // END: to control SL/VL application for not allowing to exceed leave balances - 03-27-2025 bobot
+
+   
   }
 
   function dispNotEnough(ltype, ldays, bal) {

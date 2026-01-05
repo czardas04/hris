@@ -1,0 +1,539 @@
+<!-- Training Request Form - Created: December 29, 2025 -->
+<style>
+    @media print {
+        /* Hide all navigation and UI elements */
+        .no-print { display: none !important; }
+        .print-only { display: block !important; }
+        
+        /* Hide common layout elements */
+        nav, .navbar, .sidebar, .side-nav, .navigation, 
+        header, footer, .header, .footer,
+        .menu, .nav, aside, .aside,
+        #sidebar, #navigation, #header, #footer,
+        [role="navigation"], [role="banner"] { 
+            display: none !important; 
+        }
+        
+        /* Reset body and container styles for print */
+        body { 
+            background: white !important; 
+            font-family: Calibri, sans-serif; 
+            font-size: 10pt; 
+            margin: 0.5in !important;
+            padding: 0 !important;
+        }
+        
+        /* Remove all margins from main containers */
+        .container, .container-fluid, .row, .col-lg-12, 
+        .col-lg-10, .col-lg-offset-1, .col-md-12 {
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        
+        .form-control { 
+            border: none !important; 
+            border-bottom: 1px solid #000 !important; 
+            padding: 2px 5px !important; 
+            font-size: 10pt !important;
+            background: transparent !important;
+            box-shadow: none !important;
+        }
+        
+        label { 
+            font-weight: bold; 
+            font-size: 9pt;
+            margin-bottom: 2px;
+        }
+        
+        h3, h4 { margin: 5px 0; }
+        table { page-break-inside: avoid; }
+        
+        .form-section { 
+            margin-bottom: 15px; 
+            page-break-inside: avoid;
+        }
+        
+        .print-inline { display: inline-block !important; }
+        .print-label { font-weight: bold; font-size: 9pt; }
+        .print-value { border-bottom: 1px solid #000; display: inline-block; min-width: 150px; }
+        .row { margin-bottom: 8px; }
+        
+        .checkbox input[type="checkbox"] {
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        
+        hr { border-top: 2px solid #000; margin: 10px 0; }
+        
+        /* Ensure only the form content is visible */
+        * { 
+            overflow: visible !important; 
+        }
+    }
+    @media screen {
+        .print-only { display: none !important; }
+    }
+    .form-header { text-align: center; margin-bottom: 20px; }
+    .form-section { margin-bottom: 25px; }
+    .form-section h4 { 
+        background-color: #f0f0f0; 
+        padding: 8px; 
+        border-left: 4px solid #337ab7; 
+        font-weight: bold; 
+        margin-bottom: 15px;
+    }
+</style>
+
+<!-- Header -->
+<div class="row no-print">
+    <div class="col-lg-12">
+        <div class="page-header">
+            <h3>
+                <i class="fa fa-file-text-o"></i> 
+                <span ng-if="requestId === 'new'">New Training Request</span>
+                <span ng-if="requestId !== 'new'">Training Request</span>
+                <div class="pull-right">
+                    <button class="btn btn-primary btn-sm" ng-click="printForm()">
+                        <i class="glyphicon glyphicon-print"></i> Print
+                    </button>
+                    <button class="btn btn-success btn-sm" ng-click="saveTrainingRequest()" ng-if="!isViewMode">
+                        <i class="glyphicon glyphicon-floppy-disk"></i> Save
+                    </button>
+                    <button class="btn btn-default btn-sm" ng-click="cancelRequest()">
+                        <i class="glyphicon glyphicon-remove"></i> Back
+                    </button>
+                </div>
+            </h3>
+        </div>
+    </div>
+</div>
+
+<!-- Print Header -->
+<div class="print-only form-header">
+    <img src="contents/images/aspac-logo.png" alt="Logo" style="height: 50px; margin-bottom: 5px;" onerror="this.style.display='none'">
+    <h3 style="margin: 2px 0; font-size: 14pt;"><strong>SUPERHAWK LOGISTICS, INC.</strong></h3>
+    <h4 style="margin: 2px 0; font-size: 10pt;">HR & ADMIN DIVISION</h4>
+    <h4 style="margin: 2px 0 15px 0; font-size: 11pt;"><strong>TRAINING REQUEST FORM</strong></h4>
+</div>
+
+<div class="row">
+    <div class="col-lg-10 col-lg-offset-1 col-md-12">
+        <form name="trainingRequestForm" novalidate>
+            
+            <!-- Basic Information -->
+            <div class="form-section">
+                <h4 class="no-print">Training Information</h4>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>Training Course: <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" ng-model="request.training_course" 
+                                   placeholder="Enter training course name" required ng-disabled="isViewMode">
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group">
+                            <label>Date:</label>
+                            <input type="date" class="form-control" ng-model="request.training_date" ng-disabled="isViewMode">
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group">
+                            <label>No. of Hours:</label>
+                            <input type="number" step="0.5" class="form-control" ng-model="request.no_hours" placeholder="0" ng-disabled="isViewMode">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label>Type of Training:</label><br>
+                            <label class="radio-inline" ng-repeat="classification in classifications">
+                                <input type="radio" ng-model="request.classification" value="{{classification.classification}}" ng-disabled="isViewMode"> {{classification.classification}}
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-8">
+                        <div class="form-group">
+                            <label>Resource Person:</label>
+                            <input type="text" class="form-control" ng-model="request.resource_person" 
+                                   placeholder="Enter resource person name" ng-disabled="isViewMode">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="form-group">
+                            <label>Course Objectives:</label>
+                            <textarea class="form-control" rows="3" ng-model="request.objectives" 
+                                      placeholder="If possible, attach course syllabus/course content" ng-disabled="isViewMode"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="form-group">
+                            <label>Date from:</label>
+                            <input type="date" class="form-control" ng-model="request.date_from" ng-disabled="isViewMode">
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group">
+                            <label>Date to:</label>
+                            <input type="date" class="form-control" ng-model="request.date_to" ng-disabled="isViewMode">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>Venue:</label>
+                            <textarea class="form-control" ng-model="request.venue" placeholder="Enter venue" ng-disabled="isViewMode" rows="3"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cost -->
+            <div class="form-section">
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="form-group">
+                            <label>Registration Fee:</label>
+                            <input type="number" step="0.01" class="form-control" ng-model="request.reg_fee" placeholder="0.00" ng-disabled="isViewMode">
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group">
+                            <label>Transportation:</label>
+                            <input type="number" step="0.01" class="form-control" ng-model="request.transportation" placeholder="0.00" ng-disabled="isViewMode">
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group">
+                            <label>Food per diem:</label>
+                            <input type="number" step="0.01" class="form-control" ng-model="request.food" placeholder="0.00" ng-disabled="isViewMode">
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group">
+                            <label>Time:</label>
+                            <input type="time" class="form-control" ng-model="request.training_time" ng-disabled="isViewMode">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>Payable to:</label>
+                            <input type="text" class="form-control" ng-model="request.payable_to" placeholder="Enter payee name" ng-disabled="isViewMode">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>Bank Account No.:</label>
+                            <input type="text" class="form-control" ng-model="request.bank_account_no" placeholder="Enter bank account number" ng-disabled="isViewMode">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Division Selector (for Department Head only) -->
+            <div class="form-section" ng-if="isDepartmentHead && !isViewMode">
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="alert alert-info">
+                            <strong><i class="fa fa-info-circle"></i> Division Selection:</strong> As a Department Head, please select the division for this training request.
+                        </div>
+                        <div class="form-group">
+                            <label>Select Division: <span class="text-danger">*</span></label>
+                            <select class="form-control" 
+                                    ng-model="selection.division" 
+                                    ng-options="div as (div.di_name || div.Div_name) for div in availableDivisions track by div.id"
+                                    ng-change="onDivisionSelected()"
+                                    required>
+                                <option value="">-- Select Division --</option>
+                            </select>
+                            <small class="text-muted" ng-if="selection.division">Selected: {{selection.division.di_name || selection.division.Div_name}}</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Division Info (for Division Head - auto-selected) -->
+            <div class="form-section" ng-if="!isDepartmentHead && selection.division && !isViewMode">
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="alert alert-success">
+                            <strong><i class="fa fa-building"></i> Your Division:</strong> {{selection.division.di_name || selection.division.Div_name}} <span ng-if="selection.division.dept_name">({{selection.division.dept_name}})</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Participants & Justification -->
+            <div class="form-section">
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="form-group">
+                            <label>Recommended Participants:</label>
+                            <button type="button" class="btn btn-primary btn-sm pull-right" ng-click="openParticipantsModal()" ng-if="!isViewMode">
+                                <i class="fa fa-plus"></i> Add Participants
+                            </button>
+                            <div style="clear: both; margin-top: 10px;">
+                                <table class="table table-bordered table-condensed" ng-if="requestParticipants.length > 0">
+                                    <thead>
+                                        <tr>
+                                            <th width="5%">#</th>
+                                            <th width="15%">Employee Code</th>
+                                            <th width="35%">Name</th>
+                                            <th width="35%">Position</th>
+                                            <th width="10%" ng-if="!isViewMode">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr ng-repeat="participant in requestParticipants track by $index">
+                                            <td class="text-center">{{$index + 1}}</td>
+                                            <td>{{participant.emp_code}}</td>
+                                            <td>{{participant.emp_fname}} {{participant.emp_lname}} {{participant.emp_suffix}}</td>
+                                            <td>{{participant.position_name || 'N/A'}}</td>
+                                            <td class="text-center" ng-if="!isViewMode">
+                                                <button type="button" class="btn btn-danger btn-xs" ng-click="removeParticipant($index)" title="Remove">
+                                                    <i class="fa fa-trash"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <div ng-if="requestParticipants.length === 0" class="alert alert-info">
+                                    <i class="fa fa-info-circle"></i> No participants added yet. Click "Add Participants" button to add employees.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="form-group">
+                            <label>Justification:</label>
+                            <textarea class="form-control" rows="3" ng-model="request.justification" 
+                                      placeholder="Enter justification for this training request" ng-disabled="isViewMode"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Requirements -->
+            <div class="form-section">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="checkbox">
+                            <label><input type="checkbox" ng-model="request.training_agreement" ng-true-value="'Yes'" ng-false-value="''" ng-disabled="isViewMode"> Training Agreement</label>
+                        </div>
+                        <div class="checkbox">
+                            <label><input type="checkbox" ng-model="request.training_certificate" ng-true-value="'Yes'" ng-false-value="''" ng-disabled="isViewMode"> Training Certificate</label>
+                        </div>
+                        <div class="checkbox">
+                            <label><input type="checkbox" ng-model="request.training_effectiveness" ng-true-value="'Yes'" ng-false-value="''" ng-disabled="isViewMode"> Training Effectiveness</label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="checkbox">
+                            <label><input type="checkbox" ng-model="request.echo_seminar" ng-true-value="'Yes'" ng-false-value="''" ng-disabled="isViewMode"> Echo Seminar</label>
+                        </div>
+                        <div class="checkbox">
+                            <label><input type="checkbox" ng-model="request.post_examination" ng-true-value="'Yes'" ng-false-value="''" ng-disabled="isViewMode"> Post Examination (if applicable)</label>
+                        </div>
+                        <div class="form-group" style="margin-top: 10px;">
+                            <label>Other:</label>
+                            <input type="text" class="form-control" ng-model="request.other" placeholder="Specify other requirements" ng-disabled="isViewMode">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Print-only Signature Section -->
+            <div class="print-only" style="margin-top: 20px; page-break-inside: avoid;">
+                <div style="margin-bottom: 15px;">
+                    <strong style="font-size: 10pt;">APPROVAL:</strong>
+                </div>
+                <table style="width: 100%; border-collapse: collapse; font-family: Calibri, sans-serif; font-size: 9pt;">
+                    <tr>
+                        <td style="width: 33%; vertical-align: top; padding: 5px 10px 5px 0; text-align: left;">
+                            <div style="margin-bottom: 30px;">RECOMMENDED BY:</div>
+                            <div style="border-bottom: 1px solid #000; min-height: 20px;">{{request.recommended_by || ''}}</div>
+                            <div style="margin-top: 2px;">Signature over Printed Name</div>
+                        </td>
+                        <td style="width: 33%; vertical-align: top; padding: 5px 10px; text-align: left;">
+                            <div style="margin-bottom: 30px;">ENDORSED BY:</div>
+                            <div style="border-bottom: 1px solid #000; min-height: 20px;">{{request.endorsed_by || ''}}</div>
+                            <div style="margin-top: 2px;">VP-Finance & Admin</div>
+                        </td>
+                        <td style="width: 33%; vertical-align: top; padding: 5px 0 5px 10px; text-align: left;">
+                            <div style="margin-bottom: 30px;">APPROVED BY:</div>
+                            <div style="border-bottom: 1px solid #000; min-height: 20px;">{{request.approved_by || ''}}</div>
+                            <div style="margin-top: 2px;">President</div>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+
+            <!-- Print-only Requirements Section -->
+            <div class="print-only" style="margin-top: 15px; padding-top: 10px; border-top: 2px solid #000;">
+                <div style="margin-bottom: 8px;"><strong style="font-size: 10pt;">REQUIREMENTS:</strong></div>
+                <table style="width: 100%; font-size: 9pt;">
+                    <tr>
+                        <td style="width: 50%; padding: 2px 0;">
+                            <input type="checkbox" ng-checked="request.training_agreement === 'Yes'" disabled> Training Agreement
+                        </td>
+                        <td style="width: 50%; padding: 2px 0;">
+                            <input type="checkbox" ng-checked="request.echo_seminar === 'Yes'" disabled> Echo Seminar on or before __________
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 2px 0;">
+                            <input type="checkbox" ng-checked="request.training_certificate === 'Yes'" disabled> Training Certificate
+                        </td>
+                        <td style="padding: 2px 0;">
+                            <input type="checkbox" ng-checked="request.post_examination === 'Yes'" disabled> Post Examination (if applicable) __________
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 2px 0;">
+                            <input type="checkbox" ng-checked="request.training_effectiveness === 'Yes'" disabled> Training Effectiveness
+                        </td>
+                        <td style="padding: 2px 0;">
+                            <input type="checkbox" ng-checked="request.other" disabled> Other: <span style="border-bottom: 1px solid #000; display: inline-block; min-width: 200px;">{{request.other || ''}}</span>
+                        </td>
+                    </tr>
+                </table>
+                <div style="text-align: right; margin-top: 20px; font-size: 8pt;">
+                    Form No. HRA-SLI-014 (Rev 0, Effective 10 July 2024)
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="row no-print" style="margin-top: 20px;">
+                <div class="col-md-12 text-right">
+                    <button type="button" class="btn btn-success" ng-click="saveTrainingRequest()" ng-if="!isViewMode">
+                        <i class="glyphicon glyphicon-floppy-disk"></i> Save Training Request
+                    </button>
+                    <button type="button" class="btn btn-default" ng-click="cancelRequest()">
+                        <i class="glyphicon glyphicon-remove"></i> {{isViewMode ? 'Close' : 'Cancel'}}
+                    </button>
+                </div>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<!-- Add Participants Modal -->
+<div class="modal fade" id="addParticipantsModal" tabindex="-1" role="dialog" style="z-index: 9999;">
+    <div class="modal-dialog modal-lg" role="document" style="width: 90%; max-width: 1000px; margin: 30px auto;">
+        <div class="modal-content">
+            <div class="modal-header" style="background-color: #337ab7; color: white;">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close" style="color: white; opacity: 0.8;">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+                <h4 class="modal-title">
+                    <i class="fa fa-users"></i> Add Participants
+                </h4>
+            </div>
+            <div class="modal-body" style="max-height: 500px; min-height: 500px; overflow-y: auto;">
+                <!-- Show selected division info -->
+                <div class="alert alert-info" style="margin-bottom: 15px;">
+                    <i class="fa fa-building"></i> 
+                    <strong>Division:</strong> {{selectedDivision.Div_name || selectedDivision.di_name}}<span ng-if="selectedDivision.dept_name"> ({{selectedDivision.dept_name}})</span>
+                </div>
+                
+                <!-- Employee lists -->
+                <div class="row">
+                    <!-- Left Column: Available Employees -->
+                    <div class="col-md-5">
+                        <h5 style="margin-top: 0; border-bottom: 2px solid #337ab7; padding-bottom: 5px;">
+                            <i class="fa fa-list"></i> Available Employees
+                        </h5>
+                        
+                        <!-- Search Box -->
+                        <div class="form-group">
+                            <input type="text" class="form-control input-sm" ng-model="searchAvailable" placeholder="Search employees...">
+                        </div>
+                        
+                        <!-- All Employees List -->
+                        <div style="max-height: 360px; overflow-y: auto; border: 1px solid #ddd; padding: 5px;">
+                            <div ng-repeat="emp in availableEmployees | filter:searchAvailable" style="padding: 5px; border-bottom: 1px solid #f0f0f0;">
+                                <label style="margin: 0; font-weight: normal; cursor: pointer;">
+                                    <input type="checkbox" ng-model="emp.selected" style="margin-right: 8px;">
+                                    <strong>{{emp.emp_code}}</strong> - {{emp.emp_fname}} {{emp.emp_lname}} {{emp.emp_suffix}}
+                                    <br>
+                                    <small class="text-muted" style="margin-left: 20px;">
+                                        <i class="fa fa-briefcase"></i> {{emp.position_level_des || emp.position_name || 'N/A'}}
+                                    </small>
+                                </label>
+                            </div>
+                            <div ng-if="(availableEmployees | filter:searchAvailable).length === 0" class="text-center text-muted" style="padding: 10px;">
+                                No matching employees
+                            </div>
+                        </div>
+                        
+                        <div ng-if="availableEmployees.length === 0" class="text-center text-muted" style="padding: 20px;">
+                            <i class="fa fa-info-circle"></i> No employees available
+                        </div>
+                    </div>
+                    
+                    <!-- Middle Column: Transfer Buttons -->
+                    <div class="col-md-2 text-center" style="display: flex; flex-direction: column; justify-content: center; align-items: center; padding-top: 80px;">
+                        <button type="button" class="btn btn-primary btn-sm" ng-click="moveToSelected()" title="Add selected employees" style="margin-bottom: 10px; width: 60px;">
+                            <i class="fa fa-arrow-right"></i>
+                        </button>
+                        <button type="button" class="btn btn-default btn-sm" ng-click="moveToAvailable()" title="Remove selected participants" style="width: 60px;">
+                            <i class="fa fa-arrow-left"></i>
+                        </button>
+                    </div>
+                    
+                    <!-- Right Column: Selected Participants -->
+                    <div class="col-md-5">
+                        <h5 style="margin-top: 0; border-bottom: 2px solid #5cb85c; padding-bottom: 5px;">
+                            <i class="fa fa-check-square-o"></i> Selected Participants ({{selectedParticipants.length}})
+                        </h5>
+                        
+                        <!-- Search Box -->
+                        <div class="form-group">
+                            <input type="text" class="form-control input-sm" ng-model="searchSelected" placeholder="Search selected...">
+                        </div>
+                        
+                        <div style="max-height: 380px; overflow-y: auto; border: 1px solid #ddd; padding: 5px; background-color: #f9f9f9;">
+                            <div ng-repeat="emp in selectedParticipants | filter:searchSelected" style="padding: 5px; border-bottom: 1px solid #e0e0e0; background-color: white; margin-bottom: 3px;">
+                                <label style="margin: 0; font-weight: normal; cursor: pointer;">
+                                    <input type="checkbox" ng-model="emp.selectedForRemoval" style="margin-right: 8px;">
+                                    <strong>{{emp.emp_code}}</strong> - {{emp.emp_fname}} {{emp.emp_lname}} {{emp.emp_suffix}}
+                                    <br>
+                                    <small class="text-muted" style="margin-left: 20px;">
+                                        <i class="fa fa-briefcase"></i> {{emp.position_level_des || emp.position_name || 'N/A'}}
+                                    </small>
+                                </label>
+                            </div>
+                            <div ng-if="selectedParticipants.length === 0" class="text-center text-muted" style="padding: 20px;">
+                                <i class="fa fa-info-circle"></i> No participants selected yet
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">
+                    <i class="fa fa-times"></i> Cancel
+                </button>
+                <button type="button" class="btn btn-primary" ng-click="saveParticipants()" ng-disabled="selectedParticipants.length === 0">
+                    <i class="fa fa-plus"></i> Add Participants
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

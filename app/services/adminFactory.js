@@ -5332,7 +5332,17 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
     }
 
     // ADDED: October 21, 2025 - Get employees by division_list.id
-    adminFactory.getEmployeesByDivisionId = function(divisionId) {
+    // UPDATED: January 2, 2026 - Add optional section_id parameter for section head filtering
+    adminFactory.getEmployeesByDivisionId = function(divisionId, sectionId) {
+        var requestData = {
+            "division_id": divisionId
+        };
+        
+        // Add section_id if provided (for section heads)
+        if (sectionId) {
+            requestData.section_id = sectionId;
+        }
+        
         return $http({
             withCredentials: false,
             method: 'post',
@@ -5340,9 +5350,7 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
             headers: {
                 'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
             },
-            data: {
-                "division_id": divisionId
-            }
+            data: requestData
         });
     }
 
@@ -5492,7 +5500,19 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
     }
 
     // CREATED: December 18, 2025 - Get participants for enrollment
-    adminFactory.getEnrollmentParticipants = function(trainingPlanId, courseId, divId) {
+    // UPDATED: January 2, 2026 - Add optional section_id parameter for section head filtering
+    adminFactory.getEnrollmentParticipants = function(trainingPlanId, courseId, divId, sectionId) {
+        var requestData = {
+            "training_plan_id": trainingPlanId,
+            "course_id": courseId,
+            "div_id": divId
+        };
+        
+        // Add section_id if provided (for section heads)
+        if (sectionId) {
+            requestData.section_id = sectionId;
+        }
+        
         return $http({
             withCredentials: false,
             method: 'post',
@@ -5500,11 +5520,7 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
             headers: {
                 'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
             },
-            data: {
-                "training_plan_id": trainingPlanId,
-                "course_id": courseId,
-                "div_id": divId
-            }
+            data: requestData
         });
     }
 
@@ -5533,6 +5549,49 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
             data: enrollmentData
         });
     }
+
+    // ADDED: January 2, 2026 - Delete Training Enrollment
+    adminFactory.deleteTrainingEnrollment = function(enrollmentDivId) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/deleteTrainingEnrollment',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: { enrollment_div_id: enrollmentDivId }
+        });
+    };
+
+    // ADDED: January 2, 2026 - Get enrolled participants for specific course/schedule
+    adminFactory.getEnrolledParticipantsByCourseSchedule = function(trainingPlanId, courseId, trainingScheduleId) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/getEnrolledParticipantsByCourseSchedule',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: {
+                training_plan_id: trainingPlanId,
+                course_id: courseId,
+                training_schedule_id: trainingScheduleId
+            }
+        });
+    };
+
+    // ADDED: January 2, 2026 - Get single employee info by emp_code
+    adminFactory.getEmployeeInfo = function(empCode) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/getEmployeeInfoByCode',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: { emp_code: empCode }
+        });
+    };
 
     adminFactory.checkExistingTrainingPlanDiv = function(data) {
         return $http({
@@ -6343,6 +6402,92 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
             }
         });
     }
+
+    // Training Request CRUD Methods - 251229
+    // Get all training requests
+    adminFactory.getTrainingRequests = function() {
+        return $http({
+            withCredentials: false,
+            method: 'get',
+            url: urlBase + '/getTrainingRequests',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            }
+        });
+    }
+
+    // Get training request by ID
+    adminFactory.getTrainingRequestById = function(id) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/getTrainingRequestById',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: {
+                "id": id
+            }
+        });
+    }
+
+    // Insert new training request
+    adminFactory.insertTrainingRequest = function(requestData) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/insertTrainingRequest',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: requestData
+        });
+    }
+
+    // Update training request
+    adminFactory.updateTrainingRequest = function(requestData) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/updateTrainingRequest',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: requestData
+        });
+    }
+
+    // Delete training request
+    adminFactory.deleteTrainingRequest = function(id) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/deleteTrainingRequest',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: {
+                "id": id
+            }
+        });
+    }
+
+    // Update training request status
+    adminFactory.updateTrainingRequestStatus = function(id, status) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/updateTrainingRequestStatus',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: {
+                "id": id,
+                "status": status
+            }
+        });
+    }
+    // End Training Request Methods
 
     return adminFactory;
 });
