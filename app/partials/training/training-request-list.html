@@ -36,53 +36,63 @@
                             <thead>
                                 <tr>
                                     <th>Training Course</th>
-                                    <th>Classification</th>
-                                    <th>Training Date</th>
-                                    <th>Date From - To</th>
-                                    <th>No. Hours</th>
-                                    <th>Venue</th>
+                                    <th>Department</th>
+                                    <th>Division</th>
+                                    <th>Created By</th>
+                                    <th>Created At</th>
                                     <th>Status</th>
                                     <th></th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr dir-paginate="request in trainingRequests|filter:searchText|filter:customFilter|itemsPerPage:10 track by request.id">
-                                    <td><strong>{{request.training_course}}</strong></td>
-                                    <td>{{request.classification}}</td>
-                                    <td>{{request.training_date | date:'MMM dd, yyyy'}}</td>
-                                    <td>
-                                        <span ng-if="request.date_from && request.date_to">
-                                            {{request.date_from | date:'MMM dd, yyyy'}} - {{request.date_to | date:'MMM dd, yyyy'}}
-                                        </span>
-                                        <span ng-if="!request.date_from || !request.date_to" class="text-muted">-</span>
-                                    </td>
-                                    <td>{{request.no_hours || '-'}}</td>
-                                    <td>{{request.venue || '-'}}</td>
-                                    <td>
+                                <tr dir-paginate="request in trainingRequests|filter:searchText|filter:customFilter|itemsPerPage:10 track by request.id" style="vertical-align: middle;">
+                                    <td style="vertical-align: middle;"><strong>{{request.training_course}}</strong></td>
+                                    <td style="vertical-align: middle;">{{request.dept_name || '-'}}</td>
+                                    <td style="vertical-align: middle;">{{request.Div_name || request.di_name || '-'}}</td>
+                                    <td style="vertical-align: middle;">{{request.created_by || '-'}}</td>
+                                    <td style="vertical-align: middle;">{{request.created_at | date:'MMM dd, yyyy'}}</td>
+                                    <td style="vertical-align: middle;">
                                         <span class="label" ng-class="{
-                                            'label-warning': request.status == 'Pending',
-                                            'label-success': request.status == 'Approved',
-                                            'label-danger': request.status == 'Rejected',
-                                            'label-info': request.status == 'Draft',
-                                            'label-default': !request.status
+                                            'label-default': request.status == 'D',
+                                            'label-info': request.status == 'R' || request.status == 'E',
+                                            'label-success': request.status == 'A'
                                         }">
-                                            {{request.status || 'Draft'}}
+                                            <span ng-if="request.status == 'D'" style="color: white;">Draft</span>
+                                            <span ng-if="request.status == 'R'" style="color: white;">Recommended</span>
+                                            <span ng-if="request.status == 'E'" style="color: white;">Endorsed</span>
+                                            <span ng-if="request.status == 'A'" style="color: white;">Approved</span>
                                         </span>
                                     </td>
-                                    <td>
-                                        <button class="btn btn-primary btn-xs" ng-click="viewRequest(request.id)" title="View">
-                                            &nbsp View &nbsp
-                                        </button>
-                                        <button class="btn btn-warning btn-xs" ng-click="editRequest(request.id)" title="Edit">
+                                    <td style="vertical-align: middle;">
+                                        <!-- Draft status: Show Edit and Delete -->
+                                        <button class="btn btn-warning btn-xs" ng-click="editRequest(request.id)" title="Edit" ng-if="request.status == 'D'">
                                             &nbsp Edit &nbsp
                                         </button>
-                                        <button class="btn btn-danger btn-xs" ng-click="deleteRequest(request.id, request.training_course)" title="Delete">
+                                        <button class="btn btn-danger btn-xs" ng-click="deleteRequest(request.id, request.training_course)" title="Delete" ng-if="request.status == 'D'">
                                             Delete
+                                        </button>
+                                        
+                                        <!-- Recommended status: Show View and Cancel -->
+                                        <button class="btn btn-primary btn-xs" ng-click="viewRequest(request.id)" title="View" ng-if="request.status == 'R'">
+                                            &nbsp View &nbsp
+                                        </button>
+                                        <button class="btn btn-warning btn-xs" ng-click="withdrawRequest(request.id, request.training_course)" title="Withdraw Recommendation" ng-if="request.status == 'R'">
+                                            Cancel
+                                        </button>
+
+                                        <!-- Endorsed status: Show View only -->
+                                        <button class="btn btn-primary btn-xs" ng-click="viewRequest(request.id)" title="View" ng-if="request.status == 'E'">
+                                            &nbsp View &nbsp
+                                        </button>
+
+                                        <!-- Approved status: Show View only -->
+                                        <button class="btn btn-success btn-xs" ng-click="viewRequest(request.id)" title="View" ng-if="request.status == 'A'">
+                                            &nbsp View &nbsp
                                         </button>
                                     </td>
                                 </tr>
                                 <tr ng-if="(trainingRequests | filter:searchText | filter:customFilter).length <= 0">
-                                    <td colspan="8">No result (0 found)</td>
+                                    <td colspan="7">No result (0 found)</td>
                                 </tr>
                             </tbody>
                         </table>

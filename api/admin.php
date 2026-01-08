@@ -3588,7 +3588,6 @@ function deleteToHeads(){
 	echo json_encode($data);
 }
 
-
 function getAllUsers(){ 
 	$data = array();
 	$sql = "SELECT emp_code, sur_name, given_name, mi_name, emp_status, emp_email, u_code FROM Employee_list ORDER BY emp_code ASC";
@@ -11505,6 +11504,95 @@ function getAllPositionsLvl(){
 	// 	$positions = array();
 	// }
 	// echo json_encode(utf8ize($data));
+}
+
+
+function getPendingApprovalCount(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$empCode = $data['empCode'];
+	$oldApproverId = $data['oldApproverId'];
+	$approvalType = $data['approvalType']; // 'ot', 'leave', 'ob', 'cws'
+	
+	// Determine table and column names based on approval type
+	$tableConfig = array(
+		'ot' => array('table' => 'ot_header', 'crt_id' => 'ot_crt_id', 'status' => 'ot_hdr_status'),
+		'leave' => array('table' => 'leave_table', 'crt_id' => 'lv_emp_code', 'status' => 'lv_status'),
+		'ob' => array('table' => 'ob_header', 'crt_id' => 'ob_crt_id', 'status' => 'ob_hdr_status'),
+		'cws' => array('table' => 'cws_header', 'crt_id' => 'cws_crt_id', 'status' => 'cws_status')
+	);
+	
+	if(!isset($tableConfig[$approvalType])){
+		echo json_encode(array('count' => 0, 'error' => 'Invalid approval type'));
+		return;
+	}
+	
+	$config = $tableConfig[$approvalType];
+	
+	$sql = "SELECT COUNT(*) as pending_count 
+			FROM " . $config['table'] . " 
+			WHERE " . $config['crt_id'] . " = ? 
+			AND approver = ? 
+			AND " . $config['status'] . " = 'FA'";
+	
+	try{
+		$db = getConnection();
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array($empCode, $oldApproverId));
+		$row = $stmt->fetch();
+		
+		echo json_encode(array('count' => $row['pending_count']));
+	}catch(PDOException $e) {
+		echo '{"error":{"text":"'. $e->getMessage() .'"}}'; 
+	}
+}
+
+function updatePendingApprovers(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$empCode = $data['empCode'];
+	$oldApproverId = $data['oldApproverId'];
+	$newApproverId = $data['newApproverId'];
+	$approvalType = $data['approvalType']; // 'ot', 'leave', 'ob', 'cws'
+	
+	// Determine table and column names based on approval type
+	$tableConfig = array(
+		'ot' => array('table' => 'ot_header', 'crt_id' => 'ot_crt_id', 'status' => 'ot_hdr_status'),
+		'leave' => array('table' => 'leave_table', 'crt_id' => 'lv_emp_code', 'status' => 'lv_status'),
+		'ob' => array('table' => 'ob_header', 'crt_id' => 'ob_crt_id', 'status' => 'ob_hdr_status'),
+		'cws' => array('table' => 'cws_header', 'crt_id' => 'cws_crt_id', 'status' => 'cws_status')
+	);
+	
+	if(!isset($tableConfig[$approvalType])){
+		echo json_encode(array('message' => 'failed', 'error' => 'Invalid approval type'));
+		return;
+	}
+	
+	$config = $tableConfig[$approvalType];
+	
+	$sql = "UPDATE " . $config['table'] . " 
+			SET approver = ? 
+			WHERE " . $config['crt_id'] . " = ? 
+			AND approver = ? 
+			AND " . $config['status'] . " = 'FA'";
+	
+	try{
+		$db = getConnection();
+		$stmt = $db->prepare($sql);
+		if($stmt->execute(array($newApproverId, $empCode, $oldApproverId))){
+			echo json_encode(array('message' => 'success', 'updated' => $stmt->rowCount()));
+		}else{
+			echo json_encode(array('message' => 'failed'));
+		}
+	}catch(PDOException $e) {
+		echo '{"error":{"text":"'. $e->getMessage() .'"}}'; 
+	}
 }
 
 ?>

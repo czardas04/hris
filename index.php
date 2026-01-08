@@ -121,13 +121,13 @@
 								</ul>
 							</li>
 							<!-- Training Menu - 251016 --> 
-							<li class="dropdown">
+							<li ng-if="authentication.isAuth" class="dropdown">
 								<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-expanded="false" aria-haspopup="true">Training <span class="caret"></span></a>
 								<ul class="dropdown-menu" role="menu">
 									<li ng-if="authentication.isHr" ><a ui-sref="master-training-plan">Master Training Plan</a></li>
-									<li ng-if="authentication.position != 'rnkNfile'"><a ui-sref="training-plan-list" >Training Plan</a></li>
-									<li ng-if="authentication.position != 'rnkNfile'"><a ui-sref="training-enrollment-list">Training Enrollment</a></li>
-									<li ng-if="authentication.position != 'rnkNfile'"><a ui-sref="training-request-list">Training Request</a></li>
+									<li ng-if="authentication.isCompanyHead || authentication.isDepartmentHead || authentication.isDivisionHead || authentication.isSectionHead"><a ui-sref="training-plan-list" >Training Plan</a></li>
+									<li ng-if="authentication.isCompanyHead || authentication.isDepartmentHead || authentication.isDivisionHead || authentication.isSectionHead"><a ui-sref="training-enrollment-list">Training Enrollment</a></li>
+									<li ng-if="authentication.isCompanyHead || authentication.isDepartmentHead || authentication.isDivisionHead || authentication.isSectionHead"><a ui-sref="training-request-list">Training Request</a></li>
 								</ul>
 							</li>
 							<!-- End Training Menu -->

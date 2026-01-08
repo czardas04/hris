@@ -1,5 +1,75 @@
-<!-- Training Request Form - Created: December 29, 2025 -->
+<!-- Training Request Form - Created: December 29, 2025 | Updated: January 8, 2026 10:00 AM -->
 <style>
+    /* Approval Stepper Styles */
+    .stepper {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        position: relative;
+        padding: 20px 0;
+    }
+    
+    .step {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        z-index: 1;
+        flex: 0 0 auto;
+    }
+    
+    .step-circle {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background-color: #e0e0e0;
+        border: 3px solid #e0e0e0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        color: #999;
+        transition: all 0.3s ease;
+        margin-bottom: 10px;
+    }
+    
+    .step.active .step-circle {
+        background-color: #5bc0de;
+        border-color: #5bc0de;
+        color: white;
+    }
+    
+    .step.completed .step-circle {
+        background-color: #5cb85c;
+        border-color: #5cb85c;
+        color: white;
+    }
+    
+    .step-label {
+        font-weight: bold;
+        font-size: 13px;
+        text-align: center;
+        margin-bottom: 3px;
+        color: #333;
+    }
+    
+    .step-date {
+        font-size: 11px;
+        color: #666;
+        text-align: center;
+    }
+    
+    .step-line {
+        flex: 1;
+        height: 3px;
+        background-color: #e0e0e0;
+        margin: 0 -10px;
+        margin-bottom: 60px;
+    }
+    
+    .step-line.completed {
+        background-color: #5cb85c;
+    }
+    
     @media print {
         /* Hide all navigation and UI elements */
         .no-print { display: none !important; }
@@ -87,7 +157,7 @@
 </style>
 
 <!-- Header -->
-<div class="row no-print">
+<div class="row no-print" style="margin-left: 10%; margin-right: 10%;">
     <div class="col-lg-12">
         <div class="page-header">
             <h3>
@@ -98,11 +168,8 @@
                     <button class="btn btn-primary btn-sm" ng-click="printForm()">
                         <i class="glyphicon glyphicon-print"></i> Print
                     </button>
-                    <button class="btn btn-success btn-sm" ng-click="saveTrainingRequest()" ng-if="!isViewMode">
-                        <i class="glyphicon glyphicon-floppy-disk"></i> Save
-                    </button>
                     <button class="btn btn-default btn-sm" ng-click="cancelRequest()">
-                        <i class="glyphicon glyphicon-remove"></i> Back
+                        <i class="glyphicon glyphicon-arrow-left"></i> Back
                     </button>
                 </div>
             </h3>
@@ -111,7 +178,7 @@
 </div>
 
 <!-- Print Header -->
-<div class="print-only form-header">
+<div class="print-only form-header" style="margin-left: 10%; margin-right: 10%;">
     <img src="contents/images/aspac-logo.png" alt="Logo" style="height: 50px; margin-bottom: 5px;" onerror="this.style.display='none'">
     <h3 style="margin: 2px 0; font-size: 14pt;"><strong>SUPERHAWK LOGISTICS, INC.</strong></h3>
     <h4 style="margin: 2px 0; font-size: 10pt;">HR & ADMIN DIVISION</h4>
@@ -119,27 +186,54 @@
 </div>
 
 <div class="row">
-    <div class="col-lg-10 col-lg-offset-1 col-md-12">
+    <div class="col-lg-10 col-lg-offset-1 col-md-12" style="margin-left: 10%; margin-right: 10%;">
         <form name="trainingRequestForm" novalidate>
             
+            <!-- Approval Stepper (only show for submitted requests) -->
+            <div class="no-print" ng-if="request.status && request.status !== 'D' && requestId !== 'new'" style="margin-bottom: 20px; margin-left: 10%; margin-right: 10%;">
+                <h4 style="margin-top: 0; margin-bottom: 15px;">Approval Progress</h4>
+                <ul class="step-wizard-list">
+                    <li ng-repeat="step in approvalSteps" class="step-wizard-item" ng-class="step.status">
+                        <div style="display: inline-block;">
+                            <div>
+                                <!-- Circle with number inside -->
+                                <span class="progress-count" ng-class="{'pending': step.status === 'pending', 'current': step.status === 'current', 'completed': step.status === 'completed'}">
+                                    {{ step.stepNumber }}
+                                </span>
+                            </div>
+                            <div style="display: inline-block;">
+                                <div>  
+                                    <span class="progress-label" style="font-weight:bold;">{{step.statusLabel }}</span>
+                                </div>
+                                <div>
+                                    <span class="progress-date">{{step.approver || '' }}</span>
+                                    <br>
+                                    <span class="progress-date">{{step.date | date:'MMM dd, yyyy' || '' }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+            
             <!-- Basic Information -->
-            <div class="form-section">
+            <div class="form-section" style="margin-left: 10%; margin-right: 10%;">
                 <h4 class="no-print">Training Information</h4>
                 <div class="row">
-                    <div class="col-md-6">
+                    <div class="col-md-4">
                         <div class="form-group">
                             <label>Training Course: <span class="text-danger">*</span></label>
                             <input type="text" class="form-control" ng-model="request.training_course" 
                                    placeholder="Enter training course name" required ng-disabled="isViewMode">
                         </div>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <div class="form-group">
                             <label>Date:</label>
                             <input type="date" class="form-control" ng-model="request.training_date" ng-disabled="isViewMode">
                         </div>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <div class="form-group">
                             <label>No. of Hours:</label>
                             <input type="number" step="0.5" class="form-control" ng-model="request.no_hours" placeholder="0" ng-disabled="isViewMode">
@@ -156,7 +250,10 @@
                             </label>
                         </div>
                     </div>
-                    <div class="col-md-8">
+                </div>
+
+                <div class="row">
+                    <div class="col-md-12">
                         <div class="form-group">
                             <label>Resource Person:</label>
                             <input type="text" class="form-control" ng-model="request.resource_person" 
@@ -176,52 +273,55 @@
                 </div>
 
                 <div class="row">
-                    <div class="col-md-3">
-                        <div class="form-group">
-                            <label>Date from:</label>
-                            <input type="date" class="form-control" ng-model="request.date_from" ng-disabled="isViewMode">
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="form-group">
-                            <label>Date to:</label>
-                            <input type="date" class="form-control" ng-model="request.date_to" ng-disabled="isViewMode">
-                        </div>
-                    </div>
-                    <div class="col-md-6">
+                    <div class="col-md-12">
                         <div class="form-group">
                             <label>Venue:</label>
                             <textarea class="form-control" ng-model="request.venue" placeholder="Enter venue" ng-disabled="isViewMode" rows="3"></textarea>
                         </div>
                     </div>
                 </div>
+
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label>Date from:</label>
+                            <input type="date" class="form-control" ng-model="request.date_from" ng-disabled="isViewMode">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label>Date to:</label>
+                            <input type="date" class="form-control" ng-model="request.date_to" ng-disabled="isViewMode">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label>Time:</label>
+                            <input type="time" class="form-control" ng-model="newFormattedTime" ng-disabled="isViewMode">
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <!-- Cost -->
-            <div class="form-section">
+            <div class="form-section" style="margin-left: 10%; margin-right: 10%;">
                 <div class="row">
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <div class="form-group">
                             <label>Registration Fee:</label>
                             <input type="number" step="0.01" class="form-control" ng-model="request.reg_fee" placeholder="0.00" ng-disabled="isViewMode">
                         </div>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <div class="form-group">
                             <label>Transportation:</label>
                             <input type="number" step="0.01" class="form-control" ng-model="request.transportation" placeholder="0.00" ng-disabled="isViewMode">
                         </div>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <div class="form-group">
                             <label>Food per diem:</label>
                             <input type="number" step="0.01" class="form-control" ng-model="request.food" placeholder="0.00" ng-disabled="isViewMode">
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="form-group">
-                            <label>Time:</label>
-                            <input type="time" class="form-control" ng-model="request.training_time" ng-disabled="isViewMode">
                         </div>
                     </div>
                 </div>
@@ -243,10 +343,10 @@
             </div>
 
             <!-- Division Selector (for Department Head only) -->
-            <div class="form-section" ng-if="isDepartmentHead && !isViewMode">
+            <div class="form-section" ng-if="isDepartmentHead && !isViewMode" style="margin-left: 10%; margin-right: 10%;">
                 <div class="row">
                     <div class="col-md-12">
-                        <div class="alert alert-info">
+                        <div class="alert alert-info" ng-if="isDepartmentHead">
                             <strong><i class="fa fa-info-circle"></i> Division Selection:</strong> As a Department Head, please select the division for this training request.
                         </div>
                         <div class="form-group">
@@ -258,14 +358,13 @@
                                     required>
                                 <option value="">-- Select Division --</option>
                             </select>
-                            <small class="text-muted" ng-if="selection.division">Selected: {{selection.division.di_name || selection.division.Div_name}}</small>
                         </div>
                     </div>
                 </div>
             </div>
 
             <!-- Division Info (for Division Head - auto-selected) -->
-            <div class="form-section" ng-if="!isDepartmentHead && selection.division && !isViewMode">
+            <div class="form-section" ng-if="!isDepartmentHead && selection.division && !isViewMode" style="margin-left: 10%; margin-right: 10%;">
                 <div class="row">
                     <div class="col-md-12">
                         <div class="alert alert-success">
@@ -276,7 +375,7 @@
             </div>
 
             <!-- Participants & Justification -->
-            <div class="form-section">
+            <div class="form-section" style="margin-left: 10%; margin-right: 10%;">
                 <div class="row">
                     <div class="col-md-12">
                         <div class="form-group">
@@ -329,7 +428,7 @@
             </div>
 
             <!-- Requirements -->
-            <div class="form-section">
+            <div class="form-section" style="margin-left: 10%; margin-right: 10%;">
                 <div class="row">
                     <div class="col-md-6">
                         <div class="checkbox">
@@ -351,7 +450,7 @@
                         </div>
                         <div class="form-group" style="margin-top: 10px;">
                             <label>Other:</label>
-                            <input type="text" class="form-control" ng-model="request.other" placeholder="Specify other requirements" ng-disabled="isViewMode">
+                            <textarea class="form-control" ng-model="request.other" placeholder="Specify other requirements" ng-disabled="isViewMode" rows="2"></textarea>
                         </div>
                     </div>
                 </div>
@@ -367,16 +466,22 @@
                         <td style="width: 33%; vertical-align: top; padding: 5px 10px 5px 0; text-align: left;">
                             <div style="margin-bottom: 30px;">RECOMMENDED BY:</div>
                             <div style="border-bottom: 1px solid #000; min-height: 20px;">{{request.recommended_by || ''}}</div>
+                            <div style="margin-top: 2px;">Electronically Signed</div>
+                            <div style="margin-top: 2px;">Date: {{request.recommended_date | date:'MM/dd/yyyy'}}</div>
                             <div style="margin-top: 2px;">Signature over Printed Name</div>
                         </td>
                         <td style="width: 33%; vertical-align: top; padding: 5px 10px; text-align: left;">
                             <div style="margin-bottom: 30px;">ENDORSED BY:</div>
                             <div style="border-bottom: 1px solid #000; min-height: 20px;">{{request.endorsed_by || ''}}</div>
+                            <div style="margin-top: 2px;">Electronically Signed</div>
+                            <div style="margin-top: 2px;">Date: {{request.endorsed_date | date:'MM/dd/yyyy'}}</div>
                             <div style="margin-top: 2px;">VP-Finance & Admin</div>
                         </td>
                         <td style="width: 33%; vertical-align: top; padding: 5px 0 5px 10px; text-align: left;">
                             <div style="margin-bottom: 30px;">APPROVED BY:</div>
                             <div style="border-bottom: 1px solid #000; min-height: 20px;">{{request.approved_by || ''}}</div>
+                            <div style="margin-top: 2px;">Electronically Signed</div>
+                            <div style="margin-top: 2px;">Date: {{request.approved_date | date:'MM/dd/yyyy'}}</div>
                             <div style="margin-top: 2px;">President</div>
                         </td>
                     </tr>
@@ -418,13 +523,35 @@
             </div>
 
             <!-- Action Buttons -->
-            <div class="row no-print" style="margin-top: 20px;">
+            <div class="row no-print" style="margin-top: 20px; margin-left: 10%; margin-right: 10%;">
                 <div class="col-md-12 text-right">
-                    <button type="button" class="btn btn-success" ng-click="saveTrainingRequest()" ng-if="!isViewMode">
-                        <i class="glyphicon glyphicon-floppy-disk"></i> Save Training Request
+                    <!-- Draft/New Request Buttons -->
+                    <button type="button" class="btn btn-warning" ng-click="saveTrainingRequest('D')" ng-if="!isViewMode && requestId === 'new'">
+                        <i class="glyphicon glyphicon-floppy-disk"></i> Save as Draft
                     </button>
+                    <button type="button" class="btn btn-primary" ng-click="updateTrainingRequest()" ng-if="!isViewMode && requestId !== 'new' && request.status === 'D'">
+                        <i class="glyphicon glyphicon-floppy-disk"></i> Update Training Request
+                    </button>
+                    <button type="button" class="btn btn-success" ng-click="saveTrainingRequest('R')" ng-if="!isViewMode && (requestId === 'new' || request.status === 'D')">
+                        <i class="glyphicon glyphicon-send"></i> Submit Training Request
+                    </button>
+                    
+                    <!-- Approval Buttons -->
+                    <button type="button" class="btn btn-info" ng-click="endorseRequest()" ng-if="(!isViewMode || isApprovalMode) && request.status === 'R' && authentication.userAccount === request.endorsed_by">
+                        <i class="glyphicon glyphicon-ok-sign"></i> Endorse Request
+                    </button>
+                    <button type="button" class="btn btn-success" ng-click="approveRequest()" ng-if="(!isViewMode || isApprovalMode) && request.status === 'E' && authentication.userAccount === request.approved_by">
+                        <i class="glyphicon glyphicon-thumbs-up"></i> Approve Request
+                    </button>
+                    
+                    <!-- Revert Button -->
+                    <button type="button" class="btn btn-warning" ng-click="showRevertModal()" ng-if="(!isViewMode || isApprovalMode) && request.status !== 'D' && (authentication.userAccount === request.recommended_by || authentication.userAccount === request.endorsed_by || authentication.userAccount === request.approved_by)">
+                        <i class="glyphicon glyphicon-refresh"></i> Reverted
+                    </button>
+                    
+                    <!-- Cancel/Back Button -->
                     <button type="button" class="btn btn-default" ng-click="cancelRequest()">
-                        <i class="glyphicon glyphicon-remove"></i> {{isViewMode ? 'Close' : 'Cancel'}}
+                        <i ng-class="isViewMode ? 'glyphicon glyphicon-arrow-left' : 'glyphicon glyphicon-remove'"></i> {{isViewMode ? 'Back' : 'Cancel'}}
                     </button>
                 </div>
             </div>
@@ -532,6 +659,40 @@
                 </button>
                 <button type="button" class="btn btn-primary" ng-click="saveParticipants()" ng-disabled="selectedParticipants.length === 0">
                     <i class="fa fa-plus"></i> Add Participants
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Revert Request Modal -->
+<div class="modal fade" id="revertModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header" style="background-color: #f0ad4e; color: white;">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close" style="color: white; opacity: 0.8;">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+                <h4 class="modal-title">
+                    <i class="glyphicon glyphicon-refresh"></i> Revert Training Request
+                </h4>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-warning">
+                    <i class="glyphicon glyphicon-warning-sign"></i>
+                    <strong>Warning:</strong> This will revert the training request back to Draft status.
+                </div>
+                <div class="form-group">
+                    <label for="revertReason">Reason for Reverting:</label>
+                    <textarea id="revertReason" class="form-control" ng-model="revertReason" rows="4" placeholder="Please provide a reason for reverting this training request..." required></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">
+                    <i class="glyphicon glyphicon-remove"></i> Cancel
+                </button>
+                <button type="button" class="btn btn-warning" ng-click="revertRequest()" ng-disabled="!revertReason || revertReason.trim() === ''">
+                    <i class="glyphicon glyphicon-refresh"></i> Revert Request
                 </button>
             </div>
         </div>

@@ -15,11 +15,13 @@ app.controller('trainingApprovalsController', ['$scope', '$http', '$state', '$st
     $scope.masterTrainingPlans = [];
     $scope.trainingPlans = [];
     $scope.enrollments = [];
+    $scope.trainingRequests = [];
     
     // Counts for badges
     $scope.masterPlanCount = 0;
     $scope.trainingPlanCount = 0;
     $scope.enrollmentCount = 0;
+    $scope.trainingRequestCount = 0;
     
     // Default to Training Plan tab, will switch to Master Plan if user has those approvals
     $scope.activeTab = 'trainingPlan';
@@ -28,6 +30,7 @@ app.controller('trainingApprovalsController', ['$scope', '$http', '$state', '$st
     $scope.masterPlanStatusFilter = ''; // Default to All Status (empty string shows all)
     $scope.trainingPlanStatusFilter = ''; // Default to All Status
     $scope.enrollmentStatusFilter = 'P'; // Default to Pending
+    $scope.trainingRequestStatusFilter = ''; // Default to All Status
     
     // Set active tab function
     $scope.setActiveTab = function(tab, $event) {
@@ -51,6 +54,9 @@ app.controller('trainingApprovalsController', ['$scope', '$http', '$state', '$st
         } else if (tab === 'enrollment' && $scope.enrollments.length === 0) {
             console.log('Loading enrollments...');
             $scope.loadEnrollments();
+        } else if (tab === 'trainingRequest' && $scope.trainingRequests.length === 0) {
+            console.log('Loading training requests...');
+            $scope.loadTrainingRequests();
         }
     };
     
@@ -193,6 +199,163 @@ app.controller('trainingApprovalsController', ['$scope', '$http', '$state', '$st
         $scope.enrollments = [];
         $scope.enrollmentCount = 0;
         console.log('Training enrollments loaded (empty for now - API not implemented)');
+    };
+
+    // Load Training Requests for Approval
+    $scope.loadTrainingRequests = function() {
+        console.log('Fetching training requests for approval from API...');
+        
+        adminFactory.getTrainingRequestsForApproval($scope.currentUserId)
+            .then(function(response) {
+                if (response.data && Array.isArray(response.data)) {
+                    $scope.trainingRequests = response.data;
+                    // Count based on user's role - requests where user is the current approver
+                    $scope.trainingRequestCount = $scope.trainingRequests.filter(function(request) {
+                        return ((request.status === 'R' && request.endorsed_by === $scope.currentUserId) ||
+                                (request.status === 'E' && request.approved_by === $scope.currentUserId));
+                    }).length;
+                    
+                    console.log('Training requests loaded:', $scope.trainingRequests.length, 'total,', $scope.trainingRequestCount, 'pending approval');
+                } else {
+                    $scope.trainingRequests = [];
+                    $scope.trainingRequestCount = 0;
+                    console.log('No training requests returned from API or invalid response');
+                }
+            })
+            .catch(function(error) {
+                console.error('Error loading training requests:', error);
+                $scope.trainingRequests = [];
+                $scope.trainingRequestCount = 0;
+                bootbox.alert('Error loading training requests. Please try again.');
+            });
+    };
+
+    // Filter function for training requests by status
+    $scope.filterTrainingRequestsByStatus = function(request) {
+        if (!$scope.trainingRequestStatusFilter) {
+            return true; // Show all if no filter selected
+        }
+        return request.status === $scope.trainingRequestStatusFilter;
+    };
+
+    // Training Request Approval Functions
+    
+    // View Training Request
+    $scope.viewTrainingRequest = function(requestId, approvalMode) {
+        var params = { requestId: requestId };
+        if (approvalMode) {
+            params.approvalMode = 'true';  // Use string instead of boolean
+            params.returnTo = 'approvals-training';  // Correct state name
+        }
+        console.log('Navigating with params:', params);
+        $state.go('training-request-form', params);
+    };
+
+    // Approve Training Request (handles both endorse and approve)
+    $scope.approveTrainingRequestAction = function(requestId, action) {
+        var actionText = action === 'endorse' ? 'endorse' : 'approve';
+        var actionTitle = action === 'endorse' ? 'Endorse' : 'Approve';
+        
+        bootbox.confirm({
+            title: '<i class="fa fa-check-circle"></i> ' + actionTitle + ' Training Request',
+            message: '<p>Are you sure you want to ' + actionText + ' this training request?</p>',
+            buttons: {
+                confirm: {
+                    label: '<i class="fa fa-check"></i> Yes, ' + actionTitle,
+                    className: action === 'endorse' ? 'btn-success' : 'btn-primary'
+                },
+                cancel: {
+                    label: '<i class="fa fa-times"></i> Cancel',
+                    className: 'btn-default'
+                }
+            },
+            callback: function(result) {
+                if (result) {
+                    var requestData = {
+                        id: requestId,
+                        userAccount: $scope.currentUserId,
+                        action: action
+                    };
+                    
+                    adminFactory.approveTrainingRequest(requestData)
+                        .then(function(response) {
+                            if (response.data && response.data.success) {
+                                bootbox.alert({
+                                    title: '<i class="fa fa-check-circle text-success"></i> Success',
+                                    message: '<p>' + response.data.message + '</p>',
+                                    callback: function() {
+                                        // Reload training requests
+                                        $scope.loadTrainingRequests();
+                                    }
+                                });
+                            } else {
+                                bootbox.alert({
+                                    title: '<i class="fa fa-exclamation-triangle text-danger"></i> Error',
+                                    message: '<p>' + (response.data.error || 'Failed to ' + actionText + ' training request.') + '</p>'
+                                });
+                            }
+                        })
+                        .catch(function(error) {
+                            console.error('Error ' + actionText + 'ing training request:', error);
+                            bootbox.alert({
+                                title: '<i class="fa fa-exclamation-triangle text-danger"></i> Error',
+                                message: '<p>An error occurred while ' + actionText + 'ing the training request. Please try again.</p>'
+                            });
+                        });
+                }
+            }
+        });
+    };
+
+    // Show Revert Training Request Modal
+    $scope.selectedTrainingRequestId = null;
+    $scope.revertTrainingRequestReason = '';
+    
+    $scope.showRevertTrainingRequestModal = function(requestId) {
+        $scope.selectedTrainingRequestId = requestId;
+        $scope.revertTrainingRequestReason = '';
+        $('#revertTrainingRequestModal').modal('show');
+    };
+
+    // Confirm Revert Training Request
+    $scope.confirmRevertTrainingRequest = function() {
+        if (!$scope.revertTrainingRequestReason || $scope.revertTrainingRequestReason.trim() === '') {
+            bootbox.alert('Please provide a reason for reverting this training request.');
+            return;
+        }
+
+        var requestData = {
+            id: $scope.selectedTrainingRequestId,
+            userAccount: $scope.currentUserId,
+            revert_reason: $scope.revertTrainingRequestReason.trim()
+        };
+
+        adminFactory.revertTrainingRequest(requestData)
+            .then(function(response) {
+                if (response.data && response.data.success) {
+                    $('#revertTrainingRequestModal').modal('hide');
+                    bootbox.alert({
+                        title: '<i class="fa fa-check-circle text-success"></i> Success',
+                        message: '<p>' + response.data.message + '</p>',
+                        callback: function() {
+                            // Reload training requests
+                            $scope.loadTrainingRequests();
+                        }
+                    });
+                } else {
+                    bootbox.alert({
+                        title: '<i class="fa fa-exclamation-triangle text-danger"></i> Error',
+                        message: '<p>' + (response.data.error || 'Failed to revert training request.') + '</p>'
+                    });
+                }
+            })
+            .catch(function(error) {
+                console.error('Error reverting training request:', error);
+                bootbox.alert({
+                    title: '<i class="fa fa-exclamation-triangle text-danger"></i> Error',
+                    message: '<p>An error occurred while reverting the training request. Please try again.</p>'
+                });
+            });
     };
     
     // View Master Training Plan
@@ -577,4 +740,6 @@ app.controller('trainingApprovalsController', ['$scope', '$http', '$state', '$st
     $scope.loadTrainingPlans();
     // Load enrollments count (when implemented)
     // $scope.loadEnrollments();
+    // Load training requests
+    $scope.loadTrainingRequests();
 }]);

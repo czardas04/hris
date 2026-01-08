@@ -37,19 +37,19 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr dir-paginate="planDiv in myTrainingPlanDivisions|orderBy:'tp_year':true|filter:customFilter|itemsPerPage:10 track by planDiv.id">
-                                <td><strong>{{planDiv.tp_year}}</strong></td>
-                                <td>{{planDiv.dept_name}}</td>
-                                <td>{{planDiv.Div_name || planDiv.di_name}}</td>
-                                <td>{{planDiv.created_by_name}}</td>
-                                <td>
+                            <tr dir-paginate="planDiv in myTrainingPlanDivisions|orderBy:'tp_year':true|filter:customFilter|itemsPerPage:10 track by planDiv.id" style="vertical-align: middle;">
+                                <td style="vertical-align: middle;"><strong>{{planDiv.tp_year}}</strong></td>
+                                <td style="vertical-align: middle;">{{planDiv.dept_name}}</td>
+                                <td style="vertical-align: middle;">{{planDiv.Div_name || planDiv.di_name}}</td>
+                                <td style="vertical-align: middle;">{{planDiv.created_by_name}}</td>
+                                <td style="vertical-align: middle;">
                                     <span ng-if="planDiv.submitted_at">{{planDiv.submitted_at | date:'MMM dd, yyyy'}}</span>
                                     <span ng-if="!planDiv.submitted_at" class="text-muted">-</span>
                                 </td>
-                                <td>
+                                <td style="vertical-align: middle;">
                                     <span class="label" ng-class="getStatusClass(planDiv.status)">{{getStatusDisplayText(planDiv.status)}}</span>
                                 </td>
-                                <td>
+                                <td style="vertical-align: middle;">
                                     <!-- View button for submitted/approved/rejected or plans for approval -->
                                     <button ng-if="!canEditPlan(planDiv)" class="btn btn-primary btn-xs" ng-click="viewTrainingPlanDiv(planDiv)" title="View Training Plan">
                                         &nbsp View &nbsp

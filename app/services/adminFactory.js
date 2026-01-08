@@ -3599,6 +3599,41 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
             }
         });
     }
+    
+    // Generic function for any approval type
+    adminFactory.getPendingApprovalCount = function(empCode, oldApproverId, approvalType) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/getPendingApprovalCount',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: {
+                "empCode": empCode,
+                "oldApproverId": oldApproverId,
+                "approvalType": approvalType
+            }
+        });
+    }
+    
+    adminFactory.updatePendingApprovers = function(empCode, oldApproverId, newApproverId, approvalType) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/updatePendingApprovers',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: {
+                "empCode": empCode,
+                "oldApproverId": oldApproverId,
+                "newApproverId": newApproverId,
+                "approvalType": approvalType
+            }
+        });
+    }
+    
     adminFactory.getBldupDatasource = function() {
         return $http({
             withCredentials: false,
@@ -5286,7 +5321,8 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
         });
     }
 
-    // Check if employee is department head
+    // Check if employee is any type of head (section, division, department)
+    // Returns isDepartmentHead flag and list of divisions they manage
     adminFactory.checkDepartmentHead = function(empCode) {
         return $http({
             withCredentials: false,
@@ -6473,18 +6509,45 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
     }
 
     // Update training request status
-    adminFactory.updateTrainingRequestStatus = function(id, status) {
+    adminFactory.updateTrainingRequestStatus = function(data) {
         return $http({
             withCredentials: false,
             method: 'post',
             url: urlBase + '/updateTrainingRequestStatus',
             headers: {
-                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+                'Content-Type': 'application/json'
             },
-            data: {
-                "id": id,
-                "status": status
-            }
+            data: data
+        });
+    }
+    
+    // Get training requests for approval
+    adminFactory.getTrainingRequestsForApproval = function(userAccount) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/getTrainingRequestsForApproval',
+            data: { currentUserId: userAccount }
+        });
+    }
+
+    // Approve training request (handles both endorse and approve)
+    adminFactory.approveTrainingRequest = function(requestData) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/approveTrainingRequest',
+            data: requestData
+        });
+    }
+
+    // Revert training request
+    adminFactory.revertTrainingRequest = function(requestData) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/revertTrainingRequest',
+            data: requestData
         });
     }
     // End Training Request Methods

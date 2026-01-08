@@ -376,6 +376,7 @@ app.controller('homeController', function($scope, $state, $location, $rootScope,
       var masterPlanCount = 0;
       var trainingPlanCount = 0;
       var enrollmentCount = 0;
+      var trainingRequestCount = 0;
       
       // Get Master Training Plans count
       adminFactory.getTrainingPlansForApproval(empid).then(function(result) {
@@ -393,17 +394,31 @@ app.controller('homeController', function($scope, $state, $location, $rootScope,
           }).length;
         }
         
+        // Get Training Requests count
+        return adminFactory.getTrainingRequestsForApproval(empid);
+      }).then(function(result) {
+        console.log('Training requests response:', result);
+        if (result.data && Array.isArray(result.data)) {
+          // Count requests where user is the current approver
+          trainingRequestCount = result.data.filter(function(request) {
+            return ((request.status === 'R' && request.endorsed_by === empid) ||
+                    (request.status === 'E' && request.approved_by === empid));
+          }).length;
+          console.log('Training requests for approval:', trainingRequestCount, 'out of', result.data.length, 'total');
+        }
+        
         // Get Training Enrollments count (when API is ready)
         // For now, set to 0
         enrollmentCount = 0;
         
         // Calculate total training approvals
-        $scope.numApprovals.countTraining = masterPlanCount + trainingPlanCount + enrollmentCount;
+        $scope.numApprovals.countTraining = masterPlanCount + trainingPlanCount + trainingRequestCount + enrollmentCount;
         $scope.numApprovals.totalApproval = parseInt($scope.numApprovals.totalApproval || 0) + parseInt($scope.numApprovals.countTraining);
         
         console.log('Training Approvals Count:', {
           masterPlans: masterPlanCount,
           trainingPlans: trainingPlanCount,
+          trainingRequests: trainingRequestCount,
           enrollments: enrollmentCount,
           total: $scope.numApprovals.countTraining
         });
@@ -1490,11 +1505,22 @@ app.controller('loginController', function($scope, $http, $log, adminFactory, au
               'compID': response.compID,
               'web_dtr_access': response.web_dtr_access,
               'isHead':response.isHead,
+              'isCompanyHead': response.isCompanyHead,
+              'isDepartmentHead': response.isDepartmentHead,
+              'isDivisionHead': response.isDivisionHead,
+              'isSectionHead': response.isSectionHead
             };
 
             
         
+            console.log("API Response:", response);
             console.log(loginData,"details of employee");
+            console.log("Head Flags from API:", {
+              isCompanyHead: response.isCompanyHead,
+              isDepartmentHead: response.isDepartmentHead, 
+              isDivisionHead: response.isDivisionHead,
+              isSectionHead: response.isSectionHead
+            });
             //alert(response.message, function() { return true; });
 
             var objAgent = navigator.userAgent;

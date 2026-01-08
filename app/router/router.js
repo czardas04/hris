@@ -181,7 +181,7 @@ app.config(function($stateProvider, $urlRouterProvider){
 			controller : "trainingRequestController"
 		})
 		.state('training-request-form', {
-			url : '/training-request-form/:requestId',
+			url : '/training-request-form/:requestId?approvalMode&returnTo',
 			templateUrl : 'app/partials/training/training-request-form.html?v=1&cache='+$version,
 			controller : "trainingRequestController"
 		})

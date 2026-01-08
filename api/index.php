@@ -89,6 +89,8 @@ $app->post('/deleteUserData', 'deleteUserData');
 $app->post('/deleteCalendar', 'deleteCalendar');
 $app->post('/getPositionData', 'getPositionData');
 $app->post('/saveEmployeeRecord', 'saveEmployeeRecord');
+$app->post('/getPendingApprovalCount', 'getPendingApprovalCount');
+$app->post('/updatePendingApprovers', 'updatePendingApprovers');
 $app->post('/getEmpDetailsFromPayroll', 'getEmpDetailsFromPayroll');
 $app->post('/uploadFile', 'uploadFile');
 $app->post('/uploadLeaveFile', 'uploadLeaveFile');
@@ -610,6 +612,11 @@ $app->post('/updateTrainingRequest', 'updateTrainingRequest');
 $app->post('/deleteTrainingRequest', 'deleteTrainingRequest');
 $app->post('/updateTrainingRequestStatus', 'updateTrainingRequestStatus');
 
+// Training Request Approval API - 260108
+$app->post('/getTrainingRequestsForApproval', 'getTrainingRequestsForApproval');
+$app->post('/approveTrainingRequest', 'approveTrainingRequest');
+$app->post('/revertTrainingRequest', 'revertTrainingRequest');
+
 
 $app->run();
 
@@ -867,46 +874,73 @@ function loginUser() {
 							$response['rtable'] = $rtable;
 							$response['rno'] = $rno;
 
+							// Check all head roles - user can have multiple head positions
+							$empCode = $response['empcode'];
+							$response['isHead'] = false;
+							$response['isCompanyHead'] = false;
+							$response['isDepartmentHead'] = false;
+							$response['isDivisionHead'] = false;
+							$response['isSectionHead'] = false;
+
+							// Check Company Head
+							$sql = "SELECT COUNT(*) as count FROM company_head WHERE comp_head_id = ?";
+							$stmt = $db->prepare($sql);
+							$stmt->execute(array($empCode));
+							$row = $stmt->fetch(PDO::FETCH_ASSOC);
+							if ($row['count'] > 0) {
+								$response['isCompanyHead'] = true;
+								$response['isHead'] = true;
+							}
+
+							// Check Department Head
+							$sql = "SELECT COUNT(*) as count FROM department_head WHERE dept_head_id = ?";
+							$stmt = $db->prepare($sql);
+							$stmt->execute(array($empCode));
+							$row = $stmt->fetch(PDO::FETCH_ASSOC);
+							if ($row['count'] > 0) {
+								$response['isDepartmentHead'] = true;
+								$response['isHead'] = true;
+							}
+
+							// Check Division Head - with debug
+							$sql = "SELECT COUNT(*) as count, div_head_id FROM division_head WHERE div_head_id = ? GROUP BY div_head_id";
+							$stmt = $db->prepare($sql);
+							$stmt->execute(array($empCode));
+							$row = $stmt->fetch(PDO::FETCH_ASSOC);
+							
+							// Debug: log the comparison
+						$foundId = isset($row['div_head_id']) ? $row['div_head_id'] : 'none';
+						$foundCount = isset($row['count']) ? $row['count'] : 0;
+						error_log("Division Head Check - Looking for: '" . $empCode . "' Found: '" . $foundId . "' Count: " . $foundCount);
+						
+						if ($row && $row['count'] > 0) {
+							$response['isDivisionHead'] = true;
+							$response['isHead'] = true;
+						}
+						
+						
+						
+					// Check section Head - with debug
+					$sql = "SELECT COUNT(*) as count, sec_head_id FROM section_head WHERE sec_head_id = ? GROUP BY sec_head_id";
+					$stmt = $db->prepare($sql);
+					$stmt->execute(array($empCode));
+					$row = $stmt->fetch(PDO::FETCH_ASSOC);
+					
+					// Debug: log the comparison
+					$foundId = isset($row['sec_head_id']) ? $row['sec_head_id'] : 'none';
+					$foundCount = isset($row['count']) ? $row['count'] : 0;
+					error_log("Section Head Check - Looking for: '" . $empCode . "' Found: '" . $foundId . "' Count: " . $foundCount);
+					
+					if ($row && $row['count'] > 0) {
+						$response['isSectionHead'] = true;
+						$response['isHead'] = true;
+					}
 
 
-							$sql = "SELECT * FROM department_head WHERE dept_head_id = '" . $response['empcode'] . "'";
-			
-								$db = getConnection();
-								$stmt = $db->prepare($sql);
-								$stmt->execute();
-								$row = $stmt->fetch(PDO::FETCH_ASSOC);
-
-								if ($stmt->rowCount() != 0) {
-									
-									$response['isHead'] = true;
-								}else{
-									$sql = "SELECT * FROM division_head WHERE div_head_id = '" .$response['empcode'] . "'";
-									$data = array();	
-									$db = getConnection();
-									$stmt = $db->prepare($sql);
-									$stmt->execute();
-									$row = $stmt->fetch(PDO::FETCH_ASSOC);
-
-									if ($stmt->rowCount() != 0) {
-										$response['isHead'] = true;
-									}else{
-										
-										$response['isHead'] = false;
-											
-									}
-									
-
-								}
-
-
-
-
-
-
-						}catch(PDOException $e) {
-							$response['status'] = 'failed';
-							$response['message'] = 'Confirm your user access to the administrator';
-						}	
+					}catch(PDOException $e) {
+						$response['status'] = 'failed';
+						$response['message'] = 'Confirm your user access to the administrator';
+					}	
 					}else{
 						$response['status'] = 'failed';
 						$response['message'] = 'No record found!';
@@ -3731,9 +3765,14 @@ function addCWSApp(){
 					}
 
 					//-----------------------------------------
-
-					
-
+					// CWS Approver Change Detection (December 2025)
+					// Check if approver has changed and update if needed
+					if($status == 'FA'){
+						$currentApprover = checkAndUpdateCWSApprover($cws_id, $crt_id);
+						if($currentApprover !== $approver) {
+							// Approver has changed, update notification could be added here if needed
+						}
+					}
 					//-----------------------------------------
 
 				}catch(PDOException $e) {
@@ -9022,7 +9061,10 @@ function positionList(){
 			(SELECT comp_name from company_list where id = position_list.comp_id) as comp_name  ,
 			(SELECT comp_id from company_list where id = position_list.comp_id) as comp_id 
 			FROM position_list 
-			where dept_id = " . $deptID . " ORDER BY Post_title ASC";
+			WHERE dept_id = " . $deptID . " 
+			AND div_id IN (SELECT id FROM division_list)
+			AND (sect_id IS NULL OR sect_id = '' OR sect_id IN (SELECT id FROM section_list))
+			ORDER BY Post_title ASC";
 
 	try{
 		$data = array();

@@ -23,6 +23,10 @@ app.factory('authService', ['$http', '$q', '$location', 'localStorageService', '
         web_dtr_access: "",
         isHead:false,
         isHrStaff:false,
+        isSectionHead: false,
+        isDivisionHead: false,
+        isDepartmentHead: false,
+        isCompanyHead: false,
         
     };
 
@@ -54,8 +58,16 @@ app.factory('authService', ['$http', '$q', '$location', 'localStorageService', '
         _authentication.web_dtr_access = loginData.web_dtr_access;
         _authentication.isHead = loginData.isHead;
         _authentication.isHrStaff = loginData.userType == 'hr-staff';
+        
+        // Set head roles from login data (user can have multiple head positions)
+        _authentication.isCompanyHead = loginData.isCompanyHead;
+        _authentication.isDepartmentHead = loginData.isDepartmentHead;
+        _authentication.isDivisionHead = loginData.isDivisionHead;
+        _authentication.isSectionHead = loginData.isSectionHead;
 
+        console.log('Saving to localStorage:', loginData);
         localStorageService.set('authorizationData', loginData);
+        console.log('Saved authorizationData, reading back:', localStorageService.get('authorizationData'));
         $location.path('/');
 
     };
@@ -89,6 +101,10 @@ app.factory('authService', ['$http', '$q', '$location', 'localStorageService', '
         _authentication.web_dtr_access = "";
         _authentication.isHead = false;
         _authentication.isHrStaff = false;
+        _authentication.isSectionHead = false;
+        _authentication.isDivisionHead = false;
+        _authentication.isDepartmentHead = false;
+        _authentication.isCompanyHead = false;
 
         $location.path('/login');
 
@@ -97,6 +113,7 @@ app.factory('authService', ['$http', '$q', '$location', 'localStorageService', '
     var _fillAuthData = function() {
 
         var authData = localStorageService.get('authorizationData');
+       
         if (authData) {
             _authentication.isAuth = (authData.isGuest != true);
             _authentication.isAdmin = (authData.userType == 'admin');
@@ -118,6 +135,18 @@ app.factory('authService', ['$http', '$q', '$location', 'localStorageService', '
             _authentication.web_dtr_access = authData.web_dtr_access;
             _authentication.isHead = authData.isHead;
             _authentication.isHrStaff =  authData.userType == 'hr-staff';
+            _authentication.isSectionHead = authData.isSectionHead;
+            _authentication.isDivisionHead = authData.isDivisionHead;
+            _authentication.isDepartmentHead = authData.isDepartmentHead;
+            _authentication.isCompanyHead = authData.isCompanyHead;
+            
+            // Debug log
+            console.log('Auth Data Loaded:', {
+                isSectionHead: _authentication.isSectionHead,
+                isDivisionHead: _authentication.isDivisionHead,
+                isDepartmentHead: _authentication.isDepartmentHead,
+                isCompanyHead: _authentication.isCompanyHead
+            });
 
         }
 

@@ -1766,16 +1766,22 @@ function getEmployeeInfoByCode(){
 	$result = null;
 	
 	try {
+		// UPDATED: January 5, 2026 - Include section information
 		$sql = "SELECT 
 					c.emp_code, 
 					RTRIM(c.emp_lname + ', ' + c.emp_fname + ' ' + CASE WHEN c.emp_suffix IN ('NA', 'na', 'N/A', 'n/a') OR c.emp_suffix IS NULL THEN '' ELSE c.emp_suffix END) as emp_name,
 					c.emp_lname,
 					c.emp_fname,
 					c.position_lvl as position_level,
-					pl.level_des as position_level_des
+					pl.level_des as position_level_des,
+					er.sect_code,
+					er.div_code,
+					er.dept_code,
+					er.company_code
 				FROM comp201 c
 				INNER JOIN Employee_list el ON c.emp_code = el.emp_code
 				LEFT JOIN position_level pl ON c.position_lvl = pl.level_code
+				LEFT JOIN employee_record er ON c.emp_code = er.emp_code
 				WHERE c.emp_code = ? AND el.emp_status = 'ACT'";
 		
 		$db = getConnection();
@@ -4818,7 +4824,15 @@ function getTrainingRequests(){
 	$datas = array();
 	
 	try {
-		$sql = "SELECT * FROM training_request ORDER BY id DESC";
+		$sql = "SELECT 
+			tr.*,
+			dh.dept_name,
+			dl.Div_name,
+			dl.di_name
+		FROM training_request tr
+		LEFT JOIN department_head dh ON tr.dept_id = dh.dept_id
+		LEFT JOIN division_list dl ON tr.div_id = dl.id
+		ORDER BY tr.id DESC";
 		
 		$db = getConnection();
 		$stmt = $db->query($sql);
@@ -4848,7 +4862,18 @@ function getTrainingRequestById(){
 	$response = array();
 	
 	try {
-		$sql = "SELECT * FROM training_request WHERE id = ?";
+		$sql = "SELECT 
+					tr.*,
+					rec_er.emp_fname + ' ' + rec_er.emp_lname AS recommended_by_name,
+					end_er.emp_fname + ' ' + end_er.emp_lname AS endorsed_by_name,
+					app_er.emp_fname + ' ' + app_er.emp_lname AS approved_by_name,
+					cr_er.emp_fname + ' ' + cr_er.emp_lname AS created_by_name
+				FROM training_request tr
+				LEFT JOIN employee_record rec_er ON tr.recommended_by = rec_er.emp_code
+				LEFT JOIN employee_record end_er ON tr.endorsed_by = end_er.emp_code
+				LEFT JOIN employee_record app_er ON tr.approved_by = app_er.emp_code
+				LEFT JOIN employee_record cr_er ON tr.created_by = cr_er.emp_code
+				WHERE tr.id = ?";
 		
 		$db = getConnection();
 		$stmt = $db->prepare($sql);
@@ -4881,88 +4906,39 @@ function insertTrainingRequest(){
 	
 	try {
 		$db = getConnection();
-		$db->beginTransaction();
 		
-		// Auto-fetch approvers from database (same pattern as training plan)
-		// Get recommended_by (department head based on user's department)
-		// Also get user's organizational structure (comp_id, dept_id, div_id, sect_id)
-		$recommended_by = null;
-		$user_comp_id = null;
-		$user_dept_id = null;
-		$user_div_id = null;
-		$user_sect_id = null;
-		
-		if (isset($data['created_by']) && !empty($data['created_by'])) {
-			// Get user's organizational details from employee_record
-			$sql = "SELECT er.comp_id, er.dept_id, er.div_id, er.sect_id, dh.dept_head_id 
-					FROM employee_record er
-					LEFT JOIN department_head dh ON er.dept_id = dh.dept_id
-					WHERE er.emp_code = ?";
-			$stmt1 = $db->prepare($sql);
-			$stmt1->execute(array($data['created_by']));
-			$row = $stmt1->fetch(PDO::FETCH_ASSOC);
-			if ($row) {
-				$user_comp_id = $row['comp_id'];
-				$user_dept_id = $row['dept_id'];
-				$user_div_id = $row['div_id'];
-				$user_sect_id = $row['sect_id'];
-				$recommended_by = $row['dept_head_id'];
-			}
-			$stmt1->closeCursor();
-		}
-		
-		// Get endorsed_by (VP Finance - dept_head_id where dept_id = 22)
-		$sql = "SELECT dept_head_id FROM department_head WHERE dept_id = 22";
-		$stmt1 = $db->prepare($sql);
-		$stmt1->execute();
-		$row = $stmt1->fetch(PDO::FETCH_ASSOC);
-		$endorsed_by = $row ? $row['dept_head_id'] : null;
-		$stmt1->closeCursor();
-		
-		// Get approved_by (President - comp_head_id where comp_id = 9)
-		$sql = "SELECT comp_head_id FROM company_head WHERE comp_id = 9";
-		$stmt1 = $db->prepare($sql);
-		$stmt1->execute();
-		$row = $stmt1->fetch(PDO::FETCH_ASSOC);
-		$approved_by = $row ? $row['comp_head_id'] : null;
-		$stmt1->closeCursor();
-		
-		// Set default status if not provided
-		if (!isset($data['status']) || empty($data['status'])) {
-			$data['status'] = 'D';
-		}
-		
-		// Handle null/empty values for optional fields
-		$training_date = isset($data['training_date']) && !empty($data['training_date']) ? $data['training_date'] : null;
-		$date_from = isset($data['date_from']) && !empty($data['date_from']) ? $data['date_from'] : null;
-		$date_to = isset($data['date_to']) && !empty($data['date_to']) ? $data['date_to'] : null;
-		$training_time = isset($data['training_time']) && !empty($data['training_time']) ? $data['training_time'] : null;
-		$recommended_date = isset($data['recommended_date']) && !empty($data['recommended_date']) ? $data['recommended_date'] : null;
-		$endorsed_date = isset($data['endorsed_date']) && !empty($data['endorsed_date']) ? $data['endorsed_date'] : null;
-		$approved_date = isset($data['approved_date']) && !empty($data['approved_date']) ? $data['approved_date'] : null;
+		// Format dates and time (HH:MM format only for time)
+		$training_date = isset($data['training_date']) && !empty($data['training_date']) ? date('Y-m-d', strtotime($data['training_date'])) : null;
+		$date_from = isset($data['date_from']) && !empty($data['date_from']) ? date('Y-m-d', strtotime($data['date_from'])) : null;
+		$date_to = isset($data['date_to']) && !empty($data['date_to']) ? date('Y-m-d', strtotime($data['date_to'])) : null;
+		$training_time = isset($data['training_time']) && !empty($data['training_time']) ? date('H:i', strtotime($data['training_time'])) : null;
 		
 		$sql = "INSERT INTO training_request (
-			training_course, training_date, no_hours, classification, resource_person,
-			objectives, date_from, date_to, venue, reg_fee, transportation, food,
-			training_time, payable_to, bank_account_no, participants, justification,
-			status, recommended_by, recommended_date, endorsed_by, endorsed_date,
-			approved_by, approved_date, training_agreement, training_certificate, training_effectiveness,
-			echo_seminar, post_examination, other, created_by, created_at,
-			comp_id, dept_id, div_id, sect_id
+			created_by, created_at, training_course, comp_id, dept_id, div_id, sect_id,
+			training_date, no_hours, classification, resource_person, objectives,
+			date_from, date_to, venue, reg_fee, transportation, food, training_time,
+			payable_to, bank_account_no, participants, justification, status,
+			recommended_by, endorsed_by, approved_by,
+			training_agreement, training_certificate, training_effectiveness,
+			echo_seminar, post_examination, other
 		) VALUES (
+			?, GETDATE(), ?, ?, ?, ?, ?,
 			?, ?, ?, ?, ?,
 			?, ?, ?, ?, ?, ?, ?,
 			?, ?, ?, ?, ?,
-			?, ?, ?, ?, ?,
-			?, ?, ?, ?, ?,
-			?, ?, ?, ?, GETDATE(),
-			?, ?, ?, ?
+			?, ?, ?,
+			?, ?, ?,
+			?, ?, ?
 		)";
 		
 		$stmt = $db->prepare($sql);
-		
 		$stmt->execute(array(
+			$data['created_by'],
 			$data['training_course'],
+			isset($data['comp_id']) ? $data['comp_id'] : null,
+			isset($data['dept_id']) && !empty($data['dept_id']) ? $data['dept_id'] : null,
+			isset($data['div_id']) && !empty($data['div_id']) ? $data['div_id'] : null,
+			isset($data['sect_id']) && !empty($data['sect_id']) ? $data['sect_id'] : null,
 			$training_date,
 			$data['no_hours'],
 			$data['classification'],
@@ -4979,43 +4955,29 @@ function insertTrainingRequest(){
 			$data['bank_account_no'],
 			$data['participants'],
 			$data['justification'],
-			$data['status'],
-			$recommended_by,  // Auto-fetched department head
-			$recommended_date,
-			$endorsed_by,  // Auto-fetched VP Finance
-			$endorsed_date,
-			$approved_by,  // Auto-fetched President
-			$approved_date,
+			isset($data['status']) ? $data['status'] : 'S',
+			isset($data['recommended_by']) ? $data['recommended_by'] : null,
+			isset($data['endorsed_by']) ? $data['endorsed_by'] : null,
+			isset($data['approved_by']) ? $data['approved_by'] : null,
 			$data['training_agreement'],
 			$data['training_certificate'],
 			$data['training_effectiveness'],
 			$data['echo_seminar'],
 			$data['post_examination'],
-			$data['other'],
-			$data['created_by'],  // Username
-			$user_comp_id,
-			$user_dept_id,
-			$user_div_id,
-			$user_sect_id
+			$data['other']
 		));
 		
 		$response['success'] = true;
-		$response['message'] = 'Training request created successfully';
-		$response['id'] = $db->lastInsertId();
-		
-		$db->commit();
+		$response['message'] = 'Training request created successfully.';
 		$db = null;
 		
 	} catch(PDOException $e) {
-		if (isset($db) && $db->inTransaction()) {
-			$db->rollBack();
-		}
-		$response = array('error' => $e->getMessage());
+		$response['success'] = false;
+		$response['error'] = $e->getMessage();
 	}
 	
 	echo json_encode($response);
 }
-
 // Update training request
 function updateTrainingRequest(){
 	$app = Slim::getInstance();
@@ -5026,14 +4988,19 @@ function updateTrainingRequest(){
 	$response = array();
 	
 	try {
-		// Handle null/empty values for optional fields
-		$training_date = isset($data['training_date']) && !empty($data['training_date']) ? $data['training_date'] : null;
-		$date_from = isset($data['date_from']) && !empty($data['date_from']) ? $data['date_from'] : null;
-		$date_to = isset($data['date_to']) && !empty($data['date_to']) ? $data['date_to'] : null;
-		$training_time = isset($data['training_time']) && !empty($data['training_time']) ? $data['training_time'] : null;
-		$recommended_date = isset($data['recommended_date']) && !empty($data['recommended_date']) ? $data['recommended_date'] : null;
-		$endorsed_date = isset($data['endorsed_date']) && !empty($data['endorsed_date']) ? $data['endorsed_date'] : null;
-		$approved_date = isset($data['approved_date']) && !empty($data['approved_date']) ? $data['approved_date'] : null;
+		// Handle null/empty values and format dates for SQL Server (HH:MM format only for time)
+		$training_date = isset($data['training_date']) && !empty($data['training_date']) ? date('Y-m-d', strtotime($data['training_date'])) : null;
+		$date_from = isset($data['date_from']) && !empty($data['date_from']) ? date('Y-m-d', strtotime($data['date_from'])) : null;
+		$date_to = isset($data['date_to']) && !empty($data['date_to']) ? date('Y-m-d', strtotime($data['date_to'])) : null;
+		$training_time = isset($data['training_time']) && !empty($data['training_time']) ? date('H:i', strtotime($data['training_time'])) : null;
+		$recommended_date = isset($data['recommended_date']) && !empty($data['recommended_date']) ? date('Y-m-d', strtotime($data['recommended_date'])) : null;
+		$endorsed_date = isset($data['endorsed_date']) && !empty($data['endorsed_date']) ? date('Y-m-d', strtotime($data['endorsed_date'])) : null;
+		$approved_date = isset($data['approved_date']) && !empty($data['approved_date']) ? date('Y-m-d', strtotime($data['approved_date'])) : null;
+		
+		// Handle approval fields - they may not be present for Draft status
+		$recommended_by = isset($data['recommended_by']) ? $data['recommended_by'] : null;
+		$endorsed_by = isset($data['endorsed_by']) ? $data['endorsed_by'] : null;
+		$approved_by = isset($data['approved_by']) ? $data['approved_by'] : null;
 		
 		$sql = "UPDATE training_request SET
 			training_course = ?,
@@ -5090,11 +5057,11 @@ function updateTrainingRequest(){
 			$data['participants'],
 			$data['justification'],
 			$data['status'],
-			$data['recommended_by'],
+			$recommended_by,
 			$recommended_date,
-			$data['endorsed_by'],
+			$endorsed_by,
 			$endorsed_date,
-			$data['approved_by'],
+			$approved_by,
 			$approved_date,
 			$data['training_agreement'],
 			$data['training_certificate'],
@@ -5156,16 +5123,208 @@ function updateTrainingRequestStatus(){
 	$response = array();
 	
 	try {
-		$sql = "UPDATE training_request SET status = :status WHERE id = :id";
+		$setClause = "status = :status";
+		$params = array(':id' => $data['id'], ':status' => $data['status']);
+		
+		// Add date fields based on status or if provided
+		if (isset($data['endorsed_date'])) {
+			$setClause .= ", endorsed_date = :endorsed_date";
+			$params[':endorsed_date'] = $data['endorsed_date'];
+		}
+		
+		if (isset($data['approved_date'])) {
+			$setClause .= ", approved_date = :approved_date";
+			$params[':approved_date'] = $data['approved_date'];
+		}
+		
+		// Handle revert operations - clear approval dates and add revert information
+		if (isset($data['revert_reason'])) {
+			$setClause .= ", revert_reason = :revert_reason, reverted_by = :reverted_by, reverted_date = :reverted_date";
+			$setClause .= ", endorsed_date = NULL, approved_date = NULL";
+			$params[':revert_reason'] = $data['revert_reason'];
+			$params[':reverted_by'] = $data['reverted_by'];
+			$params[':reverted_date'] = $data['reverted_date'];
+		}
+		
+		$sql = "UPDATE training_request SET " . $setClause . " WHERE id = :id";
 		
 		$db = getConnection();
 		$stmt = $db->prepare($sql);
-		$stmt->bindParam(':id', $data['id']);
-		$stmt->bindParam(':status', $data['status']);
-		$stmt->execute();
+		$stmt->execute($params);
 		
 		$response['success'] = true;
-		$response['message'] = 'Status updated successfully';
+		$response['message'] = isset($data['revert_reason']) ? 'Request reverted to draft successfully' : 'Status updated successfully';
+		
+		$db = null;
+		
+	} catch(PDOException $e) {
+		$response = array('error' => $e->getMessage());
+	}
+	
+	echo json_encode($response);
+}
+
+// Get training requests for approval by current user
+function getTrainingRequestsForApproval(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	
+	// Parse request body - handle both JSON and form-urlencoded
+	$requestBody = $app->request()->getBody();
+	$post = json_decode($requestBody);
+	
+	// If JSON decode fails, try parsing as form data
+	if ($post === null) {
+		parse_str($requestBody, $data);
+	} else {
+		$data = get_object_vars($post);
+	}
+	
+	$userAccount = isset($data['currentUserId']) ? $data['currentUserId'] : '';
+	
+	// Debug logging
+	error_log("getTrainingRequestsForApproval - userAccount: " . $userAccount);
+	error_log("getTrainingRequestsForApproval - data: " . print_r($data, true));
+	
+	if (!$userAccount) {
+		echo json_encode(array('error' => 'User account is required'));
+		return;
+	}
+	
+	try {
+		$sql = "SELECT tr.*,
+					dept.d_name as department_name,
+					dl.di_name as division_name,
+					cb.emp_fname + ' ' + cb.emp_lname as created_by_name
+				FROM training_request tr
+				LEFT JOIN department_list dept ON tr.dept_id = dept.id
+				LEFT JOIN division_list dl ON tr.div_id = dl.id
+				LEFT JOIN employee_record cb ON tr.created_by = cb.emp_code
+				WHERE (
+					(tr.status = 'R' AND tr.endorsed_by = :userAccount1) OR 
+					(tr.status = 'E' AND tr.approved_by = :userAccount2)
+				)
+				ORDER BY tr.created_at DESC";
+		
+		$db = getConnection();
+		$stmt = $db->prepare($sql);
+		$stmt->bindParam(':userAccount1', $userAccount);
+		$stmt->bindParam(':userAccount2', $userAccount);
+		
+		// Debug the actual SQL and parameters
+		error_log("SQL Query: " . $sql);
+		error_log("Parameter userAccount1: " . $userAccount);
+		error_log("Parameter userAccount2: " . $userAccount);
+		
+		$stmt->execute();
+		
+		$results = $stmt->fetchAll(PDO::FETCH_ASSOC);
+		
+		// Debug the results
+		error_log("Results count: " . count($results));
+		error_log("Results: " . print_r($results, true));
+		
+		echo json_encode($results);
+		
+		$db = null;
+		
+	} catch(PDOException $e) {
+		echo json_encode(array('error' => $e->getMessage()));
+	}
+}
+
+// Approve training request (endorse or approve based on status)
+function approveTrainingRequest(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$response = array();
+	
+	try {
+		$id = $data['id'];
+		$userAccount = $data['userAccount'];
+		$action = $data['action']; // 'endorse' or 'approve'
+		
+		if ($action === 'endorse') {
+			$sql = "UPDATE training_request SET 
+					status = 'E', 
+					endorsed_date = GETDATE() 
+					WHERE id = :id AND endorsed_by = :userAccount AND status = 'R'";
+		} else if ($action === 'approve') {
+			$sql = "UPDATE training_request SET 
+					status = 'A', 
+					approved_date = GETDATE() 
+					WHERE id = :id AND approved_by = :userAccount AND status = 'E'";
+		} else {
+			throw new Exception('Invalid action specified');
+		}
+		
+		$db = getConnection();
+		$stmt = $db->prepare($sql);
+		$stmt->bindParam(':id', $id);
+		$stmt->bindParam(':userAccount', $userAccount);
+		$stmt->execute();
+		
+		$rowsAffected = $stmt->rowCount();
+		
+		if ($rowsAffected > 0) {
+			$response['success'] = true;
+			$response['message'] = $action === 'endorse' ? 'Training request endorsed successfully' : 'Training request approved successfully';
+		} else {
+			$response['error'] = 'Unable to ' . $action . ' training request. Please check your permissions.';
+		}
+		
+		$db = null;
+		
+	} catch(Exception $e) {
+		$response = array('error' => $e->getMessage());
+	}
+	
+	echo json_encode($response);
+}
+
+// Revert training request to draft status
+function revertTrainingRequest(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$response = array();
+	
+	try {
+		$id = intval($data['id']);  // Cast to integer
+		$userAccount = $data['userAccount'];
+		$revertReason = $data['revert_reason'];
+		
+		// Debug logging
+		error_log("Revert Training Request - ID: " . $id);
+		error_log("Revert Training Request - User: " . $userAccount);
+		error_log("Revert Training Request - Reason: " . $revertReason);
+		
+		$sql = "UPDATE training_request SET 
+				status = 'D',
+				reverted_reason = ?,
+				reverted_by = ?,
+				reverted_date = GETDATE(),
+				endorsed_date = NULL,
+				approved_date = NULL
+				WHERE id = ?";
+		
+		$db = getConnection();
+		$stmt = $db->prepare($sql);
+		$stmt->execute([$revertReason, $userAccount, $id]);
+		
+		$rowsAffected = $stmt->rowCount();
+		
+		if ($rowsAffected > 0) {
+			$response['success'] = true;
+			$response['message'] = 'Training request reverted to draft successfully';
+		} else {
+			$response['error'] = 'Unable to revert training request. Please check your permissions.';
+		}
 		
 		$db = null;
 		

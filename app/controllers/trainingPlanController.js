@@ -533,8 +533,8 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
             return 'No dates';
         }
         
-        var monthNames = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE',
-                          'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
+        var monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
+                          'July', 'August', 'September', 'October', 'November', 'December'];
         
         var dates = dateString.split(',').map(function(d) {
             return d.trim();
@@ -641,17 +641,29 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                 // Build modal content with table format
                 var modalContent = '<div style="padding: 15px;">';
 
-                // Group by department
+                // Group by department and division
                 var deptGroups = {};
                 signups.forEach(function(signup) {
                     var deptKey = signup.dept_id + '_' + signup.dept_name;
                     if (!deptGroups[deptKey]) {
                         deptGroups[deptKey] = {
                             dept_name: signup.dept_name,
-                            divisions: []
+                            divisions: {}
                         };
                     }
-                    deptGroups[deptKey].divisions.push(signup);
+                    
+                    var divKey = signup.div_id + '_' + signup.div_name;
+                    if (!deptGroups[deptKey].divisions[divKey]) {
+                        deptGroups[deptKey].divisions[divKey] = {
+                            div_name: signup.div_name,
+                            participants: []
+                        };
+                    }
+                    
+                    // Add all participants for this division
+                    signup.participants.forEach(function(participant) {
+                        deptGroups[deptKey].divisions[divKey].participants.push(participant);
+                    });
                 });
 
                 // Build table
@@ -667,17 +679,37 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                 modalContent += '</thead>';
                 modalContent += '<tbody>';
 
-                // Display by department and division
+                // Display by department and division with consolidated rows
                 Object.keys(deptGroups).forEach(function(deptKey) {
                     var dept = deptGroups[deptKey];
-
-                    dept.divisions.forEach(function(div) {
+                    var deptRowSpan = 0;
+                    
+                    // Calculate total department rowspan
+                    Object.keys(dept.divisions).forEach(function(divKey) {
+                        deptRowSpan += dept.divisions[divKey].participants.length;
+                    });
+                    
+                    var deptFirstRow = true;
+                    
+                    Object.keys(dept.divisions).forEach(function(divKey) {
+                        var div = dept.divisions[divKey];
+                        var divRowSpan = div.participants.length;
+                        
                         div.participants.forEach(function(participant, pIndex) {
                             modalContent += '<tr>';
-                            if (pIndex === 0) {
-                                modalContent += '<td rowspan="' + div.participant_count + '" style="vertical-align: middle; font-weight: bold; padding: 8px;">' + dept.dept_name + '</td>';
-                                modalContent += '<td rowspan="' + div.participant_count + '" style="vertical-align: middle; padding: 8px;">' + div.div_name + '</td>';
+                            
+                            // Department column (only on first row of department)
+                            if (deptFirstRow) {
+                                modalContent += '<td rowspan="' + deptRowSpan + '" style="vertical-align: middle; font-weight: bold; padding: 8px;">' + dept.dept_name + '</td>';
+                                deptFirstRow = false;
                             }
+                            
+                            // Division column (only on first row of division)
+                            if (pIndex === 0) {
+                                modalContent += '<td rowspan="' + divRowSpan + '" style="vertical-align: middle; padding: 8px;">' + div.div_name + '</td>';
+                            }
+                            
+                            // Employee code and name (on every row)
                             modalContent += '<td style="padding: 8px;">' + participant.emp_code + '</td>';
                             modalContent += '<td style="padding: 8px;">' + participant.emp_name + '</td>';
                             modalContent += '</tr>';
@@ -790,17 +822,29 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
             if (response.data.status === 'success' && response.data.signups && response.data.signups.length > 0) {
                 var signups = response.data.signups;
                 
-                // Group by department
+                // Group by department and division
                 var deptGroups = {};
                 signups.forEach(function(signup) {
                     var deptKey = signup.dept_id + '_' + signup.dept_name;
                     if (!deptGroups[deptKey]) {
                         deptGroups[deptKey] = {
                             dept_name: signup.dept_name,
-                            divisions: []
+                            divisions: {}
                         };
                     }
-                    deptGroups[deptKey].divisions.push(signup);
+                    
+                    var divKey = signup.div_id + '_' + signup.div_name;
+                    if (!deptGroups[deptKey].divisions[divKey]) {
+                        deptGroups[deptKey].divisions[divKey] = {
+                            div_name: signup.div_name,
+                            participants: []
+                        };
+                    }
+                    
+                    // Add all participants for this division
+                    signup.participants.forEach(function(participant) {
+                        deptGroups[deptKey].divisions[divKey].participants.push(participant);
+                    });
                 });
                 
                 // Build signups table
@@ -818,14 +862,34 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                 
                 Object.keys(deptGroups).forEach(function(deptKey) {
                     var dept = deptGroups[deptKey];
+                    var deptRowSpan = 0;
                     
-                    dept.divisions.forEach(function(div) {
+                    // Calculate total department rowspan
+                    Object.keys(dept.divisions).forEach(function(divKey) {
+                        deptRowSpan += dept.divisions[divKey].participants.length;
+                    });
+                    
+                    var deptFirstRow = true;
+                    
+                    Object.keys(dept.divisions).forEach(function(divKey) {
+                        var div = dept.divisions[divKey];
+                        var divRowSpan = div.participants.length;
+                        
                         div.participants.forEach(function(participant, pIndex) {
                             modalContent += '<tr>';
-                            if (pIndex === 0) {
-                                modalContent += '<td rowspan="' + div.participant_count + '" style="vertical-align: middle; font-weight: bold; padding: 8px;">' + dept.dept_name + '</td>';
-                                modalContent += '<td rowspan="' + div.participant_count + '" style="vertical-align: middle; padding: 8px;">' + div.div_name + '</td>';
+                            
+                            // Department column (only on first row of department)
+                            if (deptFirstRow) {
+                                modalContent += '<td rowspan="' + deptRowSpan + '" style="vertical-align: middle; font-weight: bold; padding: 8px;">' + dept.dept_name + '</td>';
+                                deptFirstRow = false;
                             }
+                            
+                            // Division column (only on first row of division)
+                            if (pIndex === 0) {
+                                modalContent += '<td rowspan="' + divRowSpan + '" style="vertical-align: middle; padding: 8px;">' + div.div_name + '</td>';
+                            }
+                            
+                            // Employee code and name (on every row)
                             modalContent += '<td style="padding: 8px;">' + participant.emp_code + '</td>';
                             modalContent += '<td style="padding: 8px;">' + participant.emp_name + '</td>';
                             modalContent += '</tr>';
@@ -3886,7 +3950,7 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
             case 'FN': return 'For Notation';
             case 'FVP': return 'For VP Approval';
             case 'FAP': return 'For Approval';
-            case 'X': return 'Completed';
+            case 'X': return 'Approved';
             case 'Draft': return 'Draft'; // Legacy support
             default: return status;
         }
@@ -5203,61 +5267,11 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
     $scope.onDivisionSelected = function() {
         console.log('Division selected:', $scope.selection.division);
         
-        // Check if this division already has a training plan for the selected master plan
-        if ($scope.selectedMasterPlan && $scope.selection.division) {
-            // Store current selection temporarily
-            var selectedDiv = $scope.selection.division;
-            
-            // Check for existing plan
-            var data = {
-                training_plan_id: $scope.selectedMasterPlan.id,
-                div_id: selectedDiv.id
-            };
-            
-            adminFactory.checkExistingTrainingPlanDiv(data)
-                .then(function(response) {
-                    if (response.data && response.data.exists) {
-                        var existing = response.data.plan;
-                        var createdDate = existing.created_at ? new Date(existing.created_at) : null;
-                        var dateStr = createdDate ? createdDate.toLocaleString('en-US', {
-                            year: 'numeric',
-                            month: 'long',
-                            day: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                            hour12: true
-                        }) : 'unknown date';
-                        
-                        var statusText = existing.status_name || existing.status || 'Draft';
-                        
-                        bootbox.alert({
-                            message: '<div style="text-align: center;">' +
-                                    '<i class="fa fa-exclamation-triangle" style="font-size: 48px; color: #f0ad4e; margin-bottom: 15px;"></i>' +
-                                    '<h4>Division Already Has a Training Plan</h4>' +
-                                    '<p style="margin-top: 15px;">This division already has a training plan for the selected master plan.</p>' +
-                                    '<div style="background-color: #f9f9f9; padding: 15px; border-radius: 5px; margin-top: 15px; text-align: left;">' +
-                                    '<p><strong>Status:</strong> ' + statusText + '</p>' +
-                                    '<p><strong>Prepared by:</strong> ' + (existing.created_by_name || existing.created_by) + '</p>' +
-                                    '<p><strong>Created:</strong> ' + dateStr + '</p>' +
-                                    '</div>' +
-                                    '<p style="margin-top: 15px; color: #666;">Please select a different division or contact the preparer to modify the existing plan.</p>' +
-                                    '</div>',
-                            title: 'Training Plan Already Exists',
-                            className: 'bootbox-warning'
-                        });
-                        
-                        // Reset division selection to previous or null
-                        $scope.selection.division = $scope.previousDivision;
-                        if (!$scope.$$phase) {
-                            $scope.$apply();
-                        }
-                    } else {
-                        // No existing plan, keep the selection
-                        $scope.previousDivision = selectedDiv;
-                    }
-                }, function(error) {
-                    console.error('Error checking existing training plan:', error);
-                });
+        // UPDATED: January 5, 2026 - Allow multiple training plans for same division
+        // Duplicate participant checking happens at the course participant level
+        // Store the selected division
+        if ($scope.selection.division) {
+            $scope.previousDivision = $scope.selection.division;
         }
         
         // Force AngularJS to update
@@ -5277,67 +5291,19 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
         console.log('Selected plan:', $scope.selectedMasterPlan);
         console.log('Selected division:', $scope.selection.division);
         
-        // Final validation check before proceeding
-        var data = {
-            training_plan_id: $scope.selectedMasterPlan.id,
-            div_id: $scope.selection.division.id
-        };
+        // UPDATED: January 5, 2026 - Allow multiple training plans for same division
+        // Duplicate checking happens at the participant level
         
-        adminFactory.checkExistingTrainingPlanDiv(data)
-            .then(function(response) {
-                if (response.data && response.data.exists) {
-                    var existing = response.data.plan;
-                    var createdDate = existing.created_at ? new Date(existing.created_at) : null;
-                    var dateStr = createdDate ? createdDate.toLocaleString('en-US', {
-                        year: 'numeric',
-                        month: 'long',
-                        day: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        hour12: true
-                    }) : 'unknown date';
-                    
-                    var statusText = existing.status_name || existing.status || 'Draft';
-                    
-                    bootbox.alert({
-                        message: '<div style="text-align: center;">' +
-                                '<i class="fa fa-exclamation-triangle" style="font-size: 48px; color: #f0ad4e; margin-bottom: 15px;"></i>' +
-                                '<h4>Division Already Has a Training Plan</h4>' +
-                                '<p style="margin-top: 15px;">This division already has a training plan for the selected master plan.</p>' +
-                                '<div style="background-color: #f9f9f9; padding: 15px; border-radius: 5px; margin-top: 15px; text-align: left;">' +
-                                '<p><strong>Status:</strong> ' + statusText + '</p>' +
-                                '<p><strong>Prepared by:</strong> ' + (existing.created_by_name || existing.created_by) + '</p>' +
-                                '<p><strong>Created:</strong> ' + dateStr + '</p>' +
-                                '</div>' +
-                                '<p style="margin-top: 15px; color: #666;">Please select a different division or contact the preparer to modify the existing plan.</p>' +
-                                '</div>',
-                        title: 'Training Plan Already Exists',
-                        className: 'bootbox-warning'
-                    });
-                    
-                    // Reset division selection
-                    $scope.selection.division = null;
-                    if (!$scope.$$phase) {
-                        $scope.$apply();
-                    }
-                    return;
-                }
-                
-                // No duplicate found, proceed
-                // UPDATED: October 22, 2025 - Set isViewMode BEFORE showing course section to prevent button flash
-                $scope.isViewMode = false;
-                
-                // Hide selector and show courses
-                $scope.showMasterPlanSelector = false;
-                $scope.showCourseSection = true;
-                
-                // Load the training plan courses
-                $scope.planId = $scope.selectedMasterPlan.id;
-                $scope.loadPlanDetails();
-            }, function(error) {
-                console.error('Error checking existing training plan:', error);
-                bootbox.alert('Error validating division selection. Please try again.');
-            });
+        // UPDATED: October 22, 2025 - Set isViewMode BEFORE showing course section to prevent button flash
+        $scope.isViewMode = false;
+        
+        // Hide selector and show courses
+        $scope.showMasterPlanSelector = false;
+        $scope.showCourseSection = true;
+        
+        // Load the training plan courses
+        $scope.planId = $scope.selectedMasterPlan.id;
+        $scope.loadPlanDetails();
     };
     
     // ADDED: October 22, 2025 - Create new training_plan_div entry
@@ -5416,6 +5382,111 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                 // Process plan details for display
                 if ($scope.planDetails && $scope.planDetails.length > 0) {
                     $scope.planDetails.forEach(function(detail) {
+                        console.log('Processing detail:', detail.id, 'Schedules type:', typeof detail.schedules);
+                        console.log('Schedules raw value:', detail.schedules);
+                        
+                        // Parse schedules JSON if it's a string
+                        if (detail.schedules && typeof detail.schedules === 'string') {
+                            try {
+                                var cleanedJSON = detail.schedules.replace(/[\x00-\x08\x0B-\x0C\x0E-\x1F\x7F]/g, '');
+                                console.log('Cleaned JSON:', cleanedJSON);
+                                var parsed = JSON.parse(cleanedJSON);
+                                console.log('Parsed result:', parsed);
+                                console.log('Is array?', Array.isArray(parsed));
+                                
+                                // Ensure it's an array
+                                if (Array.isArray(parsed)) {
+                                    detail.schedules = parsed;
+                                } else if (parsed && typeof parsed === 'object') {
+                                    // If it's an object, wrap it in an array
+                                    detail.schedules = [parsed];
+                                } else {
+                                    detail.schedules = [];
+                                }
+                                
+                                console.log('Final schedules for detail', detail.id, ':', detail.schedules);
+                                console.log('Schedule count:', detail.schedules.length);
+                                if (detail.schedules.length > 0) {
+                                    console.log('First schedule plan_dates:', detail.schedules[0].plan_dates);
+                                }
+                            } catch(e) {
+                                console.error('Error parsing schedules for detail', detail.id, ':', e);
+                                console.error('Failed JSON string:', detail.schedules);
+                                detail.schedules = [];
+                            }
+                        }
+                        
+                        if (!Array.isArray(detail.schedules)) {
+                            console.log('Schedules is not an array for detail', detail.id, ', setting to empty array');
+                            detail.schedules = [];
+                        } else {
+                            console.log('Detail', detail.id, 'has', detail.schedules.length, 'schedules');
+                        }
+                        
+                        // Pre-process schedules to create display properties (like enrollment view)
+                        if (detail.schedules && detail.schedules.length > 0) {
+                            detail.schedules.forEach(function(schedule, index) {
+                                // Create display property for dates - inline formatting to avoid scope issues
+                                if (schedule.plan_dates) {
+                                    var monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
+                                                      'July', 'August', 'September', 'October', 'November', 'December'];
+                                    
+                                    var dates = schedule.plan_dates.split(',').map(function(d) {
+                                        return d.trim();
+                                    }).filter(function(d) {
+                                        return d.length > 0;
+                                    });
+                                    
+                                    if (dates.length > 0) {
+                                        // Group dates by month
+                                        var monthMap = {};
+                                        dates.forEach(function(dateStr) {
+                                            var dateObj = new Date(dateStr);
+                                            if (!isNaN(dateObj.getTime())) {
+                                                var m = dateObj.getMonth();
+                                                var day = dateObj.getDate();
+                                                monthMap[m] = monthMap[m] || [];
+                                                if (monthMap[m].indexOf(day) === -1) {
+                                                    monthMap[m].push(day);
+                                                }
+                                            }
+                                        });
+                                        
+                                        var months = Object.keys(monthMap).map(function(k) { return parseInt(k, 10); });
+                                        if (months.length > 0) {
+                                            months.sort(function(a, b) { return a - b; });
+                                            
+                                            var parts = months.map(function(m) {
+                                                var days = monthMap[m];
+                                                days.sort(function(a, b) { return a - b; });
+                                                return monthNames[m] + ' ' + days.join(',');
+                                            });
+                                            
+                                            schedule.display = parts.join(' & ');
+                                        } else {
+                                            schedule.display = 'No dates';
+                                        }
+                                    } else {
+                                        schedule.display = 'No dates';
+                                    }
+                                } else {
+                                    schedule.display = 'No dates';
+                                }
+                                
+                                // Create time property
+                                if (schedule.class_time_from && schedule.class_time_to) {
+                                    schedule.time = schedule.class_time_from + ' - ' + schedule.class_time_to;
+                                } else {
+                                    schedule.time = 'N/A';
+                                }
+                                
+                                // Add index for reference
+                                schedule.index = index + 1;
+                                
+                                console.log('Schedule', schedule.index, 'display:', schedule.display, 'time:', schedule.time);
+                            });
+                        }
+                        
                         // Format plan_dates if it's a string
                         if (typeof detail.plan_dates === 'string' && detail.plan_dates) {
                             detail.plan_dates = detail.plan_dates.split(',');
@@ -5940,14 +6011,81 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                 return;
             }
             
-            // Load employees using plan's division ID
-            adminFactory.getEmployeesByDivisionId(divisionId).then(function(empResult) {
-                        console.log('=== API RESPONSE ===');
+            // UPDATED: January 6, 2026 - Use authentication flags to determine head role
+            // Section heads see only their section employees
+            // Division/Department heads see all division employees
+            // Regular users are NOT allowed
+            var userSectionCode = null;
+            
+            console.log('User authentication:', $scope.authentication);
+            console.log('isDepartmentHead:', $scope.authentication.isDepartmentHead);
+            console.log('isDivisionHead:', $scope.authentication.isDivisionHead);
+            console.log('isSectionHead:', $scope.authentication.isSectionHead);
+            
+            if ($scope.authentication && $scope.authentication.userAccount) {
+                // Check if user is department head or division head
+                if ($scope.authentication.isDepartmentHead || $scope.authentication.isDivisionHead) {
+                    // Department or division head - show all employees in division without section filter
+                    console.log('User is department/division head - showing all employees without section filter');
+                    loadEmployeesForModal(divisionId, null, requiredLevels, existingParticipantCodes);
+                } else if ($scope.authentication.isSectionHead) {
+                    // User is section head - get their section code and filter
+                    console.log('User is section head - fetching section code for filtering');
+                    adminFactory.getEmployeeInfo($scope.authentication.userAccount).then(function(userInfoResult) {
+                        if (userInfoResult.data && userInfoResult.data.sect_code) {
+                            userSectionCode = userInfoResult.data.sect_code;
+                            console.log('Section head filtering by section code:', userSectionCode);
+                            // Load employees with section filter
+                            loadEmployeesForModal(divisionId, userSectionCode, requiredLevels, existingParticipantCodes);
+                        } else {
+                            console.log('Section head but no section code found');
+                            bootbox.alert({
+                                message: '<i class="fa fa-exclamation-triangle" style="color: orange; font-size: 24px;"></i><br><br><strong>Warning!</strong><br><br>Section code not found for your account. Please contact administrator.',
+                                className: 'training-bootbox'
+                            });
+                        }
+                    }, function(error) {
+                        console.error('Error getting user info:', error);
+                        bootbox.alert({
+                            message: '<i class="fa fa-exclamation-triangle" style="color: red; font-size: 24px;"></i><br><br><strong>Error!</strong><br><br>Failed to load user information. Please try again.',
+                            className: 'training-bootbox'
+                        });
+                    });
+                } else {
+                    // Regular user - NOT ALLOWED
+                    console.log('Access denied - user is not a department/division/section head');
+                    bootbox.alert({
+                        message: '<i class="fa fa-exclamation-triangle" style="color: red; font-size: 24px;"></i><br><br><strong>Access Denied!</strong><br><br>Only Department Heads, Division Heads, or Section Heads can add participants to training plans.',
+                        className: 'training-bootbox'
+                    });
+                }
+            } else {
+                bootbox.alert({
+                    message: '<i class="fa fa-exclamation-triangle" style="color: red; font-size: 24px;"></i><br><br><strong>Error!</strong><br><br>User authentication not found. Please login again.',
+                    className: 'training-bootbox'
+                });
+            }
+        }, function(error) {
+            console.error('Error loading training course:', error);
+        });
+    };
+    
+    // Helper function to load employees and populate modal lists
+    function loadEmployeesForModal(divisionId, sectionCode, requiredLevels, existingParticipantCodes) {
+        console.log('=== LOADING EMPLOYEES FOR MODAL ===');
+        console.log('Division ID:', divisionId);
+        console.log('Section Code (filter):', sectionCode);
+        console.log('Required Levels:', requiredLevels);
+        console.log('Section filter is', sectionCode ? 'ACTIVE' : 'INACTIVE');
+        
+        adminFactory.getEmployeesByDivisionId(divisionId, sectionCode).then(function(empResult) {
+                        console.log('=== API RESPONSE (Already filtered by section if code provided) ===');
                         console.log('Employees result:', empResult);
                         
                         if (empResult.data && Array.isArray(empResult.data)) {
                             var allEmployees = empResult.data;
-                            console.log('Total employees loaded:', allEmployees.length);
+                            console.log('Total employees returned from API:', allEmployees.length);
+                            console.log('NOTE: These employees are ALREADY filtered by section code:', sectionCode || 'No section filter');
                             
                             // ADDED: December 1, 2025 - Remove duplicate employees based on emp_code
                             var uniqueEmployees = [];
@@ -5977,29 +6115,34 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                             }
                             
                             // STEP 1: Separate ALL employees into recommended and other based on position_level
-                            allEmployees.forEach(function(emp) {
-                                emp.selected = false;
-                                emp.selectedForRemoval = false;
-                                
-                                // Determine if employee belongs to recommended or other
-                                var empLevel = emp.position_level ? emp.position_level.trim() : '';
-                                var isRecommendedLevel = requiredLevels.length > 0 && empLevel && 
-                                    requiredLevels.indexOf(empLevel) !== -1;
-                                
-                                // Set isRecommended flag for later use by return button
-                                emp.isRecommended = isRecommendedLevel;
-                                
-                                // Add to appropriate list
-                                if (isRecommendedLevel) {
-                                    $scope.recommendedEmployees.push(emp);
-                                } else {
-                                    $scope.otherEmployees.push(emp);
-                                }
-                            });
+                        // IMPORTANT: API already filtered by section, so BOTH lists only contain section employees
+                        console.log('Separating employees into Recommended vs Other based on position level...');
+                        allEmployees.forEach(function(emp) {
+                            emp.selected = false;
+                            emp.selectedForRemoval = false;
                             
-                            console.log('Initial - Recommended employees:', $scope.recommendedEmployees.length);
-                            console.log('Initial - Other employees:', $scope.otherEmployees.length);
+                            // Determine if employee belongs to recommended or other
+                            var empLevel = emp.position_level ? emp.position_level.trim() : '';
+                            var isRecommendedLevel = requiredLevels.length > 0 && empLevel && 
+                                requiredLevels.indexOf(empLevel) !== -1;
                             
+                            // Set isRecommended flag for later use by return button
+                            emp.isRecommended = isRecommendedLevel;
+                            
+                            // Add to appropriate list
+                            if (isRecommendedLevel) {
+                                $scope.recommendedEmployees.push(emp);
+                                console.log('Added to RECOMMENDED:', emp.emp_code, emp.emp_fname, emp.emp_lname, '| Section:', emp.sect_code);
+                            } else {
+                                $scope.otherEmployees.push(emp);
+                                console.log('Added to OTHER:', emp.emp_code, emp.emp_fname, emp.emp_lname, '| Section:', emp.sect_code);
+                            }
+                        });
+                        
+                        console.log('=== SUMMARY ===');
+                        console.log('Recommended employees (matching position level):', $scope.recommendedEmployees.length);
+                        console.log('Other employees (not matching position level):', $scope.otherEmployees.length);
+                        console.log('BOTH lists contain ONLY employees from section:', sectionCode || 'All sections');
                             // STEP 2: Move existing participants from recommended/other to selectedParticipants
                             if (existingParticipantCodes && existingParticipantCodes.length > 0) {
                                 console.log('Moving existing participants to selected:', existingParticipantCodes);
@@ -6034,9 +6177,6 @@ app.controller('trainingPlanViewController', ['$scope', '$state', '$stateParams'
                             className: 'training-bootbox'
                         });
                     });
-        }, function(error) {
-            console.error('Error loading course details:', error);
-        });
     }
     
     // ADDED: November 27, 2025 - Load all employees for training requests (no filtering by required_levels)

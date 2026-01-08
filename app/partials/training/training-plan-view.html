@@ -17,7 +17,9 @@
                     <th style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; font-size: 10pt; width: 10%; vertical-align: middle;">TOTAL NO. OF<br/>CLASS<br/>HOURS</th>
                     <th style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; font-size: 10pt; width: 10%; vertical-align: middle;">COST PER<br/>HOUR (Php)</th>
                     <th style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; font-size: 10pt; width: 12%; vertical-align: middle;">TRAINING<br/>COST PER<br/>PAX (Php)</th>
-                    <th style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; font-size: 10pt; width: 32%; vertical-align: middle;">IT Participants</th>
+                    <th style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; font-size: 10pt; width: 12%; vertical-align: middle;">Target<br/>Participants</th>
+                    <th style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; font-size: 10pt; width: 15%; vertical-align: middle;">Preliminary<br/>Schedule</th>
+                    <th style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; font-size: 10pt; width: 25%; vertical-align: middle;">IT Participants</th>
                 </tr>
             </thead>
             <tbody>
@@ -28,6 +30,16 @@
                     <td style="border: 1px solid #000; padding: 6px; text-align: center; font-size: 9pt; vertical-align: middle; font-weight: normal;">{{detail.class_hours}}</td>
                     <td style="border: 1px solid #000; padding: 6px; text-align: center; font-size: 9pt; vertical-align: middle; font-weight: normal;">{{detail.cost_per_hour | number:2}}</td>
                     <td style="border: 1px solid #000; padding: 6px; text-align: center; font-size: 9pt; vertical-align: middle; font-weight: normal;">{{(detail.training_cost ? detail.training_cost : (detail.cost_per_hour * detail.class_hours)) | number:2}}</td>
+                    <td style="border: 1px solid #000; padding: 6px; text-align: center; font-size: 9pt; vertical-align: middle; font-weight: normal;">{{detail.participants || '-'}}</td>
+                    <td style="border: 1px solid #000; padding: 6px; font-size: 8pt; vertical-align: middle; text-align: left; font-weight: normal;">
+                        <div ng-if="detail.schedules && detail.schedules.length > 0">
+                            <div ng-repeat="schedule in detail.schedules" style="margin-bottom: 3px;">
+                                <span ng-if="schedule.display">{{schedule.display}}</span>
+                                <span ng-if="!schedule.display" style="color: #999;">No dates</span>
+                            </div>
+                        </div>
+                        <span ng-if="!detail.schedules || detail.schedules.length === 0" style="color: #999;">-</span>
+                    </td>
                     <td style="border: 1px solid #000; padding: 6px; font-size: 9pt; vertical-align: middle; text-align: center; font-weight: normal;">
                         <!-- Show participants WITHOUT emp_code - only names -->
                         <div ng-if="getCourseParticipants(detail.id) && getCourseParticipants(detail.id).participants.length > 0">
@@ -472,7 +484,7 @@
                     <div style="display: flex; justify-content: space-between; align-items: center;">
                         <h4 style="margin: 0;"><strong>Training Courses</strong></h4>
                         <div>
-                            <button class="btn btn-success btn-sm" ng-click="openRequestTrainingModal()" ng-if="!isViewMode" style="margin-right: 10px;">
+                            <button class="btn btn-success btn-sm" ng-click="openRequestTrainingModal()" ng-if="!isViewMode" style="margin-right: 10px; color: white;">
                                 <i class="fa fa-plus"></i> Request Training
                             </button>
                             <button class="btn btn-info btn-sm" onclick="window.print();" ng-if="currentPlanDiv.status === 'S' || currentPlanDiv.status === 'A'">
@@ -509,6 +521,7 @@
                                             <th width="120" class="text-center" style="vertical-align: middle;">COST PER HOUR (Php)</th>
                                             <th width="120" class="text-center" style="vertical-align: middle;">TRAINING COST PER PAX (Php)</th>
                                             <th width="120" class="text-center" style="vertical-align: middle;">Target Participants</th>
+                                            <th width="180" class="text-center" style="vertical-align: middle;">Preliminary Schedule</th>
                                             <th width="250" class="text-center" style="vertical-align: middle;">Participants</th>
                                             <th width="100" class="text-center" style="vertical-align: middle;" ng-if="(group.name === 'Requested Trainings' || group.id === 'request') && !isViewMode">Actions</th>
                                         </tr>
@@ -528,6 +541,19 @@
                                             <td class="text-center">{{detail.cost_per_hour | number:2}}</td>
                                             <td class="text-center">{{detail.training_cost | number:2}}</td>
                                             <td class="text-center">{{detail.participants || '-'}}</td>
+                                            <td style="font-size: 11px;">
+                                                <div ng-if="detail.schedules && detail.schedules.length > 0">
+                                                    <div ng-repeat="schedule in detail.schedules" style="padding: 3px; margin-bottom: 2px; background-color: #f0f8ff; border-left: 2px solid #337ab7; border-radius: 2px;">
+                                                        <span ng-if="schedule.display">{{schedule.display}}</span>
+                                                        <span ng-if="!schedule.display" style="color: #999;">No dates</span>
+                                                        <br/>
+                                                        <small style="color: #666;" ng-if="schedule.time">
+                                                            {{schedule.time}}
+                                                        </small>
+                                                    </div>
+                                                </div>
+                                                <span ng-if="!detail.schedules || detail.schedules.length === 0" class="text-muted">-</span>
+                                            </td>
                                             <td class="text-center">
                                                 <!-- UPDATED: October 22, 2025 - Show/hide buttons based on mode -->
                                                 <div>
@@ -588,7 +614,7 @@
             <!-- Request Training Button - Below table, above action buttons -->
             <div class="row" style="margin-top: 30px;" ng-if="!isViewMode && coursesLoaded">
                 <div class="col-md-12 text-right">
-                    <button class="btn btn-success" data-toggle="modal" data-target="#requestTrainingModal">
+                    <button class="btn btn-success" data-toggle="modal" data-target="#requestTrainingModal" style="color: white;">
                         <i class="fa fa-plus"></i> Request Training
                     </button>
                 </div>
@@ -1105,10 +1131,10 @@
                 <button type="button" class="close" data-dismiss="modal" aria-label="Close" style="color: white;">
                     <span aria-hidden="true">&times;</span>
                 </button>
-                <h4 class="modal-title">
-                    <i class="fa" ng-class="trainingRequest.isEditing ? 'fa-edit' : 'fa-plus'"></i> 
-                    <span ng-if="!trainingRequest.isEditing">Request Training</span>
-                    <span ng-if="trainingRequest.isEditing">Edit Requested Training</span>
+                <h4 class="modal-title" style="color: white;">
+                    <i class="fa" ng-class="trainingRequest.isEditing ? 'fa-edit' : 'fa-plus'" style="color: white;"></i> 
+                    <span ng-if="!trainingRequest.isEditing" style="color: white;">Request Training</span>
+                    <span ng-if="trainingRequest.isEditing" style="color: white;">Edit Requested Training</span>
                 </h4>
             </div>
             <div class="modal-body">
@@ -1163,10 +1189,10 @@
                     <i class="fa fa-times"></i> Cancel
                 </button>
                 <button type="button" class="btn btn-primary" ng-click="submitTrainingRequest()" 
-                        ng-disabled="!trainingRequest.name">
-                    <i class="fa" ng-class="trainingRequest.isEditing ? 'fa-save' : 'fa-check'"></i> 
-                    <span ng-if="!trainingRequest.isEditing">Add</span>
-                    <span ng-if="trainingRequest.isEditing">Update</span>
+                        ng-disabled="!trainingRequest.name" style="color: white;">
+                    <i class="fa" ng-class="trainingRequest.isEditing ? 'fa-save' : 'fa-check'" style="color: white;"></i> 
+                    <span ng-if="!trainingRequest.isEditing" style="color: white;">Add</span>
+                    <span ng-if="trainingRequest.isEditing" style="color: white;">Update</span>
                 </button>
             </div>
         </div>

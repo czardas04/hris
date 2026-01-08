@@ -1200,6 +1200,16 @@ app.controller('userController', function($scope, $rootScope, authService, admin
 			console.log(result);
 			$scope.employee_record = result.data[0];
 			$scope.employee_record.emp_photo = $scope.employee_record.emp_code;
+			
+			// Store original approvers for comparison later
+			$scope.originalApprovers = {
+				otAuthorizer: $scope.employee_record.re_id_2,      // indicator 1
+				loaApprover: $scope.employee_record.re_id,          // indicator 4
+				obApprover: $scope.employee_record.re_id_3,         // indicator 5
+				cwsApprover: $scope.employee_record.cws_redirect_id, // indicator 8
+				pmesApprover: $scope.employee_record.pmes_approver_id // indicator 11
+			};
+			
 			if ($scope.employee_record.ot_redirect == 'Y') {
 				$scope.employee_record.ot_redirect = true;
 			}
@@ -1255,6 +1265,17 @@ app.controller('userController', function($scope, $rootScope, authService, admin
 					$scope.employee_record.dependents = result2.data.dependents;
 					$scope.employee_record.educational_background = result2.data.educational_background;
 					$scope.employee_record.licenses = result2.data.licenses;
+
+					// Convert licenses move_date strings to Date objects for date inputs
+					console.log("licenses", $scope.employee_record.licenses.length);
+					var licIdx = 0;
+					while (licIdx < $scope.employee_record.licenses.length) {
+						if ($scope.employee_record.licenses[licIdx].expiration_date) {
+							$scope.employee_record.licenses[licIdx].expiration_date = new Date($scope.employee_record.licenses[licIdx].expiration_date);
+						}
+						licIdx++;
+					}
+					
 					$scope.employee_record.work_experience = result2.data.work_experience;
 					$scope.employee_record.pma = result2.data.pma;
 					// Convert PMA move_date strings to Date objects for date inputs
@@ -1267,6 +1288,16 @@ app.controller('userController', function($scope, $rootScope, authService, admin
 					}
 					
 					$scope.employee_record.pmes = result2.data.pmes;
+
+					// Convert pmes move_date strings to Date objects for date inputs
+					console.log("licenses", $scope.employee_record.licenses.length);
+					var pmesIdx = 0;
+					while (pmesIdx < $scope.employee_record.pmes.length) {
+						if ($scope.employee_record.pmes[pmesIdx].move_date) {
+							$scope.employee_record.pmes[pmesIdx].move_date = new Date($scope.employee_record.pmes[pmesIdx].move_date);
+						}
+						pmesIdx++;
+					}
 					$scope.employee_record.training = result2.data.training;
 					$scope.employee_record.da = result2.data.da;
 					$scope.employee_record.employee_schedule = result2.data.work_schedule;
@@ -1393,10 +1424,11 @@ app.controller('userController', function($scope, $rootScope, authService, admin
 						x++;
 					}
 					x = 0;
+				
 					while ($scope.employee_record.licenses.length > x) {
 						$scope.employee_record.licenses[x].expiration_date = new Date(moment($scope.employee_record.licenses[x].expiration_date).format('YYYY-MM-DD'));
-						x++;
 					}
+				
 				
 					adminFactory.getSalaryAccess().then(function(result3) {
 						$scope.salary_access = result3.data;
@@ -1939,6 +1971,9 @@ app.controller('userController', function($scope, $rootScope, authService, admin
 	$scope.getApprovers = function(indicator) {
 		console.log(indicator);
 		$scope.approverIndicator = indicator;
+		$scope.selectedApproverCode = null;
+		$scope.selectedApproverName = null;
+		
 		var tplCrop = `<h6>Select Approver</h6>
 						<input class="form-control input-sm" type="text" ng-model="approverFilter"/>
 						<br/>
@@ -1948,7 +1983,7 @@ app.controller('userController', function($scope, $rootScope, authService, admin
 									<td><strong>ID</strong></td>
 									<td><strong>Name</strong></td>
 								</tr>
-								<tr ng-repeat="approver in approvers| filter: approverFilter" style="cursor: pointer;" ng-click="selectApprover(approverIndicator, approver.emp_code, approver.emp_name)">
+								<tr ng-repeat="approver in approvers| filter: approverFilter" style="cursor: pointer;" ng-click="highlightApprover(approver.emp_code, approver.emp_name)" ng-style="selectedApproverCode == approver.emp_code && {'background-color': '#337ab7', 'color': 'white'}">
 									<td>{{ approver.emp_code }}</td>
 									<td>{{ approver.emp_name }}</td>
 								</tr>
@@ -1958,10 +1993,130 @@ app.controller('userController', function($scope, $rootScope, authService, admin
 		var template = angular.element(tplCrop);
 		var linkFn = $compile(template);
 		var html = linkFn($scope);
-		bootbox.alert({
-			message: html
+		bootbox.dialog({
+			message: html,
+			title: "Select Approver",
+			buttons: {
+				cancel: {
+					label: 'Cancel',
+					className: 'btn-default',
+					callback: function(){
+						return true;
+					}
+				},
+				ok: {
+					label: 'SET',
+					className: 'btn-primary',
+					callback: function(){
+						if($scope.selectedApproverCode){
+							$scope.confirmApproverSelection($scope.approverIndicator, $scope.selectedApproverCode, $scope.selectedApproverName);
+						}
+						return false;
+					}
+				}
+			}
 		});
 	}
+	
+	$scope.highlightApprover = function(emp_code, emp_name){
+		$scope.selectedApproverCode = emp_code;
+		$scope.selectedApproverName = emp_name;
+	}
+	
+	$scope.confirmApproverSelection = function(indicator, emp_code, emp_name){
+		// Map indicator to approver type and config
+		var approverConfig = {
+			1: { key: 'otAuthorizer', type: 'ot', name: 'OT Authorizer', label: 'OT approval' },
+			2: { key: null, type: null, name: 'Actual OT Approver', label: null, notify: true }, // No transfer, just notify
+			4: { key: 'loaApprover', type: 'leave', name: 'LOA Approver', label: 'Leave approval' },
+			5: { key: 'obApprover', type: 'ob', name: 'OB Approver', label: 'OB approval' },
+			8: { key: 'cwsApprover', type: 'cws', name: 'CWS Approver', label: 'CWS approval' },
+			11: { key: 'pmesApprover', type: 'pmes', name: 'PMES Approver', label: 'PMES approval' }
+		};
+		
+		var config = approverConfig[indicator];
+		
+		// For Actual OT Approver (indicator 2), just show notification
+		if(config && config.notify){
+			bootbox.alert({
+				message: "This will be set as the new " + config.name + ". The system will always use the current Actual OT Approver data.",
+				callback: function(){
+					$scope.selectApprover(indicator, emp_code, emp_name);
+					bootbox.hideAll();
+				}
+			});
+			return;
+		}
+		
+		// For approvers with pending transfers
+		if(config && config.key && $scope.originalApprovers[config.key] && $scope.originalApprovers[config.key] != emp_code){
+			// Get count of pending approvals
+			adminFactory.getPendingApprovalCount($scope.employee_record.emp_code, $scope.originalApprovers[config.key], config.type).then(function(result){
+				var pendingCount = result.data.count;
+				
+				if(pendingCount > 0){
+					// Show confirmation with count
+					bootbox.confirm({
+						message: "There are " + pendingCount + " pending " + config.label + "(s) for this employee with the previous " + config.name.toLowerCase() + ". Do you want to transfer these pending approvals to the new " + config.name.toLowerCase() + "?",
+						buttons: {
+							confirm: {
+								label: 'Yes, Transfer',
+								className: 'btn-primary'
+							},
+							cancel: {
+								label: 'No, Keep Old',
+								className: 'btn-default'
+							}
+						},
+						callback: function(result){
+							if(result){
+								// User wants to transfer - we'll do it when save is clicked
+								if(!$scope.pendingTransfers){
+									$scope.pendingTransfers = {};
+								}
+								$scope.pendingTransfers[config.type] = {
+									transfer: true,
+									oldApprover: $scope.originalApprovers[config.key],
+									newApprover: emp_code,
+									approvalType: config.type
+								};
+							}
+							// Set the approver regardless
+							$scope.selectApprover(indicator, emp_code, emp_name);
+							bootbox.hideAll();
+						}
+					});
+				}else{
+					// No pending approvals, but still notify about the change
+					bootbox.confirm({
+						message: "You are changing the " + config.name.toLowerCase() + " for this employee. All future " + config.label.toLowerCase() + " applications will be routed to the new " + config.name.toLowerCase() + ". Continue?",
+						buttons: {
+							confirm: {
+								label: 'Yes, Continue',
+								className: 'btn-primary'
+							},
+							cancel: {
+								label: 'Cancel',
+								className: 'btn-default'
+							}
+						},
+						callback: function(result){
+							if(result){
+								// Set the approver
+								$scope.selectApprover(indicator, emp_code, emp_name);
+								bootbox.hideAll();
+							}
+						}
+					});
+				}
+			});
+		}else{
+			// No config or no change, just set the approver
+			$scope.selectApprover(indicator, emp_code, emp_name);
+			bootbox.hideAll();
+		}
+	}
+	
 	$scope.selectApprover = function(indicator, emp_code, emp_name) {
 		if (indicator == 1) {
 			$scope.employee_record.re_id_2 = emp_code;
@@ -2059,49 +2214,116 @@ app.controller('userController', function($scope, $rootScope, authService, admin
 					label: "Yes", 
 					className: "btn btn-primary",
 					callback: function(){
-						$rootScope.addActivity($scope.user_code, "UPDATE Employee Info", "UPDATE Record for Employee " + $scope.employee_record.emp_code);
-						adminFactory.employee_record(employee_record).then(function(result){
-							console.log(result);
-							if (result.data.message == 'success') {
-								Notification.show("Employee Information Successfully Updated");
-							}
-
-						})
-						adminFactory.saveEmployeeRecord($scope.employee_record).then(function(result) {
-							console.log(result);
-							if (result.data.message == 'success') {
-								Notification.show("Employee Information Successfully Updated!");
-								adminFactory.getAllUsers().then(function(result) {
-									$scope.users = result.data;
-									console.log($scope.users);
-								})
-							} updateEmpInfo
-						})
-						// $scope.saveRecord = function() {
-						// 	console.log($scope.employee_record);
-						
-
-						// 	adminFactory.saveEmployeeRecord($scope.employee_record).then(function(result) {
-						// 		console.log(result);
-						// 		if (result.data.message == 'success') {
-						// 			Notification.show("Successfully saved!");
-						// 			adminFactory.getAllUsers().then(function(result) {
-						// 				$scope.users = result.data;
-						// 				console.log($scope.users);
-						// 			})
-						// 		} else {
-						// 			Notification.show("Failed to save!");
-						// 		}
-						// 	})
-						// }
-
+						$scope.saveEmployeeData(employee_record);
 						return true;
 					}
-				
 				}
 			}
-		})
-		return true;
+		});
+	}
+	
+	$scope.saveEmployeeData = function(employee_record){
+		// Check if there are any pending transfers to execute
+		if($scope.pendingTransfers && Object.keys($scope.pendingTransfers).length > 0){
+			var transferPromises = [];
+			var transferMessages = [];
+			
+			// Process each pending transfer
+			for(var type in $scope.pendingTransfers){
+				var transfer = $scope.pendingTransfers[type];
+				if(transfer.transfer){
+					var promise = adminFactory.updatePendingApprovers(
+						employee_record.emp_code,
+						transfer.oldApprover,
+						transfer.newApprover,
+						transfer.approvalType
+					).then(function(result){
+						if(result.data.message == 'success'){
+							var approvalLabel = '';
+							switch(result.config.data.approvalType){
+								case 'ot': approvalLabel = 'OT'; break;
+								case 'leave': approvalLabel = 'Leave'; break;
+								case 'ob': approvalLabel = 'OB'; break;
+							}
+							return result.data.updated + " pending " + approvalLabel + " approval(s) transferred";
+						}
+						return null;
+					});
+					transferPromises.push(promise);
+				}
+			}
+			
+			// Wait for all transfers to complete
+			Promise.all(transferPromises).then(function(results){
+				results.forEach(function(msg){
+					if(msg) Notification.show(msg);
+				});
+				
+				// Update original approvers
+				for(var type in $scope.pendingTransfers){
+					var transfer = $scope.pendingTransfers[type];
+					if(transfer.transfer){
+						// Update original approver based on type
+						switch(type){
+							case 'ot':
+								$scope.originalApprovers.otAuthorizer = transfer.newApprover;
+								break;
+							case 'leave':
+								$scope.originalApprovers.loaApprover = transfer.newApprover;
+								break;
+							case 'ob':
+								$scope.originalApprovers.obApprover = transfer.newApprover;
+								break;
+						case 'cws':
+							$scope.originalApprovers.cwsApprover = transfer.newApprover;
+							break;
+						case 'pmes':
+							$scope.originalApprovers.pmesApprover = transfer.newApprover;
+							break;
+						}
+					}
+				}
+				
+				// Clear pending transfers
+				$scope.pendingTransfers = {};
+				
+				// Save the employee record
+				saveEmployeeRecordData(employee_record);
+			});
+		} else {
+			// No pending transfers, just save
+			saveEmployeeRecordData(employee_record);
+		}
+	}
+	
+	function saveEmployeeRecordData(employee_record){
+		$rootScope.addActivity($scope.user_code, "UPDATE Employee Info", "UPDATE Record for Employee " + $scope.employee_record.emp_code);
+		
+		// Chain the API calls and show notification only once at the end
+		adminFactory.employee_record(employee_record).then(function(result){
+			console.log(result);
+			if (result.data.message == 'success') {
+				return adminFactory.saveEmployeeRecord($scope.employee_record);
+			}
+		}).then(function(result) {
+			if (result && result.data.message == 'success') {
+				console.log(result);
+				// Update all original approvers to current values
+				$scope.originalApprovers = {
+					otAuthorizer: $scope.employee_record.re_id_2,
+					loaApprover: $scope.employee_record.re_id,
+					obApprover: $scope.employee_record.re_id_3,
+					cwsApprover: $scope.employee_record.cws_redirect_id,
+					pmesApprover: $scope.employee_record.pmes_approver_id
+				};
+				adminFactory.getAllUsers().then(function(result) {
+					$scope.users = result.data;
+					console.log($scope.users);
+				});
+				// Show notification only once after all updates complete
+				Notification.show("Employee Information Successfully Updated!");
+			}
+		});
 	}
 
 
@@ -2291,6 +2513,14 @@ app.controller('userController', function($scope, $rootScope, authService, admin
 										$scope.employee_record.pmes[x].move_date = new Date(moment($scope.employee_record.pmes[x].move_date).format('YYYY-MM-DD'));
 										x++;
 									}
+
+									
+									x = 0;
+									while ($scope.employee_record.licenses.length > x) {
+										$scope.employee_record.licenses[x].expiration_date = new Date(moment($scope.employee_record.licenses[x].expiration_date).format('YYYY-MM-DD'));
+										x++;
+									}
+
 								}
 								console.log(result2);
 							})
@@ -2354,6 +2584,12 @@ app.controller('userController', function($scope, $rootScope, authService, admin
 									$scope.employee_record.award = result2.data.award;	
 									$scope.employee_record.salary = result2.data.salary;
 									$scope.employee_record.comp201.level_code = result2.data.comp201.position_lvl;
+
+									x = 0;
+									while ($scope.employee_record.licenses.length > x) {
+										$scope.employee_record.licenses[x].expiration_date = new Date(moment($scope.employee_record.licenses[x].expiration_date).format('YYYY-MM-DD'));
+										x++;
+									}
 
 									x = 0;
 									while ($scope.employee_record.employee_schedule.length > x ) {
@@ -2503,10 +2739,9 @@ app.controller('userController', function($scope, $rootScope, authService, admin
 									$scope.employee_record.licenses = result2.data.licenses;
 									x = 0;
 									while ($scope.employee_record.licenses.length > x ) {
-										$scope.employee_record.licenses[x].expiration_date = new new Date(moment($scope.employee_record.licenses[x].expiration_date).format('YYYY-MM-DD'))
+										$scope.employee_record.licenses[x].expiration_date = new Date(moment($scope.employee_record.licenses[x].expiration_date).format('YYYY-MM-DD'));
 										x++;
 									}
-
 
 									$scope.employee_record.work_experience = result2.data.work_experience;
 									$scope.employee_record.pma = result2.data.pma;
@@ -3793,7 +4028,6 @@ app.controller('userController', function($scope, $rootScope, authService, admin
 		})
 		return true;
 	}
-	
 })
 
 app.controller('announcementController', function($scope, $rootScope, adminFactory, $http, authService) {

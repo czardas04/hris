@@ -10,6 +10,17 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
     $scope.isEditMode = false;
     $scope.isViewMode = false;
     
+    // Approval mode parameters
+    $scope.isApprovalMode = ($stateParams.approvalMode === 'true') || false;
+    $scope.returnTo = $stateParams.returnTo || null;
+    
+    // Debug state params
+    console.log('All stateParams:', $stateParams);
+    console.log('Approval Mode from stateParams:', $stateParams.approvalMode);
+    console.log('Return To from stateParams:', $stateParams.returnTo);
+    console.log('Final isApprovalMode:', $scope.isApprovalMode);
+    console.log('Final returnTo:', $scope.returnTo);
+    
     // Participant-related variables
     $scope.requestParticipants = [];
     $scope.userDepartment = '';
@@ -32,10 +43,9 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
     // Status filter options
     $scope.statusOptions = [
         { code: 'D', label: 'Draft' },
-        { code: 'S', label: 'Submitted' },
         { code: 'R', label: 'Recommended' },
-        { code: 'VPA', label: 'VP Approved' },
-        { code: 'X', label: 'Completed' }
+        { code: 'E', label: 'Endorsed' },
+        { code: 'A', label: 'Approved' }
     ];
     
     // Custom filter function for status
@@ -100,16 +110,21 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
             // Check if user is department head, division head, or section head
             adminFactory.checkDepartmentHead(empCode).then(function(result) {
                 console.log('Department/Division/Section head check result:', result);
+                console.log('Result data divisions:', result.data);
                 
                 if (result.data && result.data.divisions && result.data.divisions.length > 0) {
                     // User is a department/division/section head
-                    $scope.isDepartmentHead = true;
                     $scope.availableDivisions = result.data.divisions || [];
                     
-                    console.log('User is Department/Division/Section Head!');
-                    console.log('Available divisions:', $scope.availableDivisions);
+                    // Only set isDepartmentHead to true if user has multiple divisions (actual department head)
+                    // Division heads and section heads will have only 1 division
+                    $scope.isDepartmentHead = ($scope.availableDivisions.length > 1);
                     
-                    // Auto-select first division if only one
+                    console.log('User IS Department/Division/Section Head!');
+                    console.log('Available divisions:', $scope.availableDivisions);
+                    console.log('Is Department Head (multiple divisions):', $scope.isDepartmentHead);
+                    
+                    // Auto-select first division if only one (division head or section head)
                     if ($scope.availableDivisions.length === 1) {
                         $scope.selection.division = $scope.availableDivisions[0];
                         $scope.selectedDivision = $scope.selection.division;
@@ -118,35 +133,46 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
                 } else {
                     // Regular user - get their division from employees list
                     $scope.isDepartmentHead = false;
+                    console.log('User is NOT a Department/Division/Section Head - Regular user');
                     
-                    // Load employees and find current user
-                    adminFactory.getEmployees().then(function(empResult) {
-                        var employees = empResult.data;
-                        if (Array.isArray(employees)) {
-                            var currentUser = employees.find(function(emp) {
-                                return emp.emp_code === empCode;
-                            });
+                    // Load current user info including section code
+                    adminFactory.getEmployeeInfo(empCode).then(function(userInfoResult) {
+                        if (userInfoResult.data && !userInfoResult.data.error) {
+                            var currentUser = userInfoResult.data;
                             
-                            if (currentUser) {
-                                $scope.userDepartment = currentUser.dept_name || '';
-                                $scope.userDivision = currentUser.di_name || currentUser.Div_name || '';
-                                $scope.userDeptCode = currentUser.dept_code || '';
-                                $scope.userDivCode = currentUser.div_code || '';
-                                
-                                // Auto-select user's division
-                                $scope.selection.division = {
-                                    div_code: $scope.userDivCode,
-                                    Div_name: $scope.userDivision,
-                                    di_name: $scope.userDivision,
-                                    dept_name: $scope.userDepartment
-                                };
-                                $scope.selectedDivision = $scope.selection.division;
-                                
-                                console.log('User division info loaded:', $scope.selectedDivision);
+                            $scope.userDeptCode = currentUser.dept_code || '';
+                            $scope.userDivCode = currentUser.div_code || '';
+                            $scope.userSectionCode = currentUser.sect_code || '';
+                            
+                            // Get division name from division list
+                            if ($scope.userDivCode) {
+                                adminFactory.getDivisions().then(function(divResult) {
+                                    if (divResult.data && Array.isArray(divResult.data)) {
+                                        var userDiv = divResult.data.find(function(d) {
+                                            return d.id == $scope.userDivCode;
+                                        });
+                                        if (userDiv) {
+                                            $scope.userDivision = userDiv.Div_name || userDiv.di_name || '';
+                                            $scope.userDepartment = userDiv.dept_name || '';
+                                        }
+                                    }
+                                    
+                                    // Auto-select user's division
+                                    $scope.selection.division = {
+                                        div_code: $scope.userDivCode,
+                                        Div_name: $scope.userDivision,
+                                        di_name: $scope.userDivision,
+                                        dept_name: $scope.userDepartment
+                                    };
+                                    $scope.selectedDivision = $scope.selection.division;
+                                    
+                                    console.log('User division info loaded:', $scope.selectedDivision);
+                                    console.log('User section code:', $scope.userSectionCode);
+                                });
                             }
                         }
                     }, function(error) {
-                        console.error('Error loading employees:', error);
+                        console.error('Error loading user info:', error);
                     });
                 }
             }, function(error) {
@@ -159,10 +185,16 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
     $scope.loadEmployeesByDivision = function(divCode) {
         if (!divCode) return;
         
-        adminFactory.getEmployeesByDivisionId(divCode, null).then(function(response) {
+        // UPDATED: January 5, 2026 - Pass section code for section heads to filter employees
+        var sectionCode = $scope.userSectionCode || null;
+        
+        adminFactory.getEmployeesByDivisionId(divCode, sectionCode).then(function(response) {
             if (response.data && Array.isArray(response.data)) {
                 $scope.availableEmployees = response.data;
                 console.log('Loaded employees:', $scope.availableEmployees.length);
+                if (sectionCode) {
+                    console.log('Filtered by section code:', sectionCode);
+                }
             } else {
                 $scope.availableEmployees = [];
             }
@@ -175,8 +207,23 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
     // Division selection handler
     $scope.onDivisionSelected = function() {
         console.log('Division selected:', $scope.selection.division);
-        // Keep backward compatibility
-        $scope.selectedDivision = $scope.selection.division;
+        
+        // Check if there are existing participants
+        if ($scope.requestParticipants && $scope.requestParticipants.length > 0) {
+            if (confirm('Changing the division will remove all current participants. Do you want to continue?')) {
+                // Clear participants
+                $scope.requestParticipants = [];
+                $scope.selectedDivision = $scope.selection.division;
+            } else {
+                // Revert selection - restore previous division
+                $timeout(function() {
+                    $scope.selection.division = $scope.selectedDivision;
+                }, 0);
+            }
+        } else {
+            // No participants, just update
+            $scope.selectedDivision = $scope.selection.division;
+        }
     };
 
     // Load training requests list
@@ -202,6 +249,40 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
     $scope.loadClassifications();
     $scope.loadUserInfo();
 
+    // Helper function to convert time string to Date object (like master training plan)
+    function timeStringToDate(timeStr) {
+        if (!timeStr) return null;
+        
+        // Extract HH:MM from time string
+        var timeString = String(timeStr).trim();
+        var cleanTime = timeString.substring(0, 5); // Get HH:MM
+        
+        if (!cleanTime || cleanTime.length < 5) return null;
+        
+        // Create a date object with today's date and the specified time
+        var today = new Date();
+        var parts = cleanTime.split(':');
+        var hours = parseInt(parts[0], 10);
+        var minutes = parseInt(parts[1], 10);
+        
+        var dateObj = new Date(today.getFullYear(), today.getMonth(), today.getDate(), hours, minutes, 0, 0);
+        console.log('Converted time string "' + timeStr + '" to Date object:', dateObj);
+        return dateObj;
+    }
+
+    // Helper function to convert Date object back to HH:MM string for saving
+    function dateToTimeString(dateObj) {
+        if (!dateObj) return null;
+        
+        var hours = dateObj.getHours();
+        var minutes = dateObj.getMinutes();
+        
+        // Pad with zeros
+        var timeString = (hours < 10 ? '0' : '') + hours + ':' + (minutes < 10 ? '0' : '') + minutes;
+        console.log('Converted Date object to time string:', timeString);
+        return timeString;
+    }
+
     // Load single training request by ID
     $scope.loadTrainingRequestById = function(id) {
         $scope.loading = true;
@@ -209,6 +290,11 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
         adminFactory.getTrainingRequestById(id).then(function(response) {
             if (response.data && !response.data.error) {
                 $scope.request = response.data;
+                
+                // Set view mode if status is Recommended or beyond
+                if ($scope.request.status === 'R' || $scope.request.status === 'E' || $scope.request.status === 'A') {
+                    $scope.isViewMode = true;
+                }
                 
                 // Convert date strings to Date objects for ng-model
                 if ($scope.request.training_date) {
@@ -226,11 +312,69 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
                 if ($scope.request.endorsed_date) {
                     $scope.request.endorsed_date = new Date($scope.request.endorsed_date);
                 }
+                
+                // Convert time to Date object for time input (like master training plan)
+                if ($scope.request.training_time) {
+                    $scope.newFormattedTime = timeStringToDate($scope.request.training_time);
+                    console.log('Training time converted from database:', $scope.request.training_time);
+                } else {
+                    $scope.newFormattedTime = null;
+                }
+                
+                // Initialize approval steps using getStepper function
+                if ($scope.request.status && $scope.request.status !== 'D') {
+                    console.log('Initializing approval steps for status:', $scope.request.status);
+                    $scope.approvalSteps = getStepper($scope.request);
+                    console.log('Approval steps:', $scope.approvalSteps);
+                } else {
+                    console.log('No approval steps - status is:', $scope.request.status);
+                }
+                
+                // Parse participants string back to array
+                if ($scope.request.participants && $scope.request.participants.trim() !== '') {
+                    var participantCodes = $scope.request.participants.split(',');
+                    
+                    // Load employee details for each participant using division ID
+                    var divCode = $scope.request.div_id || $scope.userDivCode;
+                    if (divCode) {
+                        adminFactory.getEmployeesByDivisionId(divCode, null).then(function(empResponse) {
+                            if (empResponse.data && Array.isArray(empResponse.data)) {
+                                var divisionEmployees = empResponse.data;
+                                $scope.requestParticipants = [];
+                                
+                                participantCodes.forEach(function(code) {
+                                    var emp = divisionEmployees.find(function(e) {
+                                        return e.emp_code === code.trim();
+                                    });
+                                    if (emp) {
+                                        $scope.requestParticipants.push({
+                                            emp_code: emp.emp_code,
+                                            emp_fname: emp.emp_fname || '',
+                                            emp_lname: emp.emp_lname || '',
+                                            emp_suffix: emp.emp_suffix || '',
+                                            position_name: emp.position_level_des || emp.position_name || emp.position || ''
+                                        });
+                                    }
+                                });
+                            }
+                        });
+                    }
+                }
             } else {
                 console.error('Error loading training request:', response.data.error);
                 alert('Failed to load training request. Please try again.');
                 $state.go('training-request-list');
             }
+            
+            // Debug logging for approval button visibility
+            console.log('=== APPROVAL BUTTON DEBUG ===');
+            console.log('request.status:', $scope.request.status);
+            console.log('authentication.userAccount:', $scope.authentication.userAccount);
+            console.log('request.endorsed_by:', $scope.request.endorsed_by);
+            console.log('request.approved_by:', $scope.request.approved_by);
+            console.log('isViewMode:', $scope.isViewMode);
+            console.log('=== END DEBUG ===');
+            
             $scope.loading = false;
         }, function(error) {
             console.error('Error:', error);
@@ -272,13 +416,43 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
         }
     };
 
+    // Withdraw/Cancel recommended request (change status back to Draft)
+    $scope.withdrawRequest = function(id, courseName) {
+        if (confirm('Are you sure you want to withdraw the recommendation for "' + courseName + '"? It will be reverted to Draft status.')) {
+            adminFactory.getTrainingRequestById(id).then(function(response) {
+                if (response.data && !response.data.error) {
+                    var request = response.data;
+                    request.status = 'D'; // Change back to Draft
+                    
+                    adminFactory.updateTrainingRequest(request).then(function(updateResponse) {
+                        if (updateResponse.data && updateResponse.data.success) {
+                            alert('Training request recommendation withdrawn successfully and reverted to Draft.');
+                            $scope.loadTrainingRequests();
+                        } else {
+                            console.error('Error withdrawing training request:', updateResponse.data.error);
+                            alert('Failed to withdraw training request. Please try again.');
+                        }
+                    }, function(error) {
+                        console.error('Error:', error);
+                        alert('Failed to withdraw training request. Please check your connection.');
+                    });
+                } else {
+                    alert('Failed to load training request details.');
+                }
+            }, function(error) {
+                console.error('Error:', error);
+                alert('Failed to load training request. Please check your connection.');
+            });
+        }
+    };
+
     // Refresh list
     $scope.refreshList = function() {
         $scope.loadTrainingRequests();
     };
 
     // Save training request (insert or update)
-    $scope.saveTrainingRequest = function() {
+    $scope.saveTrainingRequest = function(status) {
         // Validation
         if (!$scope.request.training_course) {
             alert('Please enter the training course name.');
@@ -286,57 +460,250 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
         }
         
         if (!$scope.request.classification) {
-            alert('Please select a classification.');
+            alert('Please select a type of training.');
+            return;
+        }
+        
+        // Validate division selection for department heads
+        if ($scope.isDepartmentHead && !$scope.selection.division) {
+            alert('Please select a division.');
             return;
         }
 
+        // Confirmation dialog
+        var message = status === 'D' 
+            ? 'Are you sure you want to save this training request as draft?' 
+            : 'Are you sure you want to submit this training request for recommendation?';
+        
+        bootbox.confirm({
+            message: message,
+            buttons: {
+                confirm: {
+                    label: 'Yes',
+                    className: 'btn-primary'
+                },
+                cancel: {
+                    label: 'No',
+                    className: 'btn-default'
+                }
+            },
+            callback: function(result) {
+                if (result) {
+                    $scope.$apply(function() {
+                        processSaveRequest(status);
+                    });
+                }
+            }
+        });
+    };
+    
+    function processSaveRequest(requestStatus) {
         $scope.loading = true;
 
-        // Determine if we're inserting or updating
-        if ($scope.requestId === 'new') {
-            // Set created_by to current username
-            $scope.request.created_by = authService.authentication.userAccount;
-            
-            // Insert new request
-            adminFactory.insertTrainingRequest($scope.request).then(function(response) {
-                if (response.data && response.data.success) {
-                    alert('Training request created successfully!');
-                    $state.go('training-request-list');
-                } else {
-                    console.error('Error creating training request:', response.data.error);
-                    alert('Failed to create training request. Please try again.');
-                }
-                $scope.loading = false;
-            }, function(error) {
-                console.error('Error:', error);
-                alert('Failed to create training request. Please check your connection.');
-                $scope.loading = false;
-            });
-        } else {
-            // Update existing request
-            $scope.request.id = $scope.requestId;
-            
-            adminFactory.updateTrainingRequest($scope.request).then(function(response) {
-                if (response.data && response.data.success) {
-                    alert('Training request updated successfully!');
-                    $state.go('training-request-list');
-                } else {
-                    console.error('Error updating training request:', response.data.error);
-                    alert('Failed to update training request. Please try again.');
-                }
-                $scope.loading = false;
-            }, function(error) {
-                console.error('Error:', error);
-                alert('Failed to update training request. Please check your connection.');
-                $scope.loading = false;
-            });
+        // Set status: 'D' for Draft, 'R' for Recommended (when submitting)
+        $scope.request.status = requestStatus;
+        
+        // Set recommended_date only when submitting (status 'R')
+        if (requestStatus === 'R') {
+            $scope.request.recommended_date = new Date().toISOString();
         }
+        
+        // Proceed with saving
+        saveRequestWithApprovals();
+        
+        function saveRequestWithApprovals() {
+            
+            // Debug: Log what we have in scope
+            console.log('=== BEFORE COPYING ===');
+            console.log('$scope.recommended_by:', $scope.recommended_by);
+            console.log('$scope.endorsed_by:', $scope.endorsed_by);
+            console.log('$scope.approved_by:', $scope.approved_by);
+            console.log('$scope.request.recommended_by:', $scope.request.recommended_by);
+            console.log('$scope.request.endorsed_by:', $scope.request.endorsed_by);
+            console.log('$scope.request.approved_by:', $scope.request.approved_by);
+            
+            // Ensure approval fields are set in request object from scope
+            $scope.request.recommended_by = $scope.recommended_by || $scope.request.recommended_by;
+            $scope.request.endorsed_by = $scope.endorsed_by || $scope.request.endorsed_by;
+            $scope.request.approved_by = $scope.approved_by || $scope.request.approved_by;
+            
+            // Debug: Log what we have after copying
+            console.log('=== AFTER COPYING ===');
+            console.log('$scope.request.recommended_by:', $scope.request.recommended_by);
+            console.log('$scope.request.endorsed_by:', $scope.request.endorsed_by);
+            console.log('$scope.request.approved_by:', $scope.request.approved_by);
+            console.log('Full request object:', $scope.request);
+
+            // Determine if we're inserting or updating
+            if ($scope.requestId === 'new') {
+                // Set created_by to current username
+                $scope.request.created_by = authService.authentication.userAccount;
+                
+                // Add division/department/section info from selected division
+                if ($scope.selection.division) {
+                    $scope.request.div_id = $scope.selection.division.id || $scope.selection.division.div_id;
+                    $scope.request.dept_id = $scope.selection.division.dept_id || null;
+                    $scope.request.sect_id = $scope.selection.division.sect_id || null;
+                    $scope.request.comp_id = 9; // Default company ID
+                }
+                
+                // Convert time Date object back to string for database
+                if ($scope.newFormattedTime) {
+                    $scope.request.training_time = dateToTimeString($scope.newFormattedTime);
+                }
+                
+                // Format participants as comma-separated emp_codes
+                if ($scope.requestParticipants && $scope.requestParticipants.length > 0) {
+                    $scope.request.participants = $scope.requestParticipants.map(function(p) {
+                        return p.emp_code;
+                    }).join(',');
+                } else {
+                    $scope.request.participants = '';
+                }
+                
+                // Insert new request
+                adminFactory.insertTrainingRequest($scope.request).then(function(response) {
+                    if (response.data && response.data.success) {
+                        var message = requestStatus === 'D' ? 'Training request saved as draft!' : 'Training request submitted and recommended successfully!';
+                        alert(message);
+                        $state.go('training-request-list');
+                    } else {
+                        console.error('Error creating training request:', response.data.error);
+                        alert('Failed to create training request. Please try again.');
+                    }
+                    $scope.loading = false;
+                }, function(error) {
+                    console.error('Error:', error);
+                    alert('Failed to create training request. Please check your connection.');
+                    $scope.loading = false;
+                });
+            } else {
+                // Update existing request (e.g., changing draft to recommended)
+                $scope.request.id = $scope.requestId;
+                
+                // Convert time Date object back to string for database
+                if ($scope.newFormattedTime) {
+                    $scope.request.training_time = dateToTimeString($scope.newFormattedTime);
+                }
+                
+                // Format participants as comma-separated emp_codes
+                if ($scope.requestParticipants && $scope.requestParticipants.length > 0) {
+                    $scope.request.participants = $scope.requestParticipants.map(function(p) {
+                        return p.emp_code;
+                    }).join(',');
+                } else {
+                    $scope.request.participants = '';
+                }
+                
+                adminFactory.updateTrainingRequest($scope.request).then(function(response) {
+                    if (response.data && response.data.success) {
+                        var message = requestStatus === 'D' ? 'Training request saved as draft!' : 'Training request submitted and recommended successfully!';
+                        alert(message);
+                        $state.go('training-request-list');
+                    } else {
+                        console.error('Error updating training request:', response.data.error);
+                        alert('Failed to update training request. Please try again.');
+                    }
+                    $scope.loading = false;
+                }, function(error) {
+                    console.error('Error:', error);
+                    alert('Failed to update training request. Please check your connection.');
+                    $scope.loading = false;
+                });
+            }
+        }
+    }
+    
+    // Update training request
+    $scope.updateTrainingRequest = function() {
+        // Validation
+        if (!$scope.request.training_course) {
+            alert('Please enter the training course name.');
+            return;
+        }
+        
+        if (!$scope.request.classification) {
+            alert('Please select a type of training.');
+            return;
+        }
+
+        // Confirmation dialog
+        bootbox.confirm({
+            message: 'Are you sure you want to update this training request?',
+            buttons: {
+                confirm: {
+                    label: 'Yes',
+                    className: 'btn-primary'
+                },
+                cancel: {
+                    label: 'No',
+                    className: 'btn-default'
+                }
+            },
+            callback: function(result) {
+                if (result) {
+                    $scope.$apply(function() {
+                        processUpdateRequest();
+                    });
+                }
+            }
+        });
     };
+    
+    function processUpdateRequest() {
+        $scope.loading = true;
+
+        // Update existing request
+        $scope.request.id = $scope.requestId;
+        
+        // Convert time Date object back to string for database
+        if ($scope.newFormattedTime) {
+            $scope.request.training_time = dateToTimeString($scope.newFormattedTime);
+        }
+        
+        // Format participants as comma-separated emp_codes
+        if ($scope.requestParticipants && $scope.requestParticipants.length > 0) {
+            $scope.request.participants = $scope.requestParticipants.map(function(p) {
+                return p.emp_code;
+            }).join(',');
+        } else {
+            $scope.request.participants = '';
+        }
+        
+        adminFactory.updateTrainingRequest($scope.request).then(function(response) {
+            if (response.data && response.data.success) {
+                alert('Training request updated successfully!');
+                $state.go('training-request-list');
+            } else {
+                console.error('Error updating training request:', response.data.error);
+                alert('Failed to update training request. Please try again.');
+            }
+            $scope.loading = false;
+        }, function(error) {
+            console.error('Error:', error);
+            alert('Failed to update training request. Please check your connection.');
+            $scope.loading = false;
+        });
+    }
+   
 
     // Cancel and go back to list
     $scope.cancelRequest = function() {
-        if (confirm('Are you sure you want to cancel? Any unsaved changes will be lost.')) {
-            $state.go('training-request-list');
+        // Determine where to navigate back to
+        var backState = 'training-request-list'; // default
+        if ($scope.isApprovalMode && $scope.returnTo) {
+            if ($scope.returnTo === 'approvals-training') {
+                backState = 'approvals-training';  // Correct state name
+            }
+        }
+        
+        // Only show confirmation if in edit mode (not view mode or approval mode)
+        if ($scope.isViewMode || $scope.isApprovalMode) {
+            $state.go(backState);
+        } else {
+            if (confirm('Are you sure you want to cancel? Any unsaved changes will be lost.')) {
+                $state.go(backState);
+            }
         }
     };
 
@@ -442,11 +809,25 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
         printHtml += '<table class="participants-table" style="margin-top:3px;">';
         printHtml += '<tr><td width="5%" style="text-align:center; padding: 3px;"></td><td width="55%" style="text-align:center; padding: 3px;"><strong>Name</strong></td><td width="40%" style="text-align:center; padding: 3px;"><strong>Position</strong></td></tr>';
         
-        var participants = ($scope.request.participants || '').split('\n');
-        for (var i = 1; i <= 5; i++) {
+        // Use requestParticipants array instead of splitting participants string
+        if ($scope.requestParticipants && $scope.requestParticipants.length > 0) {
+            for (var i = 0; i < $scope.requestParticipants.length; i++) {
+                var participant = $scope.requestParticipants[i];
+                var fullName = participant.emp_lname + ', ' + participant.emp_fname + (participant.emp_suffix ? ' ' + participant.emp_suffix : '');
+                printHtml += '<tr>';
+                printHtml += '<td style="text-align:center; padding: 4px 3px;">' + (i + 1) + '.</td>';
+                printHtml += '<td style="padding: 4px 3px;">' + fullName + '</td>';
+                printHtml += '<td style="padding: 4px 3px;">' + (participant.position_name || '') + '</td>';
+                printHtml += '</tr>';
+            }
+        }
+        
+        // Fill remaining rows to make at least 5 rows
+        var startRow = $scope.requestParticipants ? $scope.requestParticipants.length + 1 : 1;
+        for (var i = startRow; i <= 5; i++) {
             printHtml += '<tr>';
             printHtml += '<td style="text-align:center; padding: 4px 3px;">' + i + '.</td>';
-            printHtml += '<td style="padding: 4px 3px;">' + (participants[i-1] || '') + '</td>';
+            printHtml += '<td style="padding: 4px 3px;"></td>';
             printHtml += '<td style="padding: 4px 3px;"></td>';
             printHtml += '</tr>';
         }
@@ -474,9 +855,27 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
         printHtml += '<td width="33%"><strong>APPROVED BY:</strong></td>';
         printHtml += '</tr>';
         printHtml += '<tr>';
-        printHtml += '<td><div class="signature-line">' + ($scope.request.recommended_by || '') + '</div><div style="font-size:9pt; margin-top:3px;">Signature over Printed Name</div></td>';
-        printHtml += '<td><div class="signature-line">' + ($scope.request.endorsed_by || '') + '</div><div style="font-size:9pt; margin-top:3px;">VP-Finance & Admin</div></td>';
-        printHtml += '<td><div class="signature-line">' + ($scope.request.approved_by || '') + '</div><div style="font-size:9pt; margin-top:3px;">President</div></td>';
+        printHtml += '<td style="padding: 20px 5px 5px 5px;">';
+        printHtml += '<div style="font-weight: bold; font-size: 10pt; text-align: center; margin-bottom: 3px;">' + ($scope.request.recommended_by_name || $scope.request.recommended_by || '') + '</div>';
+        printHtml += '<div style="font-size: 8pt; text-align: center; font-style: italic;">Electronically Signed</div>';
+        printHtml += '<div class="signature-line" style="margin: 5px 8px 3px 8px;"></div>';
+        printHtml += '<div style="font-size:9pt; margin-top:3px; text-align: center;">Signature over Printed Name</div>';
+        printHtml += '<div style="font-size:9pt; margin-top:2px; text-align: center;">Date: ' + formatDate($scope.request.recommended_date) + '</div>';
+        printHtml += '</td>';
+        printHtml += '<td style="padding: 20px 5px 5px 5px;">';
+        printHtml += '<div style="font-weight: bold; font-size: 10pt; text-align: center; margin-bottom: 3px;">' + ($scope.request.endorsed_by_name || $scope.request.endorsed_by || '') + '</div>';
+        printHtml += '<div style="font-size: 8pt; text-align: center; font-style: italic;">Electronically Signed</div>';
+        printHtml += '<div class="signature-line" style="margin: 5px 8px 3px 8px;"></div>';
+        printHtml += '<div style="font-size:9pt; margin-top:3px; text-align: center;">VP-Finance & Admin</div>';
+        printHtml += '<div style="font-size:9pt; margin-top:2px; text-align: center;">Date: ' + formatDate($scope.request.endorsed_date) + '</div>';
+        printHtml += '</td>';
+        printHtml += '<td style="padding: 20px 5px 5px 5px;">';
+        printHtml += '<div style="font-weight: bold; font-size: 10pt; text-align: center; margin-bottom: 3px;">' + ($scope.request.approved_by_name || $scope.request.approved_by || '') + '</div>';
+        printHtml += '<div style="font-size: 8pt; text-align: center; font-style: italic;">Electronically Signed</div>';
+        printHtml += '<div class="signature-line" style="margin: 5px 8px 3px 8px;"></div>';
+        printHtml += '<div style="font-size:9pt; margin-top:3px; text-align: center;">President</div>';
+        printHtml += '<div style="font-size:9pt; margin-top:2px; text-align: center;">Date: ' + formatDate($scope.request.approved_date) + '</div>';
+        printHtml += '</td>';
         printHtml += '</tr></table>';
         printHtml += '</div>';
         
@@ -523,10 +922,19 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
             // Check if we're editing an existing request or creating new
             if ($scope.requestId && $scope.requestId !== 'new') {
                 $scope.isEditMode = true;
+                
+                // Debug approval mode
+                console.log('Approval Mode:', $scope.isApprovalMode);
+                console.log('Return To:', $scope.returnTo);
+                
                 $scope.loadTrainingRequestById($scope.requestId);
             } else {
-                // New request - initialize with defaults
+                // New request - initialize with defaults and populate approval fields
                 $scope.isEditMode = false;
+                console.log('New training request - initializing approval fields...');
+                
+                // Initialize approval fields for new request
+                $scope.initializeApprovalFields();
             }
         } else {
             // Fallback: try to detect based on requestId parameter
@@ -537,6 +945,69 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
                 $scope.loadTrainingRequests();
             }
         }
+    };
+
+    // Initialize approval fields for new requests
+    $scope.initializeApprovalFields = function() {
+        // Set recommended_by to current user
+        $scope.recommended_by = $scope.authentication.userAccount;
+        $scope.request.recommended_by = $scope.authentication.userAccount;
+        
+        // Get endorsed_by from department_head table where dept_id = 22
+        adminFactory.getDepartmentHead(22).then(function(response) {
+            if (response.data && Array.isArray(response.data) && response.data.length > 0) {
+                $scope.endorsed_by = response.data[0].dept_head_id;
+                $scope.request.endorsed_by = response.data[0].dept_head_id;
+            }
+        });
+        
+        // Get approved_by: get user's company_code, then get company head
+        var currentUser = $scope.authentication.userAccount;
+        console.log('Getting approved_by for user:', currentUser);
+        
+        adminFactory.getEmployeeInfo(currentUser).then(function(userResponse) {
+            console.log('User info response for approved_by:', userResponse);
+            
+            if (userResponse.data && userResponse.data.company_code) {
+                var userCompanyCode = userResponse.data.company_code;
+                console.log('User company_code:', userCompanyCode);
+                
+                // Convert company_code to comp_id (assuming 9 is for company_code '01' or similar)
+                // You might need to adjust this mapping based on your company codes
+                var compId = userCompanyCode === '01' ? 9 : 9; // Default to 9 for now
+                console.log('Using comp_id:', compId, 'for company_code:', userCompanyCode);
+                
+                adminFactory.getCompanyHead(compId).then(function(compResponse) {
+                    console.log('Company head response:', compResponse);
+                    if (compResponse.data && Array.isArray(compResponse.data) && compResponse.data.length > 0) {
+                        var compHead = compResponse.data[0];
+                        console.log('Company head object:', compHead);
+                        if (compHead.comp_head_id) {
+                            $scope.approved_by = compHead.comp_head_id;
+                            $scope.request.approved_by = compHead.comp_head_id;
+                            console.log('Set approved_by to:', $scope.approved_by);
+                        } else {
+                            console.log('No comp_head_id in company head object:', compHead);
+                        }
+                    } else {
+                        console.log('No company head data found in response:', compResponse.data);
+                    }
+                }).catch(function(error) {
+                    console.error('Error getting company head:', error);
+                });
+            } else {
+                console.log('No company_code found, using default comp_id = 9');
+                adminFactory.getCompanyHead(9).then(function(compResponse) {
+                    if (compResponse.data && compResponse.data.comp_head_id) {
+                        $scope.approved_by = compResponse.data.comp_head_id;
+                        $scope.request.approved_by = compResponse.data.comp_head_id;
+                        console.log('Set approved_by to (default):', $scope.approved_by);
+                    }
+                });
+            }
+        }).catch(function(error) {
+            console.error('Error getting user info for approved_by:', error);
+        });
     };
 
     // Open participants modal
@@ -645,6 +1116,196 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
     // Remove participant from request
     $scope.removeParticipant = function(index) {
         $scope.requestParticipants.splice(index, 1);
+    };
+
+    // Get stepper function for training request approval flow
+    function getStepper(requestDetails) {
+        console.log('getStepper called with:', requestDetails);
+        console.log('Request status:', requestDetails['status']);
+        
+        const approvalStepsMap = {
+            'R': [
+                { stepNumber: 1, status: 'completed', statusLabel: 'Recommended', date: requestDetails['recommended_date'], approver: requestDetails['recommended_by_name'] || requestDetails['recommended_by'] || 'N/A' },
+                { stepNumber: 2, status: 'current', statusLabel: 'For Endorsement', date: null, approver: requestDetails['endorsed_by_name'] || requestDetails['endorsed_by'] || 'N/A' },
+                { stepNumber: 3, status: 'pending', statusLabel: 'For Approval', date: null, approver: requestDetails['approved_by_name'] || requestDetails['approved_by'] || 'N/A' }
+            ],
+            'E': [
+                { stepNumber: 1, status: 'completed', statusLabel: 'Recommended', date: requestDetails['recommended_date'], approver: requestDetails['recommended_by_name'] || requestDetails['recommended_by'] || 'N/A' },
+                { stepNumber: 2, status: 'completed', statusLabel: 'Endorsed', date: requestDetails['endorsed_date'], approver: requestDetails['endorsed_by_name'] || requestDetails['endorsed_by'] || 'N/A' },
+                { stepNumber: 3, status: 'current', statusLabel: 'For Approval', date: null, approver: requestDetails['approved_by_name'] || requestDetails['approved_by'] || 'N/A' }
+            ],
+            'A': [
+                { stepNumber: 1, status: 'completed', statusLabel: 'Recommended', date: requestDetails['recommended_date'], approver: requestDetails['recommended_by_name'] || requestDetails['recommended_by'] || 'N/A' },
+                { stepNumber: 2, status: 'completed', statusLabel: 'Endorsed', date: requestDetails['endorsed_date'], approver: requestDetails['endorsed_by_name'] || requestDetails['endorsed_by'] || 'N/A' },
+                { stepNumber: 3, status: 'completed', statusLabel: 'Approved', date: requestDetails['approved_date'], approver: requestDetails['approved_by_name'] || requestDetails['approved_by'] || 'N/A' }
+            ]
+        };
+
+        const result = approvalStepsMap[requestDetails['status']] || [];
+        console.log('getStepper returning:', result);
+        return result;
+    }
+
+    // Endorse request function
+    $scope.endorseRequest = function() {
+        if (!$scope.requestId || $scope.requestId === 'new') {
+            alert('Cannot endorse - request not found');
+            return;
+        }
+
+        if ($scope.request.status !== 'R') {
+            alert('Request must be in Recommended status to endorse');
+            return;
+        }
+
+        if ($scope.authentication.userAccount !== $scope.request.endorsed_by) {
+            alert('You are not authorized to endorse this request');
+            return;
+        }
+
+        if (confirm('Are you sure you want to endorse this training request?')) {
+            $scope.loading = true;
+
+            var endorseData = {
+                id: $scope.requestId,
+                status: 'E',
+                endorsed_date: new Date().toISOString().split('T')[0] // Current date
+            };
+
+            adminFactory.updateTrainingRequestStatus(endorseData).then(function(response) {
+                if (response.data && !response.data.error) {
+                    $scope.request.status = 'E';
+                    $scope.request.endorsed_date = endorseData.endorsed_date;
+                    alert('Training request has been endorsed successfully');
+                    
+                    // If in approval mode, redirect back to training approvals
+                    if ($scope.isApprovalMode && $scope.returnTo === 'approvals-training') {
+                        $state.go('approvals-training');
+                    } else {
+                        // Reload the request to get updated data
+                        $scope.loadTrainingRequestById($scope.requestId);
+                    }
+                } else {
+                    alert('Error endorsing request: ' + (response.data.error || 'Unknown error'));
+                }
+                $scope.loading = false;
+            }, function(error) {
+                console.error('Error endorsing request:', error);
+                alert('Error endorsing request. Please try again.');
+                $scope.loading = false;
+            });
+        }
+    };
+
+    // Approve request function
+    $scope.approveRequest = function() {
+        if (!$scope.requestId || $scope.requestId === 'new') {
+            alert('Cannot approve - request not found');
+            return;
+        }
+
+        if ($scope.request.status !== 'E') {
+            alert('Request must be in Endorsed status to approve');
+            return;
+        }
+
+        if ($scope.authentication.userAccount !== $scope.request.approved_by) {
+            alert('You are not authorized to approve this request');
+            return;
+        }
+
+        if (confirm('Are you sure you want to approve this training request?')) {
+            $scope.loading = true;
+
+            var approveData = {
+                id: $scope.requestId,
+                status: 'A',
+                approved_date: new Date().toISOString().split('T')[0] // Current date
+            };
+
+            adminFactory.updateTrainingRequestStatus(approveData).then(function(response) {
+                if (response.data && !response.data.error) {
+                    $scope.request.status = 'A';
+                    $scope.request.approved_date = approveData.approved_date;
+                    alert('Training request has been approved successfully');
+                    
+                    // If in approval mode, redirect back to training approvals
+                    if ($scope.isApprovalMode && $scope.returnTo === 'approvals-training') {
+                        $state.go('approvals-training');
+                    } else {
+                        // Reload the request to get updated data
+                        $scope.loadTrainingRequestById($scope.requestId);
+                    }
+                } else {
+                    alert('Error approving request: ' + (response.data.error || 'Unknown error'));
+                }
+                $scope.loading = false;
+            }, function(error) {
+                console.error('Error approving request:', error);
+                alert('Error approving request. Please try again.');
+                $scope.loading = false;
+            });
+        }
+    };
+
+    // Show revert modal
+    $scope.showRevertModal = function() {
+        $scope.revertReason = '';
+        $('#revertModal').modal('show');
+    };
+
+    // Revert request function
+    $scope.revertRequest = function() {
+        if (!$scope.revertReason || $scope.revertReason.trim() === '') {
+            alert('Please provide a reason for reverting');
+            return;
+        }
+
+        if (!$scope.requestId || $scope.requestId === 'new') {
+            alert('Cannot revert - request not found');
+            return;
+        }
+
+        $scope.loading = true;
+
+        var revertData = {
+            id: $scope.requestId,
+            userAccount: $scope.authentication.userAccount,
+            revert_reason: $scope.revertReason.trim()
+        };
+
+        adminFactory.revertTrainingRequest(revertData).then(function(response) {
+            if (response.data && response.data.success) {
+                $scope.request.status = 'D';
+                $scope.request.revert_reason = revertData.revert_reason;
+                $scope.request.reverted_by = $scope.authentication.userAccount;
+                $scope.request.reverted_date = new Date();
+                
+                // Hide the modal and cleanup
+                $('#revertModal').modal('hide');
+                $('.modal-backdrop').remove(); // Force remove any remaining backdrop
+                $('body').removeClass('modal-open'); // Remove modal-open class from body
+                
+                alert('Training request has been reverted to Draft status');
+                
+                // If in approval mode, redirect back to training approvals with a slight delay
+                if ($scope.isApprovalMode && $scope.returnTo === 'approvals-training') {
+                    $timeout(function() {
+                        $state.go('approvals-training');
+                    }, 100);
+                } else {
+                    // Reload the request to get updated data
+                    $scope.loadTrainingRequestById($scope.requestId);
+                }
+            } else {
+                alert('Error reverting request: ' + (response.data.error || 'Unknown error'));
+            }
+            $scope.loading = false;
+        }, function(error) {
+            console.error('Error reverting request:', error);
+            alert('Error reverting request. Please try again.');
+            $scope.loading = false;
+        });
     };
 
     // Run initialization
