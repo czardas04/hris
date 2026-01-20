@@ -189,6 +189,18 @@
     <div class="col-lg-10 col-lg-offset-1 col-md-12" style="margin-left: 10%; margin-right: 10%;">
         <form name="trainingRequestForm" novalidate>
             
+            <!-- Reverted Reason Alert (show when request has been reverted) -->
+            <div class="no-print" ng-if="request.reverted_by && request.reverted_reason" style="margin-bottom: 20px; margin-left: 10%; margin-right: 10%;">
+                <div class="alert alert-danger" style="border-left: 4px solid #d9534f;">
+                    <h4 style="margin-top: 0; margin-bottom: 10px;">
+                        <i class="glyphicon glyphicon-exclamation-sign"></i> Request Reverted
+                    </h4>
+                    <p style="margin-bottom: 5px;"><strong>Reverted by:</strong> {{ request.reverted_by_name || request.reverted_by }}</p>
+                    <p style="margin-bottom: 5px;"><strong>Date:</strong> {{ request.reverted_date | date:'MMM dd, yyyy' }}</p>
+                    <p style="margin-bottom: 0;"><strong>Reason:</strong> {{ request.reverted_reason }}</p>
+                </div>
+            </div>
+
             <!-- Approval Stepper (only show for submitted requests) -->
             <div class="no-print" ng-if="request.status && request.status !== 'D' && requestId !== 'new'" style="margin-bottom: 20px; margin-left: 10%; margin-right: 10%;">
                 <h4 style="margin-top: 0; margin-bottom: 15px;">Approval Progress</h4>
@@ -453,72 +465,6 @@
                             <textarea class="form-control" ng-model="request.other" placeholder="Specify other requirements" ng-disabled="isViewMode" rows="2"></textarea>
                         </div>
                     </div>
-                </div>
-            </div>
-
-            <!-- Print-only Signature Section -->
-            <div class="print-only" style="margin-top: 20px; page-break-inside: avoid;">
-                <div style="margin-bottom: 15px;">
-                    <strong style="font-size: 10pt;">APPROVAL:</strong>
-                </div>
-                <table style="width: 100%; border-collapse: collapse; font-family: Calibri, sans-serif; font-size: 9pt;">
-                    <tr>
-                        <td style="width: 33%; vertical-align: top; padding: 5px 10px 5px 0; text-align: left;">
-                            <div style="margin-bottom: 30px;">RECOMMENDED BY:</div>
-                            <div style="border-bottom: 1px solid #000; min-height: 20px;">{{request.recommended_by || ''}}</div>
-                            <div style="margin-top: 2px;">Electronically Signed</div>
-                            <div style="margin-top: 2px;">Date: {{request.recommended_date | date:'MM/dd/yyyy'}}</div>
-                            <div style="margin-top: 2px;">Signature over Printed Name</div>
-                        </td>
-                        <td style="width: 33%; vertical-align: top; padding: 5px 10px; text-align: left;">
-                            <div style="margin-bottom: 30px;">ENDORSED BY:</div>
-                            <div style="border-bottom: 1px solid #000; min-height: 20px;">{{request.endorsed_by || ''}}</div>
-                            <div style="margin-top: 2px;">Electronically Signed</div>
-                            <div style="margin-top: 2px;">Date: {{request.endorsed_date | date:'MM/dd/yyyy'}}</div>
-                            <div style="margin-top: 2px;">VP-Finance & Admin</div>
-                        </td>
-                        <td style="width: 33%; vertical-align: top; padding: 5px 0 5px 10px; text-align: left;">
-                            <div style="margin-bottom: 30px;">APPROVED BY:</div>
-                            <div style="border-bottom: 1px solid #000; min-height: 20px;">{{request.approved_by || ''}}</div>
-                            <div style="margin-top: 2px;">Electronically Signed</div>
-                            <div style="margin-top: 2px;">Date: {{request.approved_date | date:'MM/dd/yyyy'}}</div>
-                            <div style="margin-top: 2px;">President</div>
-                        </td>
-                    </tr>
-                </table>
-            </div>
-
-            <!-- Print-only Requirements Section -->
-            <div class="print-only" style="margin-top: 15px; padding-top: 10px; border-top: 2px solid #000;">
-                <div style="margin-bottom: 8px;"><strong style="font-size: 10pt;">REQUIREMENTS:</strong></div>
-                <table style="width: 100%; font-size: 9pt;">
-                    <tr>
-                        <td style="width: 50%; padding: 2px 0;">
-                            <input type="checkbox" ng-checked="request.training_agreement === 'Yes'" disabled> Training Agreement
-                        </td>
-                        <td style="width: 50%; padding: 2px 0;">
-                            <input type="checkbox" ng-checked="request.echo_seminar === 'Yes'" disabled> Echo Seminar on or before __________
-                        </td>
-                    </tr>
-                    <tr>
-                        <td style="padding: 2px 0;">
-                            <input type="checkbox" ng-checked="request.training_certificate === 'Yes'" disabled> Training Certificate
-                        </td>
-                        <td style="padding: 2px 0;">
-                            <input type="checkbox" ng-checked="request.post_examination === 'Yes'" disabled> Post Examination (if applicable) __________
-                        </td>
-                    </tr>
-                    <tr>
-                        <td style="padding: 2px 0;">
-                            <input type="checkbox" ng-checked="request.training_effectiveness === 'Yes'" disabled> Training Effectiveness
-                        </td>
-                        <td style="padding: 2px 0;">
-                            <input type="checkbox" ng-checked="request.other" disabled> Other: <span style="border-bottom: 1px solid #000; display: inline-block; min-width: 200px;">{{request.other || ''}}</span>
-                        </td>
-                    </tr>
-                </table>
-                <div style="text-align: right; margin-top: 20px; font-size: 8pt;">
-                    Form No. HRA-SLI-014 (Rev 0, Effective 10 July 2024)
                 </div>
             </div>
 

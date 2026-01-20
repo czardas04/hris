@@ -633,8 +633,8 @@ app.controller('obApprovalController', function($scope, $compile, $state, adminF
                           <td>{{ ob.ob_from_time }}</td>
                           <td>{{ ob.ob_to_date }}</td>
                           <td>{{ ob.ob_to_time }}</td>
-                          <td>{{ ob.ob_destination }}</td>
-                          <td>{{ ob.ob_purpose }}</td>
+                          <td style="max-width: 150px; word-wrap: break-word;">{{ ob.ob_destination }}</td>
+                          <td style="max-width: 120px; word-wrap: break-word;">{{ ob.ob_purpose }}</td>
                           <td>
                             <select class='form-control input-sm' ng-model="ob.ob_status" ng-disabled="ob.ob_auth_block == 'Y'">
                               <option value='FA'>For-Approval</option>
@@ -824,8 +824,8 @@ app.controller('obApprovalController', function($scope, $compile, $state, adminF
                           <td>{{ ob.ob_from_time }}</td>
                           <td>{{ ob.ob_to_date }}</td>
                           <td>{{ ob.ob_to_time }}</td>
-                          <td>{{ ob.ob_destination }}</td>
-                          <td>{{ ob.ob_purpose }}</td>
+                          <td style="max-width: 150px; word-wrap: break-word;">{{ ob.ob_destination }}</td>
+                          <td style="max-width: 120px; word-wrap: break-word;">{{ ob.ob_purpose }}</td>
                           <td>
                             <select class="form-control input-sm" ng-model="ob.ob_status" ng-disabled="ob.ob_auth_block == 'Y'">
                               <option value='FA'>For-Approval</option>

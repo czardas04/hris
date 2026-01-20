@@ -54,7 +54,7 @@
 								<li><a ui-sref="applications-CWS">Change of Work Schedule</a></li>
 								<li><a ui-sref="applications-LOA">Leave of Absence</a></li>
 								<li><a ui-sref="applications-OB">Official Business</a></li>
-								<li ng-if="authentication.position == 'dh' || authentication.position == 'dvh' || authentication.position == 'ch'"><a ui-sref="applications-SS">Suspension </a></li>
+								<li ng-if="authentication.position == 'dh' || authentication.position == 'dvh' || authentication.position == 'ch' ||authentication.position == 'sh'"><a ui-sref="applications-SS">Suspension </a></li>
 								<!-- <li><a ui-sref="applications-UT">Undertime </a></li> -->
 								<li><a ui-sref="applications-OT">Over Time </a></li>
 								<li ng-if="(authentication.isAuth && authentication.position != 'rnkNfile') == true" class="divider"></li>
@@ -70,7 +70,7 @@
 								<li><a ui-sref="approvals-CWS">Change of Work Schedule</a></li>
 								<li><a ui-sref="approvals-LOA">Leave of Absence</a></li>
 								<li><a ui-sref="approvals-OB">Official Business</a></li>
-								<li ng-if="authentication.position == 'dh' || authentication.position == 'ch'"><a ui-sref="approvals-SUS">Suspension</a></li>
+								<li ng-if="authentication.position == 'dh' || authentication.position == 'ch'||authentication.position == 'sh'"><a ui-sref="approvals-SUS">Suspension</a></li>
 								<!-- <li><a ui-sref="approvals-UT">Undertime </a></li> -->
 								<li><a ui-sref="approvals-OT">Over Time</a></li>
 								<li ng-if="authentication.rtable == 'div_code' || authentication.rtable == 'dept_code'"><a ui-sref="approvals-OT-submit"> &nbsp &nbsp &nbsp Actual OT</a></li>
@@ -119,7 +119,7 @@
 									<li ng-if="authentication.position == 'sh' || authentication.position == 'dh' || authentication.position == 'dvh' || authentication.position == 'ch'"><a ui-sref="pmes-profile">Position Profile</a></li>
 									<li><a ui-sref="pmes-evaluation">Evaluation</a></li>
 								</ul>
-							</li>
+							</li> 
 							<!-- Training Menu - 251016 --> 
 							<li ng-if="authentication.isAuth" class="dropdown">
 								<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-expanded="false" aria-haspopup="true">Training <span class="caret"></span></a>
@@ -128,6 +128,7 @@
 									<li ng-if="authentication.isCompanyHead || authentication.isDepartmentHead || authentication.isDivisionHead || authentication.isSectionHead"><a ui-sref="training-plan-list" >Training Plan</a></li>
 									<li ng-if="authentication.isCompanyHead || authentication.isDepartmentHead || authentication.isDivisionHead || authentication.isSectionHead"><a ui-sref="training-enrollment-list">Training Enrollment</a></li>
 									<li ng-if="authentication.isCompanyHead || authentication.isDepartmentHead || authentication.isDivisionHead || authentication.isSectionHead"><a ui-sref="training-request-list">Training Request</a></li>
+									<li><a ui-sref="accountability-plan-list">Accountability & Assessment</a></li>
 								</ul>
 							</li>
 							<!-- End Training Menu -->

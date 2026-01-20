@@ -377,6 +377,7 @@ app.controller('homeController', function($scope, $state, $location, $rootScope,
       var trainingPlanCount = 0;
       var enrollmentCount = 0;
       var trainingRequestCount = 0;
+      var accountabilityCount = 0;
       
       // Get Master Training Plans count
       adminFactory.getTrainingPlansForApproval(empid).then(function(result) {
@@ -411,8 +412,16 @@ app.controller('homeController', function($scope, $state, $location, $rootScope,
         // For now, set to 0
         enrollmentCount = 0;
         
+        // Get Training Accountability count
+        return adminFactory.countAccountabilityForApproval(empid);
+      }).then(function(result) {
+        console.log('Accountability count response:', result);
+        if (result.data && result.data.count !== undefined) {
+          accountabilityCount = parseInt(result.data.count);
+        }
+        
         // Calculate total training approvals
-        $scope.numApprovals.countTraining = masterPlanCount + trainingPlanCount + trainingRequestCount + enrollmentCount;
+        $scope.numApprovals.countTraining = masterPlanCount + trainingPlanCount + trainingRequestCount + enrollmentCount + accountabilityCount;
         $scope.numApprovals.totalApproval = parseInt($scope.numApprovals.totalApproval || 0) + parseInt($scope.numApprovals.countTraining);
         
         console.log('Training Approvals Count:', {
@@ -420,6 +429,7 @@ app.controller('homeController', function($scope, $state, $location, $rootScope,
           trainingPlans: trainingPlanCount,
           trainingRequests: trainingRequestCount,
           enrollments: enrollmentCount,
+          accountabilities: accountabilityCount,
           total: $scope.numApprovals.countTraining
         });
       }).catch(function(error) {

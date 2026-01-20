@@ -145,6 +145,20 @@ app.config(function($stateProvider, $urlRouterProvider){
 			templateUrl : 'app/partials/training/training-enrollment-view.html?v=1&cache='+$version,
 			controller : "trainingEnrollmentViewController"
 		})
+		/* Training Accountability Routes - 260112 */
+		.state('accountability-plan-list', {
+			url : '/accountability-plan-list',
+			templateUrl : 'app/partials/training/accountability-plan-list.html?v=1&cache='+$version,
+			controller : "trainingAccountabilityListController"
+		})
+		.state('accountability-plan-form', {
+			url : '/accountability-plan-form/:accountabilityId/:mode?fromApprovals',
+			templateUrl : 'app/partials/training/accountability-plan-form.html?v=1&cache='+$version,
+			controller : "trainingAccountabilityFormController"
+		})
+		/* End Training Accountability Routes */
+
+	
 		/* Master Training Plan Routes - 251016 */
 		.state('master-training-plan', {
 			url : '/master-training-plan',

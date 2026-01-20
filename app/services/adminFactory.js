@@ -5897,6 +5897,27 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
         });
     }
 
+    // Training Form Footer API
+    adminFactory.getTrainingFormFooters = function() {
+        return $http({
+            withCredentials: false,
+            method: 'get',
+            url: urlBase + '/getTrainingFormFooters'
+        });
+    }
+
+    adminFactory.updateTrainingFormFooter = function(data) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/updateTrainingFormFooter',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: data
+        });
+    }
+
     /* end  */
 
 
@@ -6308,6 +6329,22 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
             });
         };
 
+        adminFactory.getEnrolledParticipants = function(trainingPlanId, trainingPlanDetailsId, scheduleId) {
+            return $http({
+                withCredentials: false,
+                method: 'post',
+                url: urlBase + '/getEnrolledParticipants',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+                },
+                data: {
+                    'training_plan_id': trainingPlanId,
+                    'training_plan_details_id': trainingPlanDetailsId,
+                    'training_schedule_id': scheduleId
+                }
+            });
+        };
+
         adminFactory.getEmployees = function() {
             return $http({
                 withCredentials: false,
@@ -6551,6 +6588,77 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
         });
     }
     // End Training Request Methods
+
+    // Training Accountability Methods - 260112
+    // Get my accountability records
+    adminFactory.getMyAccountability = function(empCode) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/getMyAccountability',
+            data: { empCode: empCode }
+        });
+    }
+
+    // Get personnel accountability records (where user is div_head)
+    adminFactory.getPersonnelAccountability = function(empCode) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/getPersonnelAccountability',
+            data: { empCode: empCode }
+        });
+    }
+
+    // Get accountability details by ID
+    adminFactory.getAccountabilityDetails = function(data) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/getAccountabilityDetails',
+            data: data
+        });
+    }
+    
+    adminFactory.getAccountabilityForApproval = function(data) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/getAccountabilityForApproval',
+            data: data
+        });
+    }
+    
+    adminFactory.countAccountabilityForApproval = function(empCode) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/countAccountabilityForApproval',
+            data: { emp_code: empCode }
+        });
+    }
+    
+    adminFactory.updateDRstatus = function(data) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/updateDRstatus',
+            data: data
+        });
+    }
+    // End Training Accountability Methods
+
+    adminFactory.updateAccountabilityAssessment = function(data) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/updateTrainingAccountability',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
+            },
+            data: data
+        });
+    };
 
     return adminFactory;
 });

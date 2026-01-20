@@ -135,6 +135,42 @@ app.controller('applicantController', function($scope, $rootScope, adminFactory,
 
 		})
 	}
+	
+	// Image fallback handler - try network if local fails
+	// Initialize imageTimestamp once
+	if (!$scope.imageTimestamp) {
+		$scope.imageTimestamp = new Date().getTime();
+	}
+	
+	// Build image URL with timestamp for cache-busting
+	$scope.getApplicantImageUrl = function(applicantId) {
+		if (!applicantId || applicantId == 0) {
+			return 'contents/images/face.jpg';
+		}
+		
+		// If there's a captured/uploaded photo (base64), show it immediately
+		if ($scope.applicant && $scope.applicant.app_photo) {
+			return $scope.applicant.app_photo;
+		}
+		
+		return 'contents/images/applicants/' + applicantId + '.png?t=' + $scope.imageTimestamp;
+	};
+	
+	// Handle image error with cascading fallback: local -> network -> default
+	$scope.handleApplicantImageError = function(imgElement) {
+		var currentSrc = imgElement.src;
+		
+		// If currently showing local path, try network
+		if (currentSrc.indexOf('192.168.1.51') === -1 && currentSrc.indexOf('face.jpg') === -1) {
+			var filename = currentSrc.split('/').pop();
+			imgElement.src = 'http://192.168.1.51/HRIS-plus-Version-2.0/contents/images/applicants/' + filename;
+		}
+		// If network also failed, show default face
+		else if (currentSrc.indexOf('face.jpg') === -1) {
+			imgElement.src = 'contents/images/face.jpg';
+		}
+	};
+	
 	$scope.changeCompany = function(comp) {
 		console.log(comp);
 		if (comp == "aspac") {
@@ -305,12 +341,21 @@ app.controller('applicantController', function($scope, $rootScope, adminFactory,
 	$scope.saveApplicantRecord = function() {
 		console.log("Saving data - here xxxx");
 		console.log($scope.applicant.additional_info);
+		console.log("Photo data being saved:", $scope.applicant.app_photo ? $scope.applicant.app_photo.substring(0, 50) : 'NO PHOTO');
+		console.log("Photo type:", $scope.applicant.app_photo_type);
 		if ($scope.applicant.applicant_id != "") {
 			appID = $scope.applicant.applicant_id;
 			adminFactory.saveApplicantRecord($scope.applicant).then(function(result) {
 				console.log(result.data);
 				if (result.data.message == 'success') {
 					Notification.show("Successfully saved!");
+					// Refresh image by updating timestamp to bust cache
+					$scope.imageTimestamp = new Date().getTime();
+					// Clear the base64 photo data so it loads from disk
+					if ($scope.applicant.app_photo) {
+						delete $scope.applicant.app_photo;
+						delete $scope.applicant.app_photo_type;
+					}
 					$scope.applicant = [];
 					$scope.getApplicantDetails(appID);
 				} else {
@@ -4399,7 +4444,7 @@ app.controller('applicantController', function($scope, $rootScope, adminFactory,
 				</div>
 				<div class="file-upload col-md-12" align="center">
 					<h4><strong>OR UPLOAD A FILE PHOTO</strong></h4>
-	                <input type="file" file-model="myFile" accept="image/jpeg"/>
+	                <input type="file" id="fileInput" accept="image/*" onchange="angular.element(this).scope().handleFileSelect(this.files)"/>
 					<br/>
 					<button class="btn btn-primary" ng-click="uploadFile()">Upload</button>
 				</div>
@@ -4416,9 +4461,29 @@ app.controller('applicantController', function($scope, $rootScope, adminFactory,
 		});
 	}
 
+	$scope.handleFileSelect = function(files) {
+		if (files && files.length > 0) {
+			$scope.myFile = files[0];
+			console.log('File selected:', $scope.myFile);
+		}
+	};
+
 	$scope.uploadFile = function() {
 		var file = $scope.myFile;
-		console.log(file);
+		console.log('File selected:', file);
+		
+		// Validate that a file was selected
+		if (!file) {
+			bootbox.alert('Please select a file first');
+			return;
+		}
+		
+		// Validate that it's a valid file object
+		if (!(file instanceof Blob)) {
+			bootbox.alert('Invalid file selected');
+			return;
+		}
+		
 		/*adminFactory.uploadFile(file, emp_code).then(function(result){
 	        bootbox.hideAll();
 	        $scope.time = moment().format();
@@ -4439,11 +4504,23 @@ app.controller('applicantController', function($scope, $rootScope, adminFactory,
 		var reader = new FileReader();
 		reader.readAsDataURL(file);
 		reader.onload = function() {
-			$scope.applicant.app_photo = reader.result;
-			$scope.applicant.app_photo_type = file.type;
+			console.log('File loaded, setting photo data');
+			if (!$scope.$$phase) {
+				$scope.$apply(function() {
+					$scope.applicant.app_photo = reader.result;
+					$scope.applicant.app_photo_type = file.type;
+					console.log('Photo set via $apply:', $scope.applicant.app_photo.substring(0, 50));
+				});
+			} else {
+				$scope.applicant.app_photo = reader.result;
+				$scope.applicant.app_photo_type = file.type;
+				console.log('Photo set directly:', $scope.applicant.app_photo.substring(0, 50));
+			}
+			bootbox.hideAll();
 		};
 		reader.onerror = function(error) {
 			console.log('Error: ', error);
+			bootbox.alert('Failed to upload file');
 		};
 	}
 
@@ -4471,21 +4548,31 @@ app.controller('applicantController', function($scope, $rootScope, adminFactory,
 
 	$scope.webcamError = false;
 	$scope.onError = function(err) {
-		$scope.$apply(
-			function() {
-				$scope.webcamError = err;
-			}
-		);
+		if (!$scope.$$phase) {
+			$scope.$apply(
+				function() {
+					$scope.webcamError = err;
+				}
+			);
+		} else {
+			$scope.webcamError = err;
+		}
 	};
 
 	$scope.onSuccess = function() {
 
 		_video = $scope.channel.video;
-		$scope.$apply(function() {
+		if (!$scope.$$phase) {
+			$scope.$apply(function() {
+				$scope.patOpts.w = _video.width;
+				$scope.patOpts.h = _video.height;
+				$scope.showDemos = true;
+			});
+		} else {
 			$scope.patOpts.w = _video.width;
 			$scope.patOpts.h = _video.height;
 			$scope.showDemos = true;
-		});
+		}
 	};
 
 	$scope.makeSnapshot = function makeSnapshot() {
@@ -4531,8 +4618,20 @@ app.controller('applicantController', function($scope, $rootScope, adminFactory,
 	};
 
 	var sendSnapshotToServer = function sendSnapshotToServer(imgBase64) {
-		$scope.applicant.app_photo = imgBase64;
-		$scope.applicant.app_photo_type = "image/png";
+		console.log('Snapshot captured, setting photo data');
+		if (!$scope.$$phase) {
+			$scope.$apply(function() {
+				$scope.applicant.app_photo = imgBase64;
+				$scope.applicant.app_photo_type = "image/png";
+				console.log('Snapshot set via $apply:', imgBase64.substring(0, 50));
+			});
+		} else {
+			$scope.applicant.app_photo = imgBase64;
+			$scope.applicant.app_photo_type = "image/png";
+			console.log('Snapshot set directly:', imgBase64.substring(0, 50));
+		}
+		// Close the modal after capturing
+		bootbox.hideAll();
 	};
 
 

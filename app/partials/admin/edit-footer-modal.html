@@ -1,0 +1,31 @@
+<!-- Edit Footer Modal -->
+<div class="modal fade" id="editFooterModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+                <h4 class="modal-title">
+                    <i class="fa fa-edit"></i> Edit Footer
+                </h4>
+            </div>
+            <div class="modal-body">
+                <form name="footerForm">
+                    <div class="form-group">
+                        <label>Company</label>
+                        <input type="text" class="form-control" value="{{getCompanyName(currentFooter.comp_id)}}" readonly style="background-color: #f5f5f5;">
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea class="form-control" ng-model="currentFooter.description" rows="4" placeholder="Enter footer description"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" ng-click="saveFooter()">
+                    <i class="fa fa-save"></i> Update
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

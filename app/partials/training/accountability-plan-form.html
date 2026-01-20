@@ -1,0 +1,1250 @@
+<!-- Training Accountability Plan Form -->
+<div class="container-fluid" ng-if="isLoading">
+    <div class="col-lg-12 text-center" style="padding: 50px;">
+        <i class="fa fa-spinner fa-spin fa-3x"></i>
+        <p>Loading accountability details...</p>
+    </div>
+</div>
+
+<div class="row" ng-if="!isLoading">
+    <div class="col-lg-12">
+        <div class="col-xs-12 col-sm-12">
+            <div class="page-header">
+                <h3><i class="fa fa-file-text-o"></i> Training Accountability Plan & Assessment Form</h3>
+            </div>
+            
+            <!-- Back Button -->
+            <div class="row" style="margin-bottom: 15px;">
+                <div class="col-md-12">
+                    <button type="button" class="btn btn-default" ng-click="backToList()">
+                        <i class="fa fa-arrow-left"></i> Back to List
+                    </button>
+                </div>
+            </div>
+
+            <!-- Form Header -->
+            <div class="">
+              
+                <div class="panel-body" style="padding: 30px; background-color: #f9f9f9;">
+                    <!-- Employee and Training Information -->
+                    <div class="well" style="background-color: white; border: 1px solid #ddd; padding: 12px 15px; margin-bottom: 15px; position: relative;">
+                        <!-- Print Button -->
+                        <button type="button" class="btn btn-primary btn-sm no-print" ng-click="printAccountability()" 
+                                style="position: absolute; top: 10px; right: 10px; z-index: 10;">
+                            <i class="fa fa-print"></i> Print
+                        </button>
+                        <div class="row" style="margin-bottom: 0;">
+                            <div class="col-md-6">
+                                <div class="form-group" style="margin-bottom: 8px;">
+                                    <label style="font-size: 12px; margin-bottom: 2px;"><strong>Employee Name:</strong></label>
+                                    <p class="form-control-static" style="color: #333; font-size: 13px; padding-top: 2px; padding-bottom: 2px; min-height: auto;">{{accountability.trainee_name}}</p>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group" style="margin-bottom: 8px;">
+                                    <label style="font-size: 12px; margin-bottom: 2px;"><strong>Class name accounted for:</strong></label>
+                                    <p class="form-control-static" style="color: #333; font-size: 13px; padding-top: 2px; padding-bottom: 2px; min-height: auto;">{{accountability.class_name_1}}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row" style="margin-bottom: 0;">
+                            <div class="col-md-6">
+                                <div class="form-group" style="margin-bottom: 8px;">
+                                    <label style="font-size: 12px; margin-bottom: 2px;"><strong>Name of Division Head:</strong></label>
+                                    <p class="form-control-static" style="color: #333; font-size: 13px; padding-top: 2px; padding-bottom: 2px; min-height: auto;">{{accountability.div_head_name || 'N/A'}}</p>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group" style="margin-bottom: 8px;">
+                                    <label style="font-size: 12px; margin-bottom: 2px;"><strong>Training Schedule:</strong></label>
+                                    <p class="form-control-static" style="color: #333; font-size: 13px; padding-top: 2px; padding-bottom: 2px; min-height: auto;">{{formatScheduleDates(accountability.training_dates)}}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row" style="margin-bottom: 0;">
+                            <div class="col-md-6">
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label style="font-size: 12px; margin-bottom: 2px;"><strong>Division:</strong></label>
+                                    <p class="form-control-static" style="color: #333; font-size: 13px; padding-top: 2px; padding-bottom: 2px; min-height: auto;">{{accountability.div_name}}</p>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label style="font-size: 12px; margin-bottom: 2px;"><strong>Department:</strong></label>
+                                    <p class="form-control-static" style="color: #333; font-size: 13px; padding-top: 2px; padding-bottom: 2px; min-height: auto;">{{accountability.dept_name}}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Accountability Plan Section -->
+                    <div class="well" style="background-color: white; border: 1px solid #ddd; padding: 20px; margin-bottom: 20px;">
+                        <h4 style="margin-top: 0; color: #337ab7;"><strong>DESIRED RESULT</strong></h4>
+                        <p class="text-muted" style="font-size: 13px; line-height: 1.8; padding-left: 10px;">
+                            - This is a clear agreement between you and your immediate head of a worthy goal that is to be accomplished.<br>
+                            - Using the S.M.A.R.T standard of goal setting, state the desired result as an accomplishment.<br>
+                            - It's important that when creating a goal that it be tied to a higher goal, that is a goal that not only addresses immediate issues but contributes to long term effectiveness.<br>
+                            - Choose to make stretch goals which are challenging and contribute to personal and professional growth.
+                        </p>
+
+                        <div class="form-group" style="margin-top: 20px;">
+                            <textarea class="form-control" rows="6" 
+                                      ng-model="accountability.dr_remarks"
+                                      ng-disabled="accountability.dr_status !== 'D' && accountability.dr_status !== 'DR'"
+                                      style="resize: vertical; font-size: 14px;"
+                                      placeholder="Describe the key skills or knowledge you acquired..."></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="row" style="margin-top: 20px;">
+                        <div class="col-md-12 text-right">
+                            <button type="button" class="btn btn-primary btn-sm" 
+                                    ng-click="saveAccountability()"
+                                    ng-if="accountability.dr_status !== 'FD' && accountability.dr_status !== 'FA' && accountability.dr_status !== 'FR' && accountability.dr_status !== 'X'"
+                                    style="padding: 6px 20px; margin-right: 10px;">
+                                <i class="fa fa-save"></i> {{getDraftButtonText()}}
+                            </button>
+                            <button type="button" class="btn btn-success btn-sm" 
+                                    ng-click="submitAccountability()"
+                                    ng-if="isNew()"
+                                    style="padding: 6px 20px; margin-right: 10px;">
+                                <i class="fa fa-paper-plane"></i> Submit for Discussion
+                            </button>
+                            <button type="button" class="btn btn-success btn-sm" 
+                                    ng-click="agreeAccountability()"
+                                    ng-if="accountability.dr_status === 'FD' && isTrainee()"
+                                    style="padding: 6px 20px; margin-right: 10px;">
+                                <i class="fa fa-check"></i> Agree
+                            </button>
+                            <button type="button" class="btn btn-success btn-sm" 
+                                    ng-click="approveAccountability()"
+                                    ng-if="accountability.dr_status === 'FA' && isCurrentApprover()"
+                                    style="padding: 6px 20px; margin-right: 10px;">
+                                <i class="fa fa-thumbs-up"></i> Approve
+                            </button>
+                            <button type="button" class="btn btn-success btn-sm" 
+                                    ng-click="receiveAccountability()"
+                                    ng-if="accountability.dr_status === 'FR' && isCurrentApprover()"
+                                    style="padding: 6px 20px; margin-right: 10px;">
+                                <i class="fa fa-inbox"></i> Receive
+                            </button>
+                            <button type="button" class="btn btn-danger btn-sm" 
+                                    ng-click="revertAccountability()"
+                                    ng-if="(accountability.dr_status === 'FA' || accountability.dr_status === 'FR') && isCurrentApprover()"
+                                    style="padding: 6px 20px;">
+                                <i class="fa fa-undo"></i> Revert
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Accountability Assessment Section (Shows when dr_status = 'X') -->
+                    <div ng-show="accountability.dr_status === 'X'" style="margin-top: 30px;">
+                        <hr id="assessmentSection">
+                        <div style="background-color: #337ab7; color: white; padding: 15px 20px; margin: 20px 0;">
+                            <h4 style="margin: 0; font-weight: bold; font-size: 18px;">ACCOUNTABILITY ASSESSMENT</h4>
+                        </div>
+                        
+                        <!-- Employee Details Header -->
+                        <div style="background-color: white; border: 1px solid #ddd; padding: 15px 20px; margin-bottom: 20px; position: relative;">
+                            <button type="button" class="btn btn-primary btn-sm no-print" 
+                                    ng-click="printAssessment()"
+                                    style="position: absolute; right: 15px; top: 15px; z-index: 10;">
+                                <i class="fa fa-print"></i> Print
+                            </button>
+                            
+                            <div class="row" style="margin-bottom: 10px;">
+                                <div class="col-md-6">
+                                    <strong>Employee Name:</strong> {{accountability.trainee_name}}
+                                </div>
+                                <div class="col-md-6">
+                                    <strong>Class name accounted for 1:</strong> {{accountability.class_name_1}}
+                                </div>
+                            </div>
+                            <div class="row" style="margin-bottom: 10px;">
+                                <div class="col-md-6">
+                                    <strong>Name of Division Head:</strong> {{accountability.div_head_name}}
+                                </div>
+                                <div class="col-md-6">
+                                    <strong>Class name accounted for 2:</strong> {{accountability.class_name_2}}
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <strong>Division:</strong> {{accountability.div_name}}
+                                </div>
+                                <div class="col-md-6">
+                                    <strong>Duration:</strong> {{formatScheduleDates(accountability.training_dates)}}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- DESIRED RESULT Section -->
+                        <div class="well" style="background-color: white; border: 1px solid #ddd; padding: 20px; margin-bottom: 20px; margin-top: 20px;">
+                            <h4 style="margin-top: 0; color: #337ab7;"><strong>DESIRED RESULT</strong></h4>
+                            <p class="text-muted" style="font-size: 13px; line-height: 1.8; padding-left: 10px;">
+                                - This is a clear agreement between you and your immediate head of a worthy goal that is to be accomplished.<br>
+                                - Using the S.M.A.R.T standard of goal setting, state the desired result as an accomplishment.<br>
+                                - It's important that when creating a goal that it be tied to a higher goal, that is a goal that not only addresses immediate issues but contributes to long term effectiveness.<br>
+                                - Choose to make stretch goals which are challenging and contribute to personal and professional growth.
+                            </p>
+
+                            <div class="form-group" style="margin-top: 20px;">
+                                <label><strong>Answer Sheet:</strong></label>
+                                <textarea class="form-control" rows="6" 
+                                          ng-model="accountability.desired_result"
+                                          ng-disabled="(accountability.acc_status !== 'D' && accountability.acc_status !== 'DR') || authentication.userAccount != accountability.trainee_id"
+                                          style="resize: vertical; font-size: 14px;"
+                                          placeholder="Enter desired result..."></textarea>
+                            </div>
+
+                            <div class="form-group" style="margin-top: 15px;">
+                                <label><strong>HAVE THE DESIRED RESULTS BEEN MET? YES/NO COMMENT/S:</strong></label>
+                                <textarea class="form-control" rows="4" 
+                                          ng-model="accountability.desired_result_remarks"
+                                          ng-disabled="accountability.acc_status !== 'FE' || authentication.userAccount != accountability.div_head_id"
+                                          style="resize: vertical; font-size: 14px;"
+                                          placeholder="Enter comments..."></textarea>
+                            </div>
+                        </div>
+
+                        <!-- GUIDELINES Section -->
+                        <div class="well" style="background-color: white; border: 1px solid #ddd; padding: 20px; margin-bottom: 20px;">
+                            <h4 style="margin-top: 0; color: #337ab7;"><strong>GUIDELINES</strong></h4>
+                            <p class="text-muted" style="font-size: 13px; line-height: 1.8; padding-left: 10px;">
+                                - These are the rules or instructions that define how you should operate and achieve your desired result.<br>
+                                - Write down all necessary strategies/tactics to accomplish the desired result.<br>
+                                - Write these out as a list of steps of a process or a comprehensive list of guiding principles with specific actions.<br>
+                                - Include any deliverables or achievements expected in relation to specific milestones on the way towards the accomplishment of the desired result.
+                            </p>
+
+                            <div class="form-group" style="margin-top: 20px;">
+                                <label><strong>Answer Sheet:</strong></label>
+                                <textarea class="form-control" rows="6" 
+                                          ng-model="accountability.guidelines"
+                                          ng-disabled="(accountability.acc_status !== 'D' && accountability.acc_status !== 'DR') || authentication.userAccount != accountability.trainee_id"
+                                          style="resize: vertical; font-size: 14px;"
+                                          placeholder="Enter answer sheet..."></textarea>
+                            </div>
+
+                            <div class="form-group" style="margin-top: 15px;">
+                                <label><strong>DID THE GUIDELINES REQUIRE ANY CHANGE IN ORDER TO ACHIEVE THE DESIRED RESULT? YES/NO COMMENT/S:</strong></label>
+                                <textarea class="form-control" rows="4" 
+                                          ng-model="accountability.guideline_remarks"
+                                          ng-disabled="accountability.acc_status !== 'FE' || authentication.userAccount != accountability.div_head_id"
+                                          style="resize: vertical; font-size: 14px;"
+                                          placeholder="Enter comments..."></textarea>
+                            </div>
+                        </div>
+
+                        <!-- RESOURCES Section -->
+                        <div class="well" style="background-color: white; border: 1px solid #ddd; padding: 20px; margin-bottom: 20px;">
+                            <h4 style="margin-top: 0; color: #337ab7;"><strong>RESOURCES</strong></h4>
+                            <p class="text-muted" style="font-size: 13px; line-height: 1.8; padding-left: 10px;">
+                                - These are the tools (human capital, financial), equipment (technical, organizational resources) and time needed to help you accomplish the desired result.<br>
+                                - State all necessary resources that are required to be successful in achieving the desired result.<br>
+                                - Include all training materials for those who are making this plan post-training.
+                            </p>
+
+                            <div class="form-group" style="margin-top: 20px;">
+                                <label><strong>Answer Sheet:</strong></label>
+                                <textarea class="form-control" rows="6" 
+                                          ng-model="accountability.resources"
+                                          ng-disabled="(accountability.acc_status !== 'D' && accountability.acc_status !== 'DR') || authentication.userAccount != accountability.trainee_id"
+                                          style="resize: vertical; font-size: 14px;"
+                                          placeholder="Enter answer sheet..."></textarea>
+                            </div>
+
+                            <div class="form-group" style="margin-top: 15px;">
+                                <label><strong>HAVE THE IDENTIFIED RESOURCES BEEN MAXIMIZED? YES/NO COMMENT/S:</strong></label>
+                                <textarea class="form-control" rows="4" 
+                                          ng-model="accountability.resources_remarks"
+                                          ng-disabled="accountability.acc_status !== 'FE' || authentication.userAccount != accountability.div_head_id"
+                                          style="resize: vertical; font-size: 14px;"
+                                          placeholder="Enter comments..."></textarea>
+                            </div>
+                        </div>
+
+                        <!-- ACCOUNTABILITY Section -->
+                        <div class="well" style="background-color: white; border: 1px solid #ddd; padding: 20px; margin-bottom: 20px;">
+                            <h4 style="margin-top: 0; color: #337ab7;"><strong>ACCOUNTABILITY</strong></h4>
+                            <p class="text-muted" style="font-size: 13px; line-height: 1.8; padding-left: 10px;">
+                                - This is an agreed mode of monitoring progress and giving feedback and coaching by your superior for the achievement of your desired result.<br>
+                                - Determine how your immediate head can be able to monitor the progress of your accomplishment of the desired result.
+                            </p>
+
+                            <div class="form-group" style="margin-top: 20px;">
+                                <label><strong>Answer Sheet:</strong></label>
+                                <textarea class="form-control" rows="6" 
+                                          ng-model="accountability.accountability"
+                                          ng-disabled="(accountability.acc_status !== 'D' && accountability.acc_status !== 'DR') || authentication.userAccount != accountability.trainee_id"
+                                          style="resize: vertical; font-size: 14px;"
+                                          placeholder="Enter answer sheet..."></textarea>
+                            </div>
+
+                            <div class="form-group" style="margin-top: 15px;">
+                                <label><strong>HAVE THE AGREED REQUIRED ACCOUNTABILITY SESSIONS BEEN REGULARLY MET? YES/NO COMMENT/S:</strong></label>
+                                <textarea class="form-control" rows="4" 
+                                          ng-model="accountability.accountability_remarks"
+                                          ng-disabled="accountability.acc_status !== 'FE' || authentication.userAccount != accountability.div_head_id"
+                                          style="resize: vertical; font-size: 14px;"
+                                          placeholder="Enter comments..."></textarea>
+                            </div>
+                        </div>
+
+                        <!-- CONSEQUENCES Section -->
+                        <div class="well" style="background-color: white; border: 1px solid #ddd; padding: 20px; margin-bottom: 20px;">
+                            <h4 style="margin-top: 0; color: #337ab7;"><strong>CONSEQUENCES</strong></h4>
+                            <p class="text-muted" style="font-size: 13px; line-height: 1.8; padding-left: 10px;">
+                                - These are the effects (either good or bad) as a result of the accomplishment or non-accomplishment of the desired result.<br>
+                                - State all possible positive benefits to achieving the desired result for yourself, your team/department, and the organization. List down the negative consequences of the non-achievement of the desired result for yourself, your team/department, and the organization.
+                            </p>
+
+                            <div class="form-group" style="margin-top: 20px;">
+                                <label><strong>Answer Sheet:</strong></label>
+                                <textarea class="form-control" rows="6" 
+                                          ng-model="accountability.consequence"
+                                          ng-disabled="(accountability.acc_status !== 'D' && accountability.acc_status !== 'DR') || authentication.userAccount != accountability.trainee_id"
+                                          style="resize: vertical; font-size: 14px;"
+                                          placeholder="Enter answer sheet..."></textarea>
+                            </div>
+
+                            <div class="form-group" style="margin-top: 15px;">
+                                <label><strong>ARE THERE ADDITIONAL POSITIVE CONSEQUENCES FROM THE ACHIEVEMENT OF THE DESIRED RESULT? YES/NO COMMENT/S:</strong></label>
+                                <textarea class="form-control" rows="4" 
+                                          ng-model="accountability.consequence_remarks"
+                                          ng-disabled="accountability.acc_status !== 'FE' || authentication.userAccount != accountability.div_head_id"
+                                          style="resize: vertical; font-size: 14px;"
+                                          placeholder="Enter comments..."></textarea>
+                            </div>
+
+                            <div class="form-group" style="margin-top: 20px;">
+                                <label><strong>Answer Sheet:</strong></label>
+                                <textarea class="form-control" rows="6" 
+                                          ng-model="accountability.negative"
+                                          ng-disabled="(accountability.acc_status !== 'D' && accountability.acc_status !== 'DR') || authentication.userAccount != accountability.trainee_id"
+                                          style="resize: vertical; font-size: 14px;"
+                                          placeholder="Enter answer sheet..."></textarea>
+                            </div>
+
+                            <div class="form-group" style="margin-top: 15px;">
+                                <label><strong>HAVE ANY NEGATIVE CONSEQUENCES ARISEN OUT OF THE NONACHIEVEMENT OF THE DESIRED RESULT? YES/NO COMMENT/S:</strong></label>
+                                <textarea class="form-control" rows="4" 
+                                          ng-model="accountability.negative_remarks"
+                                          ng-disabled="accountability.acc_status !== 'FE' || authentication.userAccount != accountability.div_head_id"
+                                          style="resize: vertical; font-size: 14px;"
+                                          placeholder="Enter comments..."></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Overall Comments -->
+                        <div class="well" style="background-color: white; border: 1px solid #ddd; padding: 20px; margin-bottom: 20px;">
+                            <h4 style="margin-top: 0; color: #337ab7;"><strong>OVERALL COMMENTS</strong></h4>
+                            <div class="form-group">
+                                <textarea class="form-control" rows="6" 
+                                          ng-model="accountability.overall_comments"
+                                          ng-disabled="accountability.acc_status !== 'FE'"
+                                          style="resize: vertical; font-size: 14px;"
+                                          placeholder="Enter overall comments..."></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Save Buttons for Accountability Assessment -->
+                        <div class="row" style="margin-top: 20px;">
+                            <div class="col-md-12 text-right">
+                                <!-- Save as Draft Button - only when acc_status is D or DR and user is trainee_id -->
+                                <button type="button" class="btn btn-warning btn-sm" 
+                                        ng-if="(accountability.acc_status === 'D' || accountability.acc_status === 'DR') && authentication.userAccount == accountability.trainee_id"
+                                        ng-click="saveAccountabilityAsDraft()"
+                                        style="padding: 6px 20px; margin-right: 10px;">
+                                    <i class="fa fa-file-text"></i> Save as Draft
+                                </button>
+                                
+                                <!-- Submit for Evaluation Button - only when acc_status is D or DR and user is trainee_id -->
+                                <button type="button" class="btn btn-primary btn-sm" 
+                                        ng-if="(accountability.acc_status === 'D' || accountability.acc_status === 'DR') && authentication.userAccount == accountability.trainee_id"
+                                        ng-click="saveAccountabilityAssessment()"
+                                        style="padding: 6px 20px; margin-right: 10px;">
+                                    <i class="fa fa-paper-plane"></i> Submit for Evaluation
+                                </button>
+                                
+                                <!-- Update Button - shows when acc_status is DR or FE -->
+                                <button type="button" class="btn btn-info btn-sm" 
+                                        ng-if="accountability.acc_status === 'DR' || accountability.acc_status === 'FE'"
+                                        ng-click="updateAssessmentData()"
+                                        style="padding: 6px 20px; margin-right: 10px;">
+                                    <i class="fa fa-refresh"></i> Update
+                                </button>
+                                
+                                <!-- Revert Button - shows when acc_status is FE and user is div_head_id -->
+                                <button type="button" class="btn btn-danger btn-sm" 
+                                        ng-if="accountability.acc_status === 'FE' && authentication.userAccount == accountability.div_head_id"
+                                        ng-click="revertAssessmentToDraft()"
+                                        style="padding: 6px 20px; margin-right: 10px;">
+                                    <i class="fa fa-undo"></i> Revert to Draft
+                                </button>
+                                
+                                <!-- Submit for Approval Button - only when acc_status is FE and user is div_head_id -->
+                                <button type="button" class="btn btn-success btn-sm" 
+                                        ng-if="accountability.acc_status === 'FE' && authentication.userAccount == accountability.div_head_id"
+                                        ng-click="submitAssessmentForApproval()"
+                                        style="padding: 6px 20px; margin-right: 10px;">
+                                    <i class="fa fa-check-circle"></i> Submit for Approval
+                                </button>
+                                
+                                <!-- Approve Assessment Button - when acc_status is FA and user is acc_approved_by -->
+                                <button type="button" class="btn btn-success btn-sm" 
+                                        ng-if="accountability.acc_status === 'FA' && authentication.userAccount == accountability.acc_approved_by"
+                                        ng-click="approveAssessment()"
+                                        style="padding: 6px 20px; margin-right: 10px;">
+                                    <i class="fa fa-thumbs-up"></i> Approve Assessment
+                                </button>
+                                
+                                <!-- Receive Assessment Button - when acc_status is FR and user is acc_received_by -->
+                                <button type="button" class="btn btn-success btn-sm" 
+                                        ng-if="accountability.acc_status === 'FR' && authentication.userAccount == accountability.acc_received_by"
+                                        ng-click="receiveAssessment()"
+                                        style="padding: 6px 20px; margin-right: 10px;">
+                                    <i class="fa fa-inbox"></i> Receive Assessment
+                                </button>
+                                
+                                <!-- Revert Assessment Button - when acc_status is FA or FR and user is approver/receiver -->
+                                <button type="button" class="btn btn-danger btn-sm" 
+                                        ng-if="(accountability.acc_status === 'FA' && authentication.userAccount == accountability.acc_approved_by) || (accountability.acc_status === 'FR' && authentication.userAccount == accountability.acc_received_by)"
+                                        ng-click="revertAssessmentApproval()"
+                                        style="padding: 6px 20px;">
+                                    <i class="fa fa-undo"></i> Revert Assessment
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Print Template for Assessment (5 Pages - includes first 2 pages from accountability plan) -->
+                        <div class="assessment-print-only" style="display: none;">
+                            <!-- Page 1: Form with Instructions (from first print) -->
+                            <div class="assessment-print-page">
+                                <div style="text-align: center; margin-bottom: 15px;">
+                                    <img src="contents/images/aspac-logo.png" alt="ASPAC Logo" onerror="this.src='contents/images/aspac.png'" style="height: 40px;">
+                                    <div style="font-size: 15px; font-weight: bold; margin: 0;">ASPAC INTERNATIONAL, INC.</div>
+                                    <div style="font-weight: bold;font-size: 15px; margin: 0;">HR & ADMIN DIVISION</div>
+                                    <div style="font-size: 20px; font-weight: bold; margin: 0;">ACCOUNTABILITY PLAN & ASSESSMENT FORM</div>
+                                </div>
+                                
+                                <div style="margin: 10px 0;">
+                                    <h4 style="font-weight: bold; font-size: 11px; margin-bottom: 5px;">DR. G.R.A.C. FRAMEWORK</h4>
+                                    <p style="font-size: 10px; text-align: justify; line-height: 1.5; margin: 0;">
+                                        Using the DR. G. R. A. C. Framework below, create a plan of accountability for making the theoretical learning during training 
+                                        practical. Aside from the training context, use this format also for a coaching context. Please use the separate sheets for 
+                                        your accountability plan.
+                                    </p>
+                                </div>
+                                
+                                <div style="margin-top: 15px; margin-bottom: 15px; padding: 0; border: none;">
+                                    <h4 style="margin-top: 0; margin-bottom: 8px; font-weight: bold; font-size: 12px; color: #000;">DESIRED RESULT</h4>
+                                    <ul style="margin: 5px 0; padding-left: 15px; font-size: 10px; line-height: 1.5; list-style-type: none;">
+                                        <li style="margin-bottom: 5px; text-align: justify;">- This is a clear agreement between you and your immediate head of a worthy goal that is to be accomplished.</li>
+                                        <li style="margin-bottom: 5px; text-align: justify;">- Using the S.M.A.R.T standard of goal setting, state the desired result as an accomplishment.</li>
+                                        <li style="margin-bottom: 5px; text-align: justify;">- It's important that when creating a goal that it be tied to a higher goal, that is a goal that not only addresses immediate issues but contributes to long term effectiveness.</li>
+                                        <li style="margin-bottom: 5px; text-align: justify;">- Choose to make stretch goals which are challenging and contribute to personal and professional growth.</li>
+                                    </ul>
+                                </div>
+                                
+                                <div style="margin-top: 15px; margin-bottom: 15px; padding: 0; border: none;">
+                                    <h4 style="margin-top: 0; margin-bottom: 8px; font-weight: bold; font-size: 12px; color: #000;">GUIDELINES</h4>
+                                    <ul style="margin: 5px 0; padding-left: 15px; font-size: 10px; line-height: 1.5; list-style-type: none;">
+                                        <li style="margin-bottom: 5px; text-align: justify;">- These are the rules or instructions that define how you should operate and achieve your desired result.</li>
+                                        <li style="margin-bottom: 5px; text-align: justify;">- Write down any necessary strategies or tactics to achieve the desired result.</li>
+                                        <li style="margin-bottom: 5px; text-align: justify;">- Write these out as a list of steps of a process or a comprehensive list of guiding principles with specific actions.</li>
+                                        <li style="margin-bottom: 5px; text-align: justify;">- Include any deliverables or achievements expected in relation to specific milestones on the way towards the accomplishment of the desired result.</li>
+                                    </ul>
+                                </div>
+                                
+                                <div style="margin-top: 15px; margin-bottom: 15px; padding: 0; border: none;">
+                                    <h4 style="margin-top: 0; margin-bottom: 8px; font-weight: bold; font-size: 12px; color: #000;">RESOURCES</h4>
+                                    <ul style="margin: 5px 0; padding-left: 15px; font-size: 10px; line-height: 1.5; list-style-type: none;">
+                                        <li style="margin-bottom: 5px; text-align: justify;">- These are the tools (human capital, financial), equipment (technical, organizational resources) and time needed to help you accomplish the desired result.</li>
+                                        <li style="margin-bottom: 5px; text-align: justify;">- State all necessary resources that are required to be successful in achieving the desired result.</li>
+                                        <li style="margin-bottom: 5px; text-align: justify;">- Include all training materials for those who are making this plan post-training.</li>
+                                    </ul>
+                                </div>
+                                
+                                <div style="margin-top: 15px; margin-bottom: 15px; padding: 0; border: none;">
+                                    <h4 style="margin-top: 0; margin-bottom: 8px; font-weight: bold; font-size: 12px; color: #000;">ACCOUNTABILITY</h4>
+                                    <ul style="margin: 5px 0; padding-left: 15px; font-size: 10px; line-height: 1.5; list-style-type: none;">
+                                        <li style="margin-bottom: 5px; text-align: justify;">- This is an agreed mode of monitoring progress and giving feedback and coaching by your superior for the achievement of your desired result.</li>
+                                        <li style="margin-bottom: 5px; text-align: justify;">- Determine how your immediate head can be able to monitor the progress of your accomplishment of the desired result.</li>
+                                    </ul>
+                                </div>
+                                
+                                <div style="margin-top: 15px; margin-bottom: 15px; padding: 0; border: none;">
+                                    <h4 style="margin-top: 0; margin-bottom: 8px; font-weight: bold; font-size: 12px; color: #000;">CONSEQUENCES</h4>
+                                    <ul style="margin: 5px 0; padding-left: 15px; font-size: 10px; line-height: 1.5; list-style-type: none;">
+                                        <li style="margin-bottom: 5px; text-align: justify;">- These are the effects (either good or bad) as a result of the accomplishment or non-accomplishment of the desired result.</li>
+                                        <li style="margin-bottom: 5px; text-align: justify;">- State all possible positive benefits to achieving the desired result for yourself, your team/department, and the organization. List down the negative consequences of the non-achievement of the desired result for yourself, your team/department, and the organization.</li>
+                                    </ul>
+                                </div>
+                                
+                                <p style="font-size: 9px; text-align: right; margin-top: 20px;">Form No. HRA-All 012 (Rev. 1, Effective 9 May 2025)</p>
+                            </div>
+
+                            <!-- Page 2: Employee Details Form (from first print) -->
+                            <div class="assessment-print-page">
+                                <div style="text-align: center; margin-bottom: 15px;">
+                                    <img src="contents/images/aspac-logo.png" alt="ASPAC Logo" onerror="this.src='contents/images/aspac.png'" style="height: 40px;">
+                                    <div style="font-size: 15px; font-weight: bold; margin: 0;">ASPAC INTERNATIONAL, INC.</div>
+                                    <div style="font-weight: bold;font-size: 15px; margin: 0;">HR & ADMIN DIVISION</div>
+                                    <div style="font-size: 20px; font-weight: bold; margin: 0;">ACCOUNTABILITY PLAN & ASSESSMENT FORM</div>
+                                </div>
+                                
+                                <table style="width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 10px;">
+                                    <tr>
+                                        <td style="width: 140px; padding: 4px 0;">Employee Name:</td>
+                                        <td style="border-bottom: 1px solid #000; padding: 4px 0; width: 35%;">{{accountability.trainee_name}}</td>
+                                        <td style="width: 180px; padding: 4px 0 4px 20px;">Class name accounted for:</td>
+                                        <td style="border-bottom: 1px solid #000; padding: 4px 0;">{{accountability.class_name_1}}</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 4px 0;">Name of Division Head:</td>
+                                        <td style="border-bottom: 1px solid #000; padding: 4px 0;">{{accountability.div_head_name}}</td>
+                                        <td style="padding: 4px 0 4px 20px;">Training Schedule:</td>
+                                        <td style="border-bottom: 1px solid #000; padding: 4px 0;">{{formatScheduleDates(accountability.training_dates)}}</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 4px 0;">Division:</td>
+                                        <td style="border-bottom: 1px solid #000; padding: 4px 0;">{{accountability.div_name}}</td>
+                                        <td style="padding: 4px 0 4px 20px;">Department:</td>
+                                        <td style="border-bottom: 1px solid #000; padding: 4px 0;">{{accountability.dept_name}}</td>
+                                    </tr>
+                                </table>
+                                
+                                <p style="font-size: 10px; margin: 15px 0;">Note: This form should be submitted prior to the start of training.</p>
+                                
+                                <div style="margin-top: 20px;">
+                                    <h4 style="font-size: 11px; font-weight: bold; margin-bottom: 8px;">DESIRED RESULT</h4>
+                                    <ul style="margin: 8px 0; padding-left: 20px; font-size: 10px; line-height: 1.6; list-style-type: none;">
+                                        <li>- This is a clear agreement between you and your immediate head of a worthy goal that is to be accomplished.</li>
+                                        <li>- Using the S.M.A.R.T standard of goal setting, state the desired result as an accomplishment.</li>
+                                        <li>- It's important that when creating a goal that it be tied to a higher goal, that is a goal that not only addresses immediate issues but contributes to long term effectiveness.</li>
+                                        <li>- Choose to make stretch goals which are challenging and contribute to personal and professional growth.</li>
+                                    </ul>
+                                    
+                                    <div style="min-height: 250px; padding: 10px; margin-top: 15px; background-color: #e8f0f8; border: none; font-size: 10px; white-space: pre-wrap;">{{accountability.dr_remarks}}</div>
+                                </div>
+                                
+                                <div style="margin-top: 40px; font-size: 10px;">
+                                    <table style="width: 80%; border-collapse: collapse;">
+                                        <tr>
+                                            <td style="width: 160px; padding: 4px 0;">Employee's Name/Date:</td>
+                                            <td style="border-bottom: 1px solid #000; padding: 4px 8px;">
+                                                <div ng-if="accountability.dr_agree_date" style="font-size: 9px; line-height: 1.3; text-align: center;">
+                                                    <div style="font-weight: bold;">{{accountability.trainee_name}}</div>
+                                                    <div>{{accountability.dr_agree_date | date:'MM/dd/yyyy'}} <span style="font-style: italic;">Electronically Signed</span></div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td style="width: 160px;"></td>
+                                            <td style="text-align: center; font-size: 9px; padding-top: 2px;">Signature over the printed name</td>
+                                        </tr>
+                                    </table>
+                                    
+                                    <table style="width: 80%; border-collapse: collapse; margin-top: 12px;">
+                                        <tr>
+                                            <td style="width: 160px; padding: 4px 0;">Approved by/Date:</td>
+                                            <td style="border-bottom: 1px solid #000; padding: 4px 8px;">
+                                                <div ng-if="accountability.dr_approved_date" style="font-size: 9px; line-height: 1.3; text-align: center;">
+                                                    <div style="font-weight: bold;">{{accountability.dr_approver_name}}</div>
+                                                    <div>{{accountability.dr_approved_date | date:'MM/dd/yyyy'}} <span style="font-style: italic;">Electronically Signed</span></div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td style="width: 160px;"></td>
+                                            <td style="text-align: center; font-size: 9px; padding-top: 2px;">Signature over the Department Head's name</td>
+                                        </tr>
+                                    </table>
+                                    
+                                    <table style="width: 80%; border-collapse: collapse; margin-top: 12px;">
+                                        <tr>
+                                            <td style="width: 160px; padding: 4px 0;">Received by HR Staff/Date:</td>
+                                            <td style="border-bottom: 1px solid #000; padding: 4px 8px;">
+                                                <div ng-if="accountability.dr_received_date" style="font-size: 9px; line-height: 1.3; text-align: center;">
+                                                    <div style="font-weight: bold;">{{accountability.dr_receiver_name}}</div>
+                                                    <div>{{accountability.dr_received_date | date:'MM/dd/yyyy'}} <span style="font-style: italic;">Electronically Signed</span></div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td style="width: 160px;"></td>
+                                            <td style="text-align: center; font-size: 9px; padding-top: 2px;">Signature over the HR Staff name</td>
+                                        </tr>
+                                    </table>
+                                </div>
+                                
+                                <p style="font-size: 9px; text-align: right; margin-top: 25px;">Form No. HRA-All 012 (Rev. 1, Effective 9 May 2025)</p>
+                            </div>
+
+                            <!-- Page 3: Employee Details + Desired Result, Guidelines, Resources -->
+                            <div class="assessment-print-page">
+                                <div style="text-align: center; margin-bottom: 15px;">
+                                    <img src="contents/images/aspac-logo.png" alt="ASPAC Logo" onerror="this.src='contents/images/aspac.png'" style="height: 40px;">
+                                    <div style="font-size: 15px; font-weight: bold; margin: 0;">ASPAC INTERNATIONAL, INC.</div>
+                                    <div style="font-weight: bold;font-size: 15px; margin: 0;">HR & ADMIN DIVISION</div>
+                                    <div style="font-size: 20px; font-weight: bold; margin: 0;">ACCOUNTABILITY PLAN & ASSESSMENT FORM</div>
+                                </div>
+
+                                <table style="width: 100%; font-size: 8px; margin-bottom: 10px; border-collapse: collapse; line-height: 1.2;">
+                                    <tr>
+                                        <td style="width: 15%; padding: 1px 0;">Employee Name:</td>
+                                        <td style="width: 35%; padding: 1px 3px; border-bottom: 1px solid #000;">{{accountability.trainee_name}}</td>
+                                        <td style="width: 20%; padding: 1px 0 1px 5px;">Class name accounted for 1:</td>
+                                        <td style="width: 30%; padding: 1px 0; border-bottom: 1px solid #000;">{{accountability.class_name_1}}</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 1px 0;">Name of Division Head:</td>
+                                        <td style="padding: 1px 3px; border-bottom: 1px solid #000;">{{accountability.div_head_name}}</td>
+                                        <td style="padding: 1px 0 1px 5px;">Class name accounted for 2:</td>
+                                        <td style="padding: 1px 0; border-bottom: 1px solid #000;">{{accountability.class_name_2 || ''}}</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 1px 0;">Division:</td>
+                                        <td style="padding: 1px 3px; border-bottom: 1px solid #000;">{{accountability.div_name}}</td>
+                                        <td style="padding: 1px 0 1px 5px;">Duration:</td>
+                                        <td style="padding: 1px 0; border-bottom: 1px solid #000;">{{formatScheduleDates(accountability.training_dates)}}</td>
+                                    </tr>
+                                </table>
+
+                                <div style="font-size: 9px; font-weight: bold; margin: 12px 0 8px 0;">ANSWER SHEET</div>
+
+                                <!-- DESIRED RESULT - Two Column Layout -->
+                                <div style="font-size: 10px; font-weight: bold; margin: 8px 0 4px 0;">DESIRED RESULT</div>
+                                <table style="width: 100%; border-collapse: collapse; margin-bottom: 8px;">
+                                    <tr>
+                                        <td style="width: 50%; vertical-align: top; padding-right: 15px;">
+                                            <div style="background-color: #d9e8f5; border: none; min-height: 160px; padding: 5px; font-size: 9px; white-space: pre-wrap; line-height: 1.4;">{{accountability.desired_result}}</div>
+                                        </td>
+                                        <td style="width: 50%; vertical-align: top; padding-left: 15px;">
+                                            <div style="font-size: 8px; font-weight: bold; margin-bottom: 3px;">HAVE THE DESIRED RESULTS BEEN MET?<br>YES/NO COMMENT/S</div>
+                                            <div style="font-size: 9px; white-space: pre-wrap; line-height: 1.4;">{{accountability.desired_result_remarks}}</div>
+                                        </td>
+                                    </tr>
+                                </table>
+
+                                <!-- GUIDELINES - Two Column Layout -->
+                                <div style="font-size: 10px; font-weight: bold; margin: 8px 0 4px 0;">GUIDELINES</div>
+                                <table style="width: 100%; border-collapse: collapse; margin-bottom: 8px;">
+                                    <tr>
+                                        <td style="width: 50%; vertical-align: top; padding-right: 15px;">
+                                            <div style="background-color: #d9e8f5; border: none; min-height: 160px; padding: 5px; font-size: 9px; white-space: pre-wrap; line-height: 1.4;">{{accountability.guidelines}}</div>
+                                        </td>
+                                        <td style="width: 50%; vertical-align: top; padding-left: 15px;">
+                                            <div style="font-size: 8px; font-weight: bold; margin-bottom: 3px;">DID THE GUIDELINES REQUIRE ANY CHANGE IN ORDER TO ACHIEVE THE DESIRED RESULT?<br>YES/NO COMMENT/S</div>
+                                            <div style="font-size: 9px; white-space: pre-wrap; line-height: 1.4;">{{accountability.guideline_remarks}}</div>
+                                        </td>
+                                    </tr>
+                                </table>
+
+                                <!-- RESOURCES - Two Column Layout -->
+                                <div style="font-size: 10px; font-weight: bold; margin: 8px 0 4px 0;">RESOURCES</div>
+                                <table style="width: 100%; border-collapse: collapse; margin-bottom: 8px;">
+                                    <tr>
+                                        <td style="width: 50%; vertical-align: top; padding-right: 15px;">
+                                            <div style="background-color: #d9e8f5; border: none; min-height: 160px; padding: 5px; font-size: 9px; white-space: pre-wrap; line-height: 1.4;">{{accountability.resources}}</div>
+                                        </td>
+                                        <td style="width: 50%; vertical-align: top; padding-left: 15px;">
+                                            <div style="font-size: 8px; font-weight: bold; margin-bottom: 3px;">HAVE THE IDENTIFIED RESOURCES BEEN MAXIMIZED?<br>YES/NO COMMENT/S</div>
+                                            <div style="font-size: 9px; white-space: pre-wrap; line-height: 1.4;">{{accountability.resources_remarks}}</div>
+                                        </td>
+                                    </tr>
+                                </table>
+
+                                <p style="font-size: 7px; text-align: right; margin-top: 10px;">Form No. HRA-All 012 (Rev. 1, Effective 9 May 2025)</p>
+                            </div>
+
+                            <!-- Page 4: Accountability, Consequences Positive, Consequences Negative -->
+                            <div class="assessment-print-page">
+                                <div style="text-align: center; margin-bottom: 15px;">
+                                    <img src="contents/images/aspac-logo.png" alt="ASPAC Logo" onerror="this.src='contents/images/aspac.png'" style="height: 40px;">
+                                    <div style="font-size: 15px; font-weight: bold; margin: 0;">ASPAC INTERNATIONAL, INC.</div>
+                                    <div style="font-weight: bold;font-size: 15px; margin: 0;">HR & ADMIN DIVISION</div>
+                                    <div style="font-size: 20px; font-weight: bold; margin: 0;">ACCOUNTABILITY PLAN & ASSESSMENT FORM</div>
+                                </div>
+
+                                <!-- ACCOUNTABILITY - Two Column Layout -->
+                                <div style="font-size: 10px; font-weight: bold; margin: 8px 0 4px 0;">ACCOUNTABILITY</div>
+                                <table style="width: 100%; border-collapse: collapse; margin-bottom: 8px;">
+                                    <tr>
+                                        <td style="width: 50%; vertical-align: top; padding-right: 15px;">
+                                            <div style="background-color: #d9e8f5; border: none; min-height: 170px; padding: 5px; font-size: 9px; white-space: pre-wrap; line-height: 1.4;">{{accountability.accountability}}</div>
+                                        </td>
+                                        <td style="width: 50%; vertical-align: top; padding-left: 15px;">
+                                            <div style="font-size: 8px; font-weight: bold; margin-bottom: 3px;">HAVE THE AGREED REQUIRED ACCOUNTABILITY SESSIONS BEEN REGULARLY MET?<br>YES/NO COMMENT/S</div>
+                                            <div style="font-size: 9px; white-space: pre-wrap; line-height: 1.4;">{{accountability.accountability_remarks}}</div>
+                                        </td>
+                                    </tr>
+                                </table>
+
+                                <!-- CONSEQUENCES POSITIVE - Two Column Layout -->
+                                <div style="font-size: 10px; font-weight: bold; margin: 8px 0 4px 0;">CONSEQUENCES</div>
+                                <div style="font-size: 10px; font-weight: bold; margin: 3px 0 4px 0;">POSITIVE</div>
+                                <table style="width: 100%; border-collapse: collapse; margin-bottom: 8px;">
+                                    <tr>
+                                        <td style="width: 50%; vertical-align: top; padding-right: 15px;">
+                                            <div style="background-color: #d9e8f5; border: none; min-height: 170px; padding: 5px; font-size: 9px; white-space: pre-wrap; line-height: 1.4;">{{accountability.consequence}}</div>
+                                        </td>
+                                        <td style="width: 50%; vertical-align: top; padding-left: 15px;">
+                                            <div style="font-size: 8px; font-weight: bold; margin-bottom: 3px;">ARE THERE ADDITIONAL POSITIVE CONSEQUENCES FROM THE ACHIEVEMENT OF THE DESIRED RESULT?<br>YES/NO COMMENT/S</div>
+                                            <div style="font-size: 9px; white-space: pre-wrap; line-height: 1.4;">{{accountability.consequence_remarks}}</div>
+                                        </td>
+                                    </tr>
+                                </table>
+
+                                <!-- CONSEQUENCES NEGATIVE - Two Column Layout -->
+                                <div style="font-size: 10px; font-weight: bold; margin: 8px 0 4px 0;">NEGATIVE</div>
+                                <table style="width: 100%; border-collapse: collapse; margin-bottom: 8px;">
+                                    <tr>
+                                        <td style="width: 50%; vertical-align: top; padding-right: 15px;">
+                                            <div style="background-color: #d9e8f5; border: none; min-height: 170px; padding: 5px; font-size: 9px; white-space: pre-wrap; line-height: 1.4;">{{accountability.negative}}</div>
+                                        </td>
+                                        <td style="width: 50%; vertical-align: top; padding-left: 15px;">
+                                            <div style="font-size: 8px; font-weight: bold; margin-bottom: 3px;">HAVE ANY NEGATIVE CONSEQUENCES ARISEN OUT OF THE NONACHIEVEMENT OF THE DESIRED RESULT?<br>YES/NO COMMENT/S</div>
+                                            <div style="font-size: 9px; white-space: pre-wrap; line-height: 1.4;">{{accountability.negative_remarks}}</div>
+                                        </td>
+                                    </tr>
+                                </table>
+
+                                <!-- Signatures for Page 2 -->
+                                <div style="margin-top: 60px; font-size: 10px;">
+                                    <table style="width: 80%; border-collapse: collapse;">
+                                        <tr>
+                                            <td style="width: 160px; padding: 4px 0;">Employee's Name/Date:</td>
+                                            <td style="border-bottom: 1px solid #000; padding: 4px 8px;">
+                                                <div ng-if="accountability.employee_date" style="font-size: 9px; line-height: 1.3; text-align: center;">
+                                                    <div style="font-weight: bold;">{{accountability.trainee_name}}</div>
+                                                    <div>{{accountability.employee_date | date:'MM/dd/yyyy'}} <span style="font-style: italic;">Electronically Signed</span></div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td style="width: 160px;"></td>
+                                            <td style="text-align: center; font-size: 9px; padding-top: 2px;">Signature over the printed name</td>
+                                        </tr>
+                                    </table>
+                                    
+                                    <table style="width: 80%; border-collapse: collapse; margin-top: 12px;">
+                                        <tr>
+                                            <td style="width: 160px; padding: 4px 0;">Approved by/Date:</td>
+                                            <td style="border-bottom: 1px solid #000; padding: 4px 8px;">
+                                                <div ng-if="accountability.approver_date" style="font-size: 9px; line-height: 1.3; text-align: center;">
+                                                    <div style="font-weight: bold;">{{accountability.approver_name}}</div>
+                                                    <div>{{accountability.approver_date | date:'MM/dd/yyyy'}}</div>
+                                                    <div style="font-style: italic;">Electronically Signed</div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td style="width: 160px;"></td>
+                                            <td style="text-align: center; font-size: 9px; padding-top: 2px;">Signature over the Department Head's name</td>
+                                        </tr>
+                                    </table>
+                                    
+                                    <table style="width: 80%; border-collapse: collapse; margin-top: 12px;">
+                                        <tr>
+                                            <td style="width: 160px; padding: 4px 0;">Received by HR Staff/Date:</td>
+                                            <td style="border-bottom: 1px solid #000; padding: 4px 8px;">
+                                                <div ng-if="accountability.hr_receiver_date" style="font-size: 9px; line-height: 1.3; text-align: center;">
+                                                    <div style="font-weight: bold;">{{accountability.hr_receiver_name}}</div>
+                                                    <div>{{accountability.hr_receiver_date | date:'MM/dd/yyyy'}}</div>
+                                                    <div style="font-style: italic;">Electronically Signed</div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td style="width: 160px;"></td>
+                                            <td style="text-align: center; font-size: 9px; padding-top: 2px;">Signature over the HR Staff name</td>
+                                        </tr>
+                                    </table>
+                                </div>
+
+                                <p style="font-size: 7px; text-align: right; margin-top: 10px;">Form No. HRA-All 012 (Rev. 1, Effective 9 May 2025)</p>
+                            </div>
+
+                            <!-- Page 5: Overall Comments + Signatures -->
+                            <div class="assessment-print-page">
+                                <div style="text-align: center; margin-bottom: 15px;">
+                                    <img src="contents/images/aspac-logo.png" alt="ASPAC Logo" onerror="this.src='contents/images/aspac.png'" style="height: 40px;">
+                                    <div style="font-size: 15px; font-weight: bold; margin: 0;">ASPAC INTERNATIONAL, INC.</div>
+                                    <div style="font-weight: bold;font-size: 15px; margin: 0;">HR & ADMIN DIVISION</div>
+                                    <div style="font-size: 20px; font-weight: bold; margin: 0;">ACCOUNTABILITY PLAN & ASSESSMENT FORM</div>
+                                </div>
+
+                                <!-- OVERALL COMMENTS -->
+                                <div style="margin-bottom: 25px;">
+                                    <div style="font-size: 9px; font-weight: bold; margin: 0 0 5px 0;">OVERALL COMMENTS/RECOMMENDATIONS (write down the overall comments or recommendations below.)</div>
+                                    <div style="background-color: #ffffff; border: 1px solid #000; min-height: 300px; padding: 6px; font-size: 9px; white-space: pre-wrap; line-height: 1.3;">{{accountability.overall_comments}}</div>
+                                </div>
+
+                                <!-- Signatures -->
+                                <div style="margin-top: 60px; font-size: 10px;">
+                                    <table style="width: 80%; border-collapse: collapse;">
+                                        <tr>
+                                            <td style="width: 160px; padding: 4px 0;">Evaluator's Name/Date:</td>
+                                            <td style="border-bottom: 1px solid #000; padding: 4px 8px;">
+                                                <div ng-if="accountability.evaluator_date" style="font-size: 9px; line-height: 1.3; text-align: center;">
+                                                    <div style="font-weight: bold;">{{accountability.evaluator_name}}</div>
+                                                    <div>{{accountability.evaluator_date | date:'MM/dd/yyyy'}} <span style="font-style: italic;">Electronically Signed</span></div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td style="width: 160px;"></td>
+                                            <td style="text-align: center; font-size: 9px; padding-top: 2px;">Signature over the printed name</td>
+                                        </tr>
+                                    </table>
+                                    
+                                    <table style="width: 80%; border-collapse: collapse; margin-top: 12px;">
+                                        <tr>
+                                            <td style="width: 160px; padding: 4px 0;">Approved by/Date:</td>
+                                            <td style="border-bottom: 1px solid #000; padding: 4px 8px;">
+                                                <div ng-if="accountability.approver_date" style="font-size: 9px; line-height: 1.3; text-align: center;">
+                                                    <div style="font-weight: bold;">{{accountability.approver_name}}</div>
+                                                    <div>{{accountability.approver_date | date:'MM/dd/yyyy'}} <span style="font-style: italic;">Electronically Signed</span></div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td style="width: 160px;"></td>
+                                            <td style="text-align: center; font-size: 9px; padding-top: 2px;">Signature over the Department Head's name</td>
+                                        </tr>
+                                    </table>
+                                    
+                                    <table style="width: 80%; border-collapse: collapse; margin-top: 12px;">
+                                        <tr>
+                                            <td style="width: 160px; padding: 4px 0;">Received by HR Staff/Date:</td>
+                                            <td style="border-bottom: 1px solid #000; padding: 4px 8px;">
+                                                <div ng-if="accountability.hr_receiver_date" style="font-size: 9px; line-height: 1.3; text-align: center;">
+                                                    <div style="font-weight: bold;">{{accountability.hr_receiver_name}}</div>
+                                                    <div>{{accountability.hr_receiver_date | date:'MM/dd/yyyy'}} <span style="font-style: italic;">Electronically Signed</span></div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td style="width: 160px;"></td>
+                                            <td style="text-align: center; font-size: 9px; padding-top: 2px;">Signature over the HR Staff name</td>
+                                        </tr>
+                                    </table>
+                                </div>
+
+                                <p style="font-size: 7px; text-align: right; margin-top: 40px;">Form No. HRA-All 012 (Rev. 1, Effective 9 May 2025)</p>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-control-static {
+        min-height: 34px;
+        padding-top: 7px;
+        padding-bottom: 7px;
+        margin-bottom: 0;
+    }
+    
+    .well {
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .panel-default {
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    
+    label {
+        color: #555;
+        font-weight: 600;
+        margin-bottom: 5px;
+    }
+    
+    @media print {
+        * {
+            visibility: hidden;
+        }
+        
+        body.print-accountability .no-print,
+        body.print-accountability .assessment-print-only,
+        body.print-accountability .panel,
+        body.print-accountability .well {
+            display: none !important;
+            visibility: hidden !important;
+        }
+        
+        body.print-accountability .print-only,
+        body.print-accountability .print-only * {
+            visibility: visible !important;
+        }
+        
+        body.print-accountability .print-only {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            display: block !important;
+        }
+        
+        body.print-assessment .no-print,
+        body.print-assessment .print-only,
+        body.print-assessment .panel,
+        body.print-assessment .well {
+            display: none !important;
+            visibility: hidden !important;
+        }
+        
+        body.print-assessment .assessment-print-only,
+        body.print-assessment .assessment-print-only * {
+            visibility: visible !important;
+        }
+        
+        body.print-assessment .assessment-print-only {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            display: block !important;
+        }
+        
+        body.print-assessment .assessment-print-only table {
+            display: table !important;
+        }
+        
+        body.print-assessment .assessment-print-only tr {
+            display: table-row !important;
+        }
+        
+        body.print-assessment .assessment-print-only td {
+            display: table-cell !important;
+        }
+        
+        body {
+            background: white !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        
+        .print-page, .assessment-print-page {
+            page-break-after: always;
+            padding: 15px;
+            width: 100%;
+        }
+        
+        .print-page:last-child, .assessment-print-page:last-child {
+            page-break-after: auto;
+        }
+        
+        h4 {
+            page-break-after: avoid;
+        }
+        
+        .no-print {
+            display: none !important;
+        }
+    }
+    
+    .print-only, .assessment-print-only {
+        display: none;
+    }
+    
+    .print-header {
+        text-align: center;
+        margin-bottom: 30px;
+    }
+    
+    .print-header img {
+        height: 50px;
+        margin-bottom: 5px;
+    }
+    
+    .print-header h3 {
+        margin: 3px 0;
+        font-weight: bold;
+        color: #000;
+        font-size: 13px;
+    }
+    
+    .print-header h4 {
+        margin: 3px 0;
+        font-weight: normal;
+        color: #000;
+        font-size: 11px;
+    }
+    
+    .print-header .form-title {
+        margin-top: 10px;
+        margin-bottom: 15px;
+        font-weight: bold;
+        font-size: 14px;
+    }
+    
+    .print-info-row {
+        margin-bottom: 10px;
+        display: block;
+    }
+    
+    .print-info-item {
+        display: inline-block;
+        width: 48%;
+        padding: 0;
+        margin-bottom: 8px;
+        vertical-align: top;
+    }
+    
+    .print-info-label {
+        font-weight: normal;
+        font-size: 10px;
+        margin-bottom: 0;
+        display: inline;
+    }
+    
+    .print-info-value {
+        font-size: 10px;
+        border-bottom: none;
+        min-height: auto;
+        padding-top: 0;
+        display: inline;
+        margin-left: 5px;
+    }
+    
+    .print-info-line {
+        display: inline-block;
+        border-bottom: 1px solid #000;
+        min-width: 200px;
+        height: 12px;
+    }
+    
+    .print-section {
+        margin-top: 15px;
+        margin-bottom: 15px;
+        padding: 0;
+        border: none;
+    }
+    
+    .print-section h4 {
+        margin-top: 0;
+        margin-bottom: 8px;
+        font-weight: bold;
+        font-size: 12px;
+        color: #000;
+    }
+    
+    .print-section p {
+        margin: 8px 0;
+        font-size: 10px;
+        line-height: 1.5;
+        text-align: justify;
+    }
+    
+    .print-section ul {
+        margin: 5px 0;
+        padding-left: 15px;
+        font-size: 10px;
+        line-height: 1.5;
+    }
+    
+    .print-section ul li {
+        margin-bottom: 5px;
+        text-align: justify;
+    }
+    
+    .print-textarea {
+        border: none;
+        min-height: 150px;
+        padding: 10px 0;
+        margin-top: 10px;
+        background-color: transparent;
+        font-size: 11px;
+    }
+    
+    .print-signature {
+        margin-top: 40px;
+    }
+    
+    .print-signature-line {
+        border-bottom: 1px solid #000;
+        width: 300px;
+        margin: 30px 0 5px 0;
+    }
+    
+    .print-signature-label {
+        font-size: 10px;
+        text-align: center;
+    }
+</style>
+
+<!-- Print Template (Hidden on screen, shown when printing) -->
+<div class="print-only">
+    <!-- Page 1: Form with Instructions -->
+    <div class="print-page" style="position: relative; min-height: 100vh; padding-bottom: 40px;">
+        <div style="text-align: center; margin-bottom: 15px;">
+            <img src="contents/images/aspac-logo.png" alt="ASPAC Logo" onerror="this.src='contents/images/aspac.png'" style="height: 40px;">
+            <div style="font-size: 15px; font-weight: bold; margin: 2px 0;">ASPAC INTERNATIONAL, INC.</div>
+            <div style="font-weight: bold;font-size: 15px; margin: 2px 0;">HR & ADMIN DIVISION</div>
+            <div style="font-size: 20px; font-weight: bold; margin: 5px 0;">ACCOUNTABILITY PLAN & ASSESSMENT FORM</div>
+        </div>
+        
+        <div style="margin: 8px 0;">
+            <h4 style="font-weight: bold; font-size: 16px; margin-bottom: 3px;">DR. G.R.A.C. FRAMEWORK</h4>
+            <p style="font-size: 13px; text-align: justify; line-height: 1.3; margin: 0;">
+                Using the DR. G. R. A. C. Framework below, create a plan of accountability for making the theoretical learning during training practical. Aside from the training context, use this format also for a coaching context. Please use the separate sheets for your accountability plan.
+            </p>
+        </div>
+        
+        <div style="margin-top: 10px; margin-bottom: 10px;">
+            <h4 style="font-size: 16px; font-weight: bold; margin-bottom: 3px;">DESIRED RESULT</h4>
+            <ul style="list-style-type: none; padding-left: 0; margin: 0; font-size: 13px; line-height: 1.3;">
+                <li style="margin-bottom: 0;">- This is a clear agreement between you and your immediate head of a worthy goal that is to be accomplished.</li>
+                <li style="margin-bottom: 0;">- Using the S.M.A.R.T standard of goal setting, state the desired result as an accomplishment.</li>
+                <li style="margin-bottom: 0;">- It's important that when creating a goal that it be tied to a higher goal, that is a goal that not only addresses immediate issues but contributes to long term effectiveness.</li>
+                <li style="margin-bottom: 0;">- Choose to make stretch goals which are challenging and contribute to personal and professional growth.</li>
+            </ul>
+        </div>
+        
+        <div style="margin-top: 10px; margin-bottom: 10px;">
+            <h4 style="font-size: 16px; font-weight: bold; margin-bottom: 3px;">GUIDELINES</h4>
+            <ul style="list-style-type: none; padding-left: 0; margin: 0; font-size: 13px; line-height: 1.3;">
+                <li style="margin-bottom: 0;">- These are the rules or instructions that define how you should operate and achieve your desired result.</li>
+                <li style="margin-bottom: 0;">- Write down any necessary strategies or tactics to achieve the desired result.</li>
+                <li style="margin-bottom: 0;">- Write these out as a list of steps of a process or a comprehensive list of guiding principles with specific actions.</li>
+                <li style="margin-bottom: 0;">- Include any deliverables or achievements expected in relation to specific milestones on the way towards the accomplishment of the desired result.</li>
+            </ul>
+        </div>
+        
+        <div style="margin-top: 10px; margin-bottom: 10px;">
+            <h4 style="font-size: 16px; font-weight: bold; margin-bottom: 3px;">RESOURCES</h4>
+            <ul style="list-style-type: none; padding-left: 0; margin: 0; font-size: 13px; line-height: 1.3;">
+                <li style="margin-bottom: 0;">- These are the tools (human capital, financial), equipment (technical, organizational resources) and time needed to help you accomplish the desired result.</li>
+                <li style="margin-bottom: 0;">- State all necessary resources that are required to be successful in achieving the desired result.</li>
+                <li style="margin-bottom: 0;">- Include all training materials for those who are making this plan post-training.</li>
+            </ul>
+        </div>
+        
+        <div style="margin-top: 10px; margin-bottom: 10px;">
+            <h4 style="font-size: 16px; font-weight: bold; margin-bottom: 3px;">ACCOUNTABILITY</h4>
+            <ul style="list-style-type: none; padding-left: 0; margin: 0; font-size: 13px; line-height: 1.3;">
+                <li style="margin-bottom: 0;">- This is an agreed mode of monitoring progress and giving feedback and coaching by your superior for the achievement of your desired result.</li>
+                <li style="margin-bottom: 0;">- Determine how your immediate head can be able to monitor the progress of your accomplishment of the desired result.</li>
+            </ul>
+        </div>
+        
+        <div style="margin-top: 10px; margin-bottom: 10px;">
+            <h4 style="font-size: 16px; font-weight: bold; margin-bottom: 3px;">CONSEQUENCES</h4>
+            <ul style="list-style-type: none; padding-left: 0; margin: 0; font-size: 13px; line-height: 1.3;">
+                <li style="margin-bottom: 0;">- These are the effects (either good or bad) as a result of the accomplishment or non-accomplishment of the desired result.</li>
+                <li style="margin-bottom: 0;">- State all possible positive benefits to achieving the desired result for yourself, your team/department, and the organization. List down the negative consequences of the non-achievement of the desired result for yourself, your team/department, and the organization.</li>
+            </ul>
+        </div>
+        
+        <p style="font-size: 13px; text-align: right; position: absolute; bottom: 15px; right: 15px; margin: 0;">Form No. HRA-All 012 (Rev. 1, Effective 9 May 2025)</p>
+    </div>
+    
+    <!-- Page 2: Employee Details Form -->
+    <div class="print-page" style="position: relative; min-height: 100vh; padding-bottom: 40px;">
+        <div style="text-align: center; margin-bottom: 15px;">
+            <img src="contents/images/aspac-logo.png" alt="ASPAC Logo" onerror="this.src='contents/images/aspac.png'" style="height: 40px;">
+            <div style="font-size: 15px; font-weight: bold; margin: 0;">ASPAC INTERNATIONAL, INC.</div>
+            <div style="font-weight: bold;font-size: 15px; margin: 0;">HR & ADMIN DIVISION</div>
+            <div style="font-size: 20px; font-weight: bold; margin: 0;">ACCOUNTABILITY PLAN & ASSESSMENT FORM</div>
+        </div>
+        
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 13px;">
+            <tr>
+                <td style="width: 140px; padding: 2px 0;">Employee Name:</td>
+                <td style="border-bottom: 1px solid #000; padding: 2px 0; width: 35%;">{{accountability.trainee_name}}</td>
+                <td style="width: 180px; padding: 2px 0 2px 20px;">Class name accounted for:</td>
+                <td style="border-bottom: 1px solid #000; padding: 2px 0;">{{accountability.class_name_1}}</td>
+            </tr>
+            <tr>
+                <td style="padding: 2px 0;">Name of Division Head:</td>
+                <td style="border-bottom: 1px solid #000; padding: 2px 0;">{{accountability.div_head_name}}</td>
+                <td style="padding: 2px 0 2px 20px;">Training Schedule:</td>
+                <td style="border-bottom: 1px solid #000; padding: 2px 0;">{{formatScheduleDates(accountability.training_dates)}}</td>
+            </tr>
+            <tr>
+                <td style="padding: 2px 0;">Division:</td>
+                <td style="border-bottom: 1px solid #000; padding: 2px 0;">{{accountability.div_name}}</td>
+                <td style="padding: 2px 0 2px 20px;">Department:</td>
+                <td style="border-bottom: 1px solid #000; padding: 2px 0;">{{accountability.dept_name}}</td>
+            </tr>
+        </table>
+        
+        <p style="font-size: 13px; margin: 10px 0;">Note: This form should be submitted prior to the start of training.</p>
+        
+        <div style="margin-top: 10px;">
+            <h4 style="font-size: 16px; margin-bottom: 3px;">DESIRED RESULT</h4>
+            <ul style="margin: 0; padding-left: 0; font-size: 13px; line-height: 1.3; list-style-type: none;">
+                <li style="margin-bottom: 0;">- This is a clear agreement between you and your immediate head of a worthy goal that is to be accomplished.</li>
+                <li style="margin-bottom: 0;">- Using the S.M.A.R.T standard of goal setting, state the desired result as an accomplishment.</li>
+                <li style="margin-bottom: 0;">- It's important that when creating a goal that it be tied to a higher goal, that is a goal that not only addresses immediate issues but contributes to long term effectiveness.</li>
+                <li style="margin-bottom: 0;">- Choose to make stretch goals which are challenging and contribute to personal and professional growth.</li>
+            </ul>
+            
+            <div style="min-height: 250px; padding: 10px; margin-top: 15px; background-color: #e8f0f8; border: none; font-size: 13px; white-space: pre-wrap;">{{accountability.dr_remarks}}</div>
+        </div>
+        
+        <div style="margin-top: 40px; font-size: 13px;">
+            <table style="width: 80%; border-collapse: collapse;">
+                <tr>
+                    <td style="width: 160px; padding: 4px 0;">Employee's Name/Date:</td>
+                    <td style="border-bottom: 1px solid #000; padding: 4px 8px;">
+                        <div ng-if="accountability.dr_agree_date" style="font-size: 13px; line-height: 1.3; text-align: center;">
+                            <div style="font-weight: bold;">{{accountability.trainee_name}}</div>
+                            <div>{{accountability.dr_agree_date | date:'MM/dd/yyyy'}} <span style="font-style: italic;">Electronically Signed</span></div>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="width: 160px;"></td>
+                    <td style="text-align: center; font-size: 13px; padding-top: 2px;">Signature over the printed name</td>
+                </tr>
+            </table>
+            
+            <table style="width: 80%; border-collapse: collapse; margin-top: 12px;">
+                <tr>
+                    <td style="width: 160px; padding: 4px 0;">Approved by/Date:</td>
+                    <td style="border-bottom: 1px solid #000; padding: 4px 8px;">
+                        <div ng-if="accountability.dr_approved_date" style="font-size: 13px; line-height: 1.3; text-align: center;">
+                            <div style="font-weight: bold;">{{accountability.dr_approver_name}}</div>
+                            <div>{{accountability.dr_approved_date | date:'MM/dd/yyyy'}} <span style="font-style: italic;">Electronically Signed</span></div>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="width: 160px;"></td>
+                    <td style="text-align: center; font-size: 13px; padding-top: 2px;">Signature over the Department Head's name</td>
+                </tr>
+            </table>
+            
+            <table style="width: 80%; border-collapse: collapse; margin-top: 12px;">
+                <tr>
+                    <td style="width: 160px; padding: 4px 0;">Received by HR Staff/Date:</td>
+                    <td style="border-bottom: 1px solid #000; padding: 4px 8px;">
+                        <div ng-if="accountability.dr_received_date" style="font-size: 13px; line-height: 1.3; text-align: center;">
+                            <div style="font-weight: bold;">{{accountability.dr_receiver_name}}</div>
+                            <div>{{accountability.dr_received_date | date:'MM/dd/yyyy'}} <span style="font-style: italic;">Electronically Signed</span></div>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="width: 160px;"></td>
+                    <td style="text-align: center; font-size: 13px; padding-top: 2px;">Signature over the HR Staff name</td>
+                </tr>
+            </table>
+        </div>
+        
+        <p style="font-size: 13px; text-align: right; position: absolute; bottom: 15px; right: 15px; margin: 0;">Form No. HRA-All 012 (Rev. 1, Effective 9 May 2025)</p>
+    </div>
+</div>

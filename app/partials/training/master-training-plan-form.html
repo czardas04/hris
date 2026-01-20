@@ -371,9 +371,9 @@
                                         {{savingPlan ? 'Saving...' : (isEditMode ? 'Update Draft' : 'Save Draft')}}
                                     </button>
                                     
-                                    <!-- Update Button for Status 'FP' (For Planning) -->
-                                    <button type="button" class="btn btn-primary" ng-click="savePlan('FP')" 
-                                            ng-if="isEditMode && currentPlan.status === 'FP' && !savingPlan"
+                                    <!-- Update Button for Status 'FP' (For Planning) or 'X' (Approved) -->
+                                    <button type="button" class="btn btn-primary" ng-click="savePlan(currentPlan.status)" 
+                                            ng-if="isEditMode && (currentPlan.status === 'FP' || currentPlan.status === 'X') && !savingPlan"
                                             ng-disabled="savingPlan || !currentPlan.tp_year || planDetails.length === 0">
                                         <i class="fa" ng-class="savingPlan ? 'fa-spinner fa-spin' : 'fa-save'"></i> 
                                         {{savingPlan ? 'Updating...' : 'Update'}}
@@ -381,7 +381,7 @@
                                     
                                     <!-- Submit for Planning Button - Show when creating or editing (initially saves as FP status) -->
                                     <button type="button" class="btn btn-success" ng-click="savePlan('FP')" 
-                                            ng-if="(!isEditMode || (isEditMode && currentPlan.status !== 'FP')) && !savingPlan"
+                                            ng-if="(!isEditMode || (isEditMode && currentPlan.status !== 'FP' && currentPlan.status !== 'X')) && !savingPlan"
                                             ng-disabled="savingPlan || !currentPlan.tp_year || planDetails.length === 0">
                                         <i class="fa" ng-class="savingPlan ? 'fa-spinner fa-spin' : 'fa-paper-plane'"></i> 
                                         {{savingPlan ? 'Submitting...' : 'Submit for Planning'}}

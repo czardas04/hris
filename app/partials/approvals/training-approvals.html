@@ -24,10 +24,10 @@
                             <span class="badge">{{trainingRequestCount}}</span>
                         </a>
                     </li>
-                    <li role="presentation" ng-class="{active: activeTab === 'enrollment'}">
-                        <a href="javascript:void(0)" ng-click="setActiveTab('enrollment', $event)">
-                            <i class="fa fa-users"></i> Training Enrollment
-                            <span class="badge">{{enrollmentCount}}</span>
+                    <li role="presentation" ng-class="{active: activeTab === 'accountability'}">
+                        <a href="javascript:void(0)" ng-click="setActiveTab('accountability', $event)">
+                            <i class="fa fa-check-square"></i> Training Accountability
+                            <span class="badge">{{accountabilityCount}}</span>
                         </a>
                     </li>
                 </ul>
@@ -119,12 +119,7 @@
                                                     <input type="text" ng-model="searchTrainingPlan" class="form-control input-sm" placeholder="Search">
                                                 </div>
                                             </div>
-                                            <select class="form-control input-sm" ng-model="trainingPlanStatusFilter">
-                                                <option value="">All Status</option>
-                                                <option value="S">Submitted</option>
-                                                <option value="A">Approved</option>
-                                                <option value="R">Rejected</option>
-                                            </select>
+                                          
                                         </form>
                                     </div>
                                     <div style="clear: both;"></div>
@@ -251,25 +246,24 @@
                         </div>
                     </div>
 
-                    <!-- Training Enrollment Tab -->
-                    <div ng-if="activeTab === 'enrollment'">
+                    <!-- Training Accountability Tab -->
+                    <div ng-if="activeTab === 'accountability'">
                         <div class="row">
                             <div class="col-md-12">
                                 <div style="margin-bottom: 15px;">
-                                    <h4 style="margin-top: 0; float: left;"><strong>Training Enrollment Approvals</strong></h4>
+                                    <h4 style="margin-top: 0; float: left;"><strong>Training Accountability Approvals</strong></h4>
                                     <div class="pull-right">
                                         <form class="form-inline">
                                             <div class="form-group">
                                                 <div class="inner-addon right-addon">
                                                     <i class="glyphicon glyphicon-search"></i>
-                                                    <input type="text" ng-model="searchEnrollment" class="form-control input-sm" placeholder="Search">
+                                                    <input type="text" ng-model="searchAccountability" class="form-control input-sm" placeholder="Search">
                                                 </div>
                                             </div>
-                                            <select class="form-control input-sm" ng-model="enrollmentStatusFilter">
+                                            <select class="form-control input-sm" ng-model="accountabilityStatusFilter">
                                                 <option value="">All Status</option>
-                                                <option value="P">Pending</option>
-                                                <option value="A">Approved</option>
-                                                <option value="D">Disapproved</option>
+                                                <option value="FA">For Approval</option>
+                                                <option value="FR">For Receiving</option>
                                             </select>
                                         </form>
                                     </div>
@@ -282,41 +276,41 @@
                             <table class="table table-striped table-hover table-bordered">
                                 <thead>
                                     <tr style="background-color: #f5f5f5; color: #333;">
+                                        <th>Year</th>
                                         <th>Employee Name</th>
                                         <th>Training Course</th>
                                         <th>Department</th>
-                                        <th>Enrollment Date</th>
-                                        <th>Status</th>
-                                        <th style="text-align: center; width: 150px;">Actions</th>
+                                        <th>Division</th>
+                                        <th>Training Date</th>
+                                        <th>Desired Result Status</th>
+                                        <th>Accountability Status</th>
+                                        <th style="text-align: center; width: 120px;">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr ng-repeat="enrollment in enrollments | filter:searchEnrollment | filter:{status: enrollmentStatusFilter}">
-                                        <td><strong>{{enrollment.employee_name}}</strong></td>
-                                        <td>{{enrollment.course_title}}</td>
-                                        <td>{{enrollment.department}}</td>
-                                        <td>{{enrollment.enrollment_date | date:'MMM d, yyyy'}}</td>
+                                    <tr dir-paginate="accountability in accountabilities | filter:searchAccountability | filter:filterAccountabilityByStatus | itemsPerPage: 10">
+                                        <td>{{accountability.tp_year}}</td>
+                                        <td><strong>{{accountability.trainee_name}}</strong></td>
+                                        <td>{{accountability.class_name_1}}</td>
+                                        <td>{{accountability.dept_name}}</td>
+                                        <td>{{accountability.div_name || 'N/A'}}</td>
+                                        <td>{{formatScheduleDates(accountability.training_dates)}}</td>
                                         <td>
-                                            <span class="label label-warning" ng-if="enrollment.status === 'P'">Pending</span>
-                                            <span class="label label-success" ng-if="enrollment.status === 'A'">Approved</span>
-                                            <span class="label label-danger" ng-if="enrollment.status === 'D'">Disapproved</span>
+                                            <span class="label" ng-class="getDRStatusClass(accountability.dr_status)">{{getDRStatusText(accountability.dr_status)}}</span>
+                                        </td>
+                                        <td>
+                                            <span class="label" ng-class="getAccStatusClass(accountability.acc_status, accountability.dr_status)">{{getAccStatusText(accountability.acc_status, accountability.dr_status)}}</span>
                                         </td>
                                         <td style="text-align: center;">
-                                            <button type="button" class="btn btn-info btn-xs" ng-click="viewEnrollment(enrollment.id)" title="View Details">
+                                            <button type="button" class="btn btn-info btn-xs" ng-click="viewAccountability(accountability.id)" title="View Details">
                                                 <i class="fa fa-eye"></i> View
-                                            </button>
-                                            <button type="button" class="btn btn-success btn-xs" ng-if="enrollment.status === 'P'" ng-click="approveEnrollment(enrollment.id)" title="Approve">
-                                                <i class="fa fa-check"></i> Approve
-                                            </button>
-                                            <button type="button" class="btn btn-danger btn-xs" ng-if="enrollment.status === 'P'" ng-click="rejectEnrollment(enrollment.id)" title="Reject">
-                                                <i class="fa fa-times"></i> Reject
                                             </button>
                                         </td>
                                     </tr>
-                                    <tr ng-if="enrollments.length === 0">
-                                        <td colspan="6" class="text-center text-muted">
+                                    <tr ng-if="!accountabilities || accountabilities.length === 0">
+                                        <td colspan="9" class="text-center text-muted">
                                             <i class="fa fa-inbox fa-2x" style="opacity: 0.3;"></i>
-                                            <p>No training enrollments pending approval</p>
+                                            <p>No training accountabilities pending approval</p>
                                         </td>
                                     </tr>
                                 </tbody>
@@ -324,7 +318,7 @@
                         </div>
 
                         <!-- Pagination -->
-                        <div class="text-center" ng-if="enrollments.length > 0">
+                        <div class="text-center" ng-if="accountabilities && accountabilities.length > 0">
                             <dir-pagination-controls></dir-pagination-controls>
                         </div>
                     </div>

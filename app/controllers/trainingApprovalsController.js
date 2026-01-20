@@ -16,12 +16,14 @@ app.controller('trainingApprovalsController', ['$scope', '$http', '$state', '$st
     $scope.trainingPlans = [];
     $scope.enrollments = [];
     $scope.trainingRequests = [];
+    $scope.accountabilities = [];
     
     // Counts for badges
     $scope.masterPlanCount = 0;
     $scope.trainingPlanCount = 0;
     $scope.enrollmentCount = 0;
     $scope.trainingRequestCount = 0;
+    $scope.accountabilityCount = 0;
     
     // Default to Training Plan tab, will switch to Master Plan if user has those approvals
     $scope.activeTab = 'trainingPlan';
@@ -31,6 +33,7 @@ app.controller('trainingApprovalsController', ['$scope', '$http', '$state', '$st
     $scope.trainingPlanStatusFilter = ''; // Default to All Status
     $scope.enrollmentStatusFilter = 'P'; // Default to Pending
     $scope.trainingRequestStatusFilter = ''; // Default to All Status
+    $scope.accountabilityStatusFilter = ''; // Default to All Status (FA or FR)
     
     // Set active tab function
     $scope.setActiveTab = function(tab, $event) {
@@ -57,6 +60,9 @@ app.controller('trainingApprovalsController', ['$scope', '$http', '$state', '$st
         } else if (tab === 'trainingRequest' && $scope.trainingRequests.length === 0) {
             console.log('Loading training requests...');
             $scope.loadTrainingRequests();
+        } else if (tab === 'accountability' && $scope.accountabilities.length === 0) {
+            console.log('Loading accountabilities...');
+            $scope.loadAccountabilities();
         }
     };
     
@@ -733,6 +739,179 @@ app.controller('trainingApprovalsController', ['$scope', '$http', '$state', '$st
         }
     };
     
+    // Load Accountabilities for Approval (FA or FR status where user is approver)
+    $scope.loadAccountabilities = function() {
+        console.log('Fetching accountabilities for approval...');
+        console.log('Current User ID:', $scope.currentUserId);
+        
+        var params = {
+            emp_code: $scope.currentUserId
+        };
+        
+        adminFactory.getAccountabilityForApproval(params)
+            .then(function(response) {
+                console.log('Accountabilities API Response:', response.data);
+                
+                if (response.data && !response.data.error) {
+                    $scope.accountabilities = response.data || [];
+                    
+                    // Convert date strings to Date objects
+                    $scope.accountabilities.forEach(function(accountability) {
+                        if (accountability.dr_created_at) {
+                            accountability.dr_created_at = new Date(accountability.dr_created_at);
+                        }
+                        if (accountability.training_date) {
+                            accountability.training_date = new Date(accountability.training_date);
+                        }
+                    });
+                    
+                    console.log('Accountabilities loaded:', $scope.accountabilities.length);
+                    
+                    // Count total accountabilities
+                    $scope.accountabilityCount = $scope.accountabilities.length;
+                    
+                } else {
+                    console.error('Error loading accountabilities:', response.data ? response.data.error : 'Unknown error');
+                    $scope.accountabilities = [];
+                    $scope.accountabilityCount = 0;
+                }
+                
+                // Trigger digest cycle
+                if (!$scope.$$phase) {
+                    $scope.$apply();
+                }
+            })
+            .catch(function(error) {
+                console.error('Error loading accountabilities:', error);
+                $scope.accountabilities = [];
+                $scope.accountabilityCount = 0;
+            });
+    };
+    
+    // Filter accountabilities by status
+    $scope.filterAccountabilityByStatus = function(accountability) {
+        if (!$scope.accountabilityStatusFilter) {
+            return true; // Show all if no filter selected
+        }
+        return accountability.dr_status === $scope.accountabilityStatusFilter;
+    };
+    
+    // View accountability details
+    $scope.viewAccountability = function(accountabilityId) {
+        console.log('Viewing accountability:', accountabilityId);
+        $state.go('accountability-plan-form', { 
+            accountabilityId: accountabilityId,
+            mode: 'review',
+            fromApprovals: true 
+        });
+    };
+    
+    // Get DR status class for badges
+    $scope.getDRStatusClass = function(status) {
+        switch(status) {
+            case 'D': return 'label-default'; // Draft (gray)
+            case 'DR': return 'label-warning'; // Draft Reverted (orange)
+            case 'FD': return 'label-info'; // For Discussion (blue)
+            case 'FA': return 'label-warning'; // For Approval (orange)
+            case 'FR': return 'label-primary'; // For Receiving (dark blue)
+            case 'X': return 'label-success'; // Completed (green)
+            default: return 'label-info';
+        }
+    };
+    
+    // Get DR status display text
+    $scope.getDRStatusText = function(status) {
+        switch(status) {
+            case 'D': return 'Draft';
+            case 'DR': return 'Draft Reverted';
+            case 'FD': return 'For Discussion';
+            case 'FA': return 'For Approval';
+            case 'FR': return 'For Receiving';
+            case 'X': return 'Completed';
+            default: return status;
+        }
+    };
+    
+    // Get Accountability status class for badges
+    $scope.getAccStatusClass = function(status, drStatus) {
+        // If dr_status is not 'X' or acc_status is 'D', show pending
+        if (drStatus !== 'X' || status === 'D') {
+            return 'label-default'; // Pending (gray)
+        }
+        
+        switch(status) {
+            case 'D': return 'label-default'; // Draft (gray)
+            case 'S': return 'label-info'; // Submitted (blue)
+            case 'FA': return 'label-warning'; // For Approval (orange)
+            case 'A': return 'label-success'; // Approved (green)
+            case 'R': return 'label-danger'; // Rejected (red)
+            default: return 'label-default';
+        }
+    };
+    
+    // Get Accountability status display text
+    $scope.getAccStatusText = function(status, drStatus) {
+        // If dr_status is not 'X' or acc_status is 'D', show pending
+        if (drStatus !== 'X' || status === 'D') {
+            return 'Pending';
+        }
+        
+        switch(status) {
+            case 'D': return 'Draft';
+            case 'S': return 'Submitted';
+            case 'FA': return 'For Approval';
+            case 'A': return 'Approved';
+            case 'R': return 'Rejected';
+            default: return status || 'Draft';
+        }
+    };
+    
+    // Format schedule dates for display (e.g., "Feb 2,4,9,11")
+    $scope.formatScheduleDates = function(dateString) {
+        if (!dateString) {
+            return 'No dates';
+        }
+        
+        var monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                          'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        
+        var dates = dateString.split(',').map(function(d) {
+            return d.trim();
+        }).filter(function(d) {
+            return d.length > 0;
+        });
+        
+        if (dates.length === 0) {
+            return 'No dates';
+        }
+        
+        // Group dates by month
+        var monthMap = {};
+        dates.forEach(function(dateStr) {
+            var dateObj = new Date(dateStr);
+            if (isNaN(dateObj.getTime())) return;
+            var m = dateObj.getMonth();
+            var day = dateObj.getDate();
+            monthMap[m] = monthMap[m] || [];
+            if (monthMap[m].indexOf(day) === -1) {
+                monthMap[m].push(day);
+            }
+        });
+        
+        var months = Object.keys(monthMap).map(function(k) { return parseInt(k, 10); });
+        if (months.length === 0) return 'No dates';
+        
+        months.sort(function(a, b) { return a - b; });
+        
+        var parts = months.map(function(m) {
+            var days = monthMap[m];
+            days.sort(function(a, b) { return a - b; });
+            return monthNames[m] + ' ' + days.join(',');
+        });
+        
+        return parts.join(' & ');
+    };
+    
     // Initialize: Load all approval types and let the data determine what tabs to show
     // Load master training plans for all users - API will filter by approver
     $scope.loadMasterTrainingPlans();
@@ -742,4 +921,6 @@ app.controller('trainingApprovalsController', ['$scope', '$http', '$state', '$st
     // $scope.loadEnrollments();
     // Load training requests
     $scope.loadTrainingRequests();
+    // Load accountabilities
+    $scope.loadAccountabilities();
 }]);

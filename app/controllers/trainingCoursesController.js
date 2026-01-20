@@ -712,5 +712,61 @@ app.controller('trainingCoursesController', function($scope, $rootScope, adminFa
         });
     };
 
-});
+    // ========== FOOTER MANAGEMENT ==========
+    $scope.formFooters = [];
+    $scope.currentFooter = {};
+    $scope.isEditModeFooter = false;
+    
+    function loadFormFooters() {
+        adminFactory.getTrainingFormFooters().then(function(result) {
+            $scope.formFooters = result.data;
+        }, function(error) {
+            console.error('Error loading form footers:', error);
+            bootbox.alert('Error loading form footers. Please try again.');
+        });
+    }
+    
+    $scope.openFooterModal = function() {
+        $scope.currentFooter = {};
+        $scope.isEditModeFooter = false;
+        loadFormFooters();
+        $('#footerModal').modal('show');
+    };
+    
+    $scope.editFooter = function(footer) {
+        $scope.currentFooter = angular.copy(footer);
+        $scope.isEditModeFooter = true;
+    };
+    
+    $scope.saveFooter = function() {
+        if (!$scope.currentFooter.description) {
+            bootbox.alert('Please enter a description.');
+            return;
+        }
+        
+        adminFactory.updateTrainingFormFooter($scope.currentFooter).then(function(response) {
+            if (response.data.status === 'success') {
+                Notification.show('Footer updated successfully!');
+                $scope.currentFooter = {};
+                $scope.isEditModeFooter = false;
+                loadFormFooters();
+            } else {
+                bootbox.alert('Error: ' + response.data.message);
+            }
+        }, function(error) {
+            console.error('Error updating footer:', error);
+            bootbox.alert('Error updating footer. Please try again.');
+        });
+    }; // Close saveFooter function
+    
+    $scope.getCompanyName = function(compId) {
+        var companies = {
+            9: 'ASPAC INTERNATIONAL INC.',
+            10: 'SUPERHAWK LOGISTICS INC.',
+            11: 'ALKHEMY PROPERTIES INC.',
+            12: 'ASPAC WORLDWIDE LOGISTICS INC.'
+        };
+        return companies[compId] || 'Unknown';
+    };
 
+});

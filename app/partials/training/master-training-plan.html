@@ -56,7 +56,7 @@
                                     <button class="btn btn-primary btn-xs" ng-click="viewPlan(plan.id)" title="View Plan">
                                         &nbsp View &nbsp
                                     </button>
-                                    <button class="btn btn-warning btn-xs" ng-click="editPlan(plan.id)" title="Edit" ng-if="plan.status == 'D' || plan.status == 'Draft' || plan.status == 'FP'">
+                                    <button class="btn btn-warning btn-xs" ng-click="editPlan(plan.id)" title="Edit" ng-if="plan.status == 'D' || plan.status == 'Draft' || plan.status == 'FP' || plan.status == 'X'">
                                         &nbsp Edit &nbsp
                                     </button>
                                     <button class="btn btn-danger btn-xs" ng-click="deletePlan(plan.id)" title="Delete" ng-if="plan.status == 'D' || plan.status == 'Draft'">

@@ -10,7 +10,14 @@ app.directive('onErrorSrc', function() {
     return {
         link: function(scope, element, attrs) {
             element.bind('error', function() {
-                if (attrs.src != attrs.onErrorSrc) {
+                // Call scope function if it exists (for applicant page)
+                if (scope.handleApplicantImageError) {
+                    scope.$apply(function() {
+                        scope.handleApplicantImageError(element[0]);
+                    });
+                } 
+                // Otherwise use simple fallback (for other pages)
+                else if (attrs.src != attrs.onErrorSrc) {
                     attrs.$set('src', attrs.onErrorSrc);
                 }
             });

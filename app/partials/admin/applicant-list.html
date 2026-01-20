@@ -275,11 +275,16 @@
             </div>
             <div class="col-xs-3 nopadding" align="center">
 
-                <img ng-if="applicant.applicant_id != 0" src="http://192.168.1.51/HRIS-plus-Version-2.0/contents/images/applicants/{{applicant.applicant_id}}.png" on-error-src="contents/images/face.jpg" style="cursor: pointer;" ng-click="uploadPhoto()" height="150px;">
+                <img ng-if="applicant.applicant_id != 0" 
+                     ng-src="{{getApplicantImageUrl(applicant.applicant_id)}}" 
+                     on-error-src="contents/images/face.jpg" 
+                     style="cursor: pointer;" 
+                     ng-click="uploadPhoto()" 
+                     height="150px;">
 
                 <!-- <img ng-if="applicant.applicant_id != 0" src="contents/images/applicants/{{applicant.applicant_id}}.png" on-error-src="contents/images/face.jpg" style="cursor: pointer;" ng-click="uploadPhoto()" height="150px;"> -->
 
-                <img ng-if="applicant.applicant_id == 0" src="{{applicant.app_photo}}" on-error-src="contents/images/face.jpg" style="cursor: pointer;" ng-click="uploadPhoto()" height="150px;"><br/>
+                <img ng-if="applicant.applicant_id == 0" ng-src="{{applicant.app_photo || 'contents/images/face.jpg'}}" on-error-src="contents/images/face.jpg" style="cursor: pointer;" ng-click="uploadPhoto()" height="150px;"><br/>
                 
                 <h4><strong>{{ applicant.applicant_id }}</strong></h4>
                 <img src="contents/images/companies/{{selectedCompany}}.png" height="50px;" ng-click="changeCompany(selectedCompany)" style="cursor: pointer;" title="Change company logo">

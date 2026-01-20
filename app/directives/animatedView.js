@@ -108,3 +108,41 @@ app.directive('animatedView', ['$route', '$anchorScroll', '$compile', '$controll
         }
     };
 }]);
+
+// Image fallback directive for cascading local -> network -> default
+app.directive('fallbackSrc', function() {
+    return {
+        restrict: 'A',
+        link: function(scope, element, attrs) {
+            var attempt = 0;
+            
+            // Watch for ng-key changes to reload image (for cache-busting after save)
+            attrs.$observe('ngKey', function(newVal) {
+                if (newVal && attempt > 0) {
+                    // Reset attempt counter and reload from local path
+                    attempt = 0;
+                    var baseUrl = attrs.ngSrc || element.attr('src');
+                    if (baseUrl) {
+                        baseUrl = baseUrl.split('?')[0]; // Remove any existing query params
+                        element.attr('src', baseUrl + '?t=' + newVal);
+                    }
+                }
+            });
+            
+            element.bind('error', function() {
+                attempt++;
+                if (attempt === 1) {
+                    // First error: try network path
+                    var localSrc = element.attr('src');
+                    if (localSrc && localSrc.indexOf('192.168.1.51') === -1) {
+                        var filename = localSrc.split('/').pop().split('?')[0]; // Remove query params
+                        element.attr('src', 'http://192.168.1.51/HRIS-plus-Version-2.0/contents/images/applicants/' + filename);
+                    }
+                } else if (attempt === 2) {
+                    // Second error: use default face
+                    element.attr('src', attrs.fallbackSrc || 'contents/images/face.jpg');
+                }
+            });
+        }
+    };
+});

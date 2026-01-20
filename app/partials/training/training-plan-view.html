@@ -25,8 +25,8 @@
             <tbody>
                 <!-- Training rows for this type - UPDATED: December 1, 2025 - Show training requests even without participants -->
                 <tr ng-repeat="detail in group.details track by $index" ng-if="(getCourseParticipants(detail.id) && getCourseParticipants(detail.id).participants.length > 0) || detail.is_request">
-                    <td style="border: 1px solid #000; padding: 6px; text-align: center; font-size: 9pt; vertical-align: middle; font-weight: normal;">{{getContinuousIndex($parent.$index, $index)}}</td>
-                    <td style="border: 1px solid #000; padding: 6px; font-size: 9pt; vertical-align: middle; font-weight: normal;">{{detail.course_title}}</td>
+                    <td style="border: 1px solid #000; padding: 6px; text-align: center; font-size: 9pt; vertical-align: middle; font-weight: normal;">{{$index + 1}}</td>
+                    <td class="course-title-cell" style="border: 1px solid #000; padding: 6px; font-size: 9pt; vertical-align: middle; font-weight: normal;" data-description="{{detail.course_description || 'No description available'}}">{{detail.course_title}}</td>
                     <td style="border: 1px solid #000; padding: 6px; text-align: center; font-size: 9pt; vertical-align: middle; font-weight: normal;">{{detail.class_hours}}</td>
                     <td style="border: 1px solid #000; padding: 6px; text-align: center; font-size: 9pt; vertical-align: middle; font-weight: normal;">{{detail.cost_per_hour | number:2}}</td>
                     <td style="border: 1px solid #000; padding: 6px; text-align: center; font-size: 9pt; vertical-align: middle; font-weight: normal;">{{(detail.training_cost ? detail.training_cost : (detail.cost_per_hour * detail.class_hours)) | number:2}}</td>
@@ -150,7 +150,7 @@
             <!-- First Row: Plan Dates (GREEN background) with training info -->
             <tr ng-repeat-start="detail in group.details track by $index" ng-init="detailIndex = $index">
                 <td rowspan="2" style="text-align: center; vertical-align: middle;">{{getContinuousIndex(groupIndex, detailIndex)}}</td>
-                        <td rowspan="2" style="vertical-align: middle;"><strong>{{detail.course_title}}</strong></td>
+                        <td rowspan="2" class="course-title-cell" style="vertical-align: middle;" data-description="{{detail.course_description || 'No description available'}}"><strong>{{detail.course_title}}</strong></td>
                         <td rowspan="2" style="text-align: center; vertical-align: middle;">{{detail.class_hours}}</td>
                         <td rowspan="2" style="text-align: center; vertical-align: middle;">{{detail.project_classes_count}}</td>
                         <td rowspan="2" style="text-align: center; vertical-align: middle;">{{detail.signup_count}}</td>
@@ -529,13 +529,9 @@
                                     <tbody>
                                         <tr ng-repeat="detail in group.details track by $index">
                                             <td class="text-center">{{getContinuousIndex($parent.$index, $index)}}</td>
-                                            <td>
+                                            <td class="course-title-cell" data-description="{{detail.course_description || 'No description available'}}">
                                                 {{detail.course_title}}
-                                                <div ng-if="detail.section" style="margin-top: 4px;">
-                                                    <span class="label label-info" style="font-size: 10px;">
-                                                        <i class="fa fa-users"></i> {{detail.section}}
-                                                    </span>
-                                                </div>
+                                                
                                             </td>
                                             <td class="text-center">{{detail.class_hours}}</td>
                                             <td class="text-center">{{detail.cost_per_hour | number:2}}</td>
@@ -993,6 +989,73 @@
     
     /* Ensure navbar doesn't overlap bootbox dialogs */
     /* Removed navbar z-index override to allow bootbox dialogs to appear on top */
+    
+    /* Custom tooltip styling for course title with smaller width and dynamic height */
+    .course-title-cell {
+        position: relative;
+        cursor: help;
+        overflow: visible !important;
+    }
+    
+    .course-title-cell:hover {
+        background-color: #f0f8ff;
+        overflow: visible !important;
+    }
+    
+    .course-title-cell:hover::after {
+        content: attr(data-description);
+        position: absolute;
+        left: 0;
+        bottom: 100%;
+        width: max-content;
+        z-index: 999999;
+        max-width: 600px;
+        min-width: 250px;
+        padding: 10px 14px;
+        background-color: #2c3e50;
+        color: #fff;
+        border-radius: 6px;
+        font-size: 11px;
+        line-height: 1.5;
+        white-space: normal;
+        word-wrap: break-word;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+        margin-bottom: 10px;
+        animation: tooltipFadeIn 0.15s ease-out;
+        font-weight: normal;
+    }
+    
+    .course-title-cell:hover::before {
+        content: '';
+        position: absolute;
+        left: 30px;
+        bottom: calc(100% + 2px);
+        z-index: 999999;
+        width: 0;
+        height: 0;
+        border-left: 8px solid transparent;
+        border-right: 8px solid transparent;
+        border-top: 8px solid #2c3e50;
+    }
+    
+    table {
+        overflow: visible !important;
+    }
+    
+    tbody, tr, td {
+        overflow: visible !important;
+    }
+    
+    @keyframes tooltipFadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(-5px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
     
     /* Hide print layouts on screen - completely remove from document flow */
     @media screen {

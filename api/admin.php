@@ -6910,34 +6910,34 @@ function saveApplicantRecord(){
 				$db = getConnection();
 				$stmt = $db->prepare($sql);
 				$stmt->execute(array(
-					$work->app_emp_name,
-					$work->app_last_post,
-					$work->app_employ_f,
-					$work->app_employ_t,
-					$work->app_salary,
-					$work->app_responsibility,
-					$work->applicant_id
-				));
-			}else{
-				$sql = "UPDATE app_work_exp SET app_emp_name = ?, app_last_post = ?, app_employ_f = ?, app_employ_t = ?, app_salary = ?, app_responsibility = ? WHERE id = ?";
-				$db = null;
-				$db = getConnection();
-				$stmt = $db->prepare($sql);
-				$stmt->execute(array(
-					$work->app_emp_name,
-					$work->app_last_post,
-					$work->app_employ_f,
-					$work->app_employ_t,
-					$work->app_salary,
-					$work->app_responsibility,
-					$work->id
-				));
-			}
+				isset($work->app_emp_name) ? $work->app_emp_name : null,
+				isset($work->app_last_post) ? $work->app_last_post : null,
+				isset($work->app_employ_f) ? $work->app_employ_f : null,
+				isset($work->app_employ_t) ? $work->app_employ_t : null,
+				isset($work->app_salary) ? $work->app_salary : null,
+				isset($work->app_responsibility) ? $work->app_responsibility : null,
+				$work->applicant_id
+			));
+		}else{
+			$sql = "UPDATE app_work_exp SET app_emp_name = ?, app_last_post = ?, app_employ_f = ?, app_employ_t = ?, app_salary = ?, app_responsibility = ? WHERE id = ?";
+			$db = null;
+			$db = getConnection();
+			$stmt = $db->prepare($sql);
+			$stmt->execute(array(
+				isset($work->app_emp_name) ? $work->app_emp_name : null,
+				isset($work->app_last_post) ? $work->app_last_post : null,
+				isset($work->app_employ_f) ? $work->app_employ_f : null,
+				isset($work->app_employ_t) ? $work->app_employ_t : null,
+				isset($work->app_salary) ? $work->app_salary : null,
+				isset($work->app_responsibility) ? $work->app_responsibility : null,
+				$work->id
+			));
 		}
+	}
 
 
-		foreach ($applicant->scholarship as $scholar) {
-			if($scholar->id == 0){
+	foreach ($applicant->scholarship as $scholar) {
+		if($scholar->id == 0){
 				$sql = "INSERT INTO app_awards(app_awards_des, app_year, applicant_id) VALUES(?, ?, ?)";
 				$db = null;
 				$db = getConnection();
@@ -7017,6 +7017,33 @@ function saveApplicantRecord(){
 			}
 		}
 
+
+		// Save photo if provided
+		if(isset($applicant->app_photo_type) && $applicant->app_photo_type){
+			// Use DOCUMENT_ROOT to get the correct base path
+			$dir = $_SERVER['DOCUMENT_ROOT'] . "/HRIS-Plus-Version-2.0/contents/images/applicants/";
+
+			if($applicant->app_photo_type == "image/jpeg"){
+				$applicant->app_photo = str_replace('data:image/jpeg;base64,', '', $applicant->app_photo);
+				$type = ".png";
+			}else{
+				$applicant->app_photo = str_replace('data:image/png;base64,', '', $applicant->app_photo);
+				$type = ".png";
+			}
+			$applicant->app_photo = str_replace(' ', '+', $applicant->app_photo);
+			$photoData = base64_decode($applicant->app_photo);
+			
+			// Use app_no (applicant code) as filename
+			$filename = isset($applicant->app_no) ? $applicant->app_no : $applicant->applicant_id;
+			$file = $dir . $filename . $type;
+			
+			// Delete old photo if it exists
+			if(file_exists($file)){
+				unlink($file);
+			}
+			
+			$success = file_put_contents($file, $photoData);
+		}
 
 		$data['message'] = 'success';
 	}catch(PDOException $e){
@@ -7115,71 +7142,87 @@ function saveAnnouncement(){
 		$start_date = date('Y-m-d', $start_date);
 		$expiry_date = date('Y-m-d', $expiry_date);
 		$event_date = date('Y-m-d', $event_date);
-		if($id == 0){
-			$sql = "INSERT INTO announcement(title, description, event_date, date_created, start_date, expiry_date, img_attachment, status, created_by, requested_by, approved_by) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-			$db = null;
-			$db = getConnection();
-			$stmt = $db->prepare($sql);
-		
-			if($stmt->execute(array(
-					$title,
-					$description,
-					$event_date,
-					$dateToday,
-					$start_date,
-					$expiry_date,
-					$_FILES["file"]["name"],
-					'A',
-					$emp_code,
-					$requested_by,
-					$approved_by
-			))){
+	
+	// Check if file was uploaded
+	$hasFile = isset($_FILES["file"]) && !empty($_FILES["file"]["name"]);
+	$fileName = $hasFile ? $_FILES["file"]["name"] : '';
+	
+	if($id == 0){
+		$sql = "INSERT INTO announcement(title, description, event_date, date_created, start_date, expiry_date, img_attachment, status, created_by, requested_by, approved_by) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+		$db = null;
+		$db = getConnection();
+		$stmt = $db->prepare($sql);
+	
+		if($stmt->execute(array(
+				$title,
+				$description,
+				$event_date,
+				$dateToday,
+				$start_date,
+				$expiry_date,
+				$fileName,
+				'A',
+				$emp_code,
+				$requested_by,
+				$approved_by
+		))){
+			if($hasFile){
 				$uploadDir = $_SERVER['DOCUMENT_ROOT'] . "/HRIS-Plus-Version-2.0/contents/images/announcements/";
-				$fileName = basename($_FILES["file"]["name"]);
-				$destination = $uploadDir . $fileName;
-				$data = array();
+				$fileNameBase = basename($fileName);
+				$destination = $uploadDir . $fileNameBase;
 				if(move_uploaded_file($_FILES["file"]["tmp_name"], $destination)){
 					$data['message'] = "success";
 				} else {
 					$data['message'] = "failed";
 				}
 			} else {
-				$data['message'] = "failed";
+				$data['message'] = "success";
 			}
 		} else {
-			// Update the announcement including the image attachment
-			$sql = "UPDATE announcement SET title = ?, description = ?, event_date = ?, start_date = ?, expiry_date = ?, requested_by = ?, approved_by = ?, img_attachment = ? WHERE id = ?";
-			$db = null;
-			$db = getConnection();
-			$stmt = $db->prepare($sql);
-			
-			if($stmt->execute(array(
-					$title,
-					$description,
-					$event_date,
-					$start_date,
-					$expiry_date,
-					$requested_by,
-					$approved_by,
-					$_FILES["file"]["name"],
-					$id
-			))){
+			$data['message'] = "failed";
+		}
+	} else {
+		// Update the announcement including the image attachment
+		$sql = "UPDATE announcement SET title = ?, description = ?, event_date = ?, start_date = ?, expiry_date = ?, requested_by = ?, approved_by = ?" . ($hasFile ? ", img_attachment = ?" : "") . " WHERE id = ?";
+		$db = null;
+		$db = getConnection();
+		$stmt = $db->prepare($sql);
+		
+		$params = array(
+				$title,
+				$description,
+				$event_date,
+				$start_date,
+				$expiry_date,
+				$requested_by,
+				$approved_by
+		);
+		
+		if($hasFile){
+			$params[] = $fileName;
+		}
+		$params[] = $id;
+		
+		if($stmt->execute($params)){
+			if($hasFile){
 				// Move the new image file
 				$uploadDir = $_SERVER['DOCUMENT_ROOT'] . "/HRIS-Plus-Version-2.0/contents/images/announcements/";
-				$fileName = basename($_FILES["file"]["name"]);
-				$destination = $uploadDir . $fileName;
-				$data = array();
+				$fileNameBase = basename($fileName);
+				$destination = $uploadDir . $fileNameBase;
 				if(move_uploaded_file($_FILES["file"]["tmp_name"], $destination)){
 					$data['message'] = "success";
 				} else {
 					$data['message'] = "failed";
 				}
 			} else {
-				$data['message'] = "failed";
+				$data['message'] = "success";
 			}
+		} else {
+			$data['message'] = "failed";
 		}
-		
-	}catch(Exception $e){
+	}
+	
+}catch(Exception $e){
 		$data['message'] = $e;
 	}
 	$db = null;

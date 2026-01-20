@@ -742,6 +742,70 @@ function deleteTrainingClassification(){
 	echo json_encode($response);
 }
 
+// Get training form footers
+function getTrainingFormFooters(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	
+	$datas = array();
+	
+	try {
+		$sql = "SELECT id, comp_id, name, description FROM training_form_footer ORDER BY comp_id ASC";
+		
+		$db = getConnection();
+		$stmt = $db->query($sql);
+		$stmt->execute();
+		
+		while($row = $stmt->fetch(PDO::FETCH_ASSOC)){
+			$datas[] = $row;
+		}
+		
+		$db = null;
+		
+	} catch(PDOException $e) {
+		$datas = array('error' => $e->getMessage());
+	}
+	
+	echo json_encode(utf8ize($datas));
+}
+
+// Update training form footer
+function updateTrainingFormFooter(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$id = $data['id'];
+	$name = $data['name'];
+	$description = $data['description'];
+	$response = array();
+	
+	try {
+		$sql = "UPDATE training_form_footer SET name = ?, description = ? WHERE id = ?";
+		
+		$db = getConnection();
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array((string)$name, (string)$description, (int)$id));
+		
+		if($stmt->rowCount() > 0){
+			$response['status'] = 'success';
+			$response['message'] = 'Footer updated successfully.';
+		} else {
+			$response['status'] = 'error';
+			$response['message'] = 'No changes made or footer not found.';
+		}
+		
+		$db = null;
+		
+	} catch(PDOException $e) {
+		$response['status'] = 'error';
+		$response['message'] = 'Database error: ' . $e->getMessage();
+	}
+	
+	echo json_encode($response);
+}
+
 // Get all training providers - 251014
 function getTrainingProviders(){
 	$app = Slim::getInstance();
@@ -1256,11 +1320,52 @@ function getTrainingPlanById(){
 		foreach($details as &$detail) {
 			$detail['signup_count'] = $detail['actual_signup_count'] !== null ? (int)$detail['actual_signup_count'] : 0;
 			unset($detail['actual_signup_count']);
+			
+			// Override enrolled_count for each schedule by counting from training_enrollment_participants
+			if (!empty($detail['schedules'])) {
+				// Clean NULL bytes from the schedules JSON string before decoding
+				$schedules_json = str_replace("\0", '', $detail['schedules']);
+				$schedules = json_decode($schedules_json, true);
+				
+				if (is_array($schedules) && count($schedules) > 0) {
+					// Build new schedules array with updated enrolled_count
+					$updated_schedules = array();
+					
+					foreach ($schedules as $schedule) {
+						// Extract schedule ID from training_plan_details.schedules JSON
+						$schedule_id = trim($schedule['id']);
+						
+						// Query training_enrollment_participants where schedule matches
+						$sql_count = "SELECT participants 
+									  FROM training_enrollment_participants 
+									  WHERE training_plan_id = ? 
+									  AND training_plan_details_id = ? 
+									  AND training_schedule_id = ?";
+						$stmt_count = $db->prepare($sql_count);
+						$stmt_count->execute(array($plan_id, $detail['id'], $schedule_id));
+						$enrollments = $stmt_count->fetchAll(PDO::FETCH_ASSOC);
+						
+						// Count enrolled participants (comma-separated in participants column)
+						$enrolled_count = 0;
+						foreach ($enrollments as $enrollment) {
+							if (!empty($enrollment['participants'])) {
+								$participant_codes = explode(',', $enrollment['participants']);
+								$enrolled_count += count($participant_codes);
+							}
+						}
+						
+						// Override the enrolled_count
+						$schedule['enrolled_count'] = $enrolled_count;
+						$updated_schedules[] = $schedule;
+					}
+					
+					// Replace the schedules JSON with updated enrolled_count
+					$detail['schedules'] = json_encode($updated_schedules);
+				}
+			}
 		}
 		
-		// Don't parse schedules here - let the frontend handle it
-		// Frontend will parse the JSON string
-		
+		// Close database connection after all queries are complete
 		$db = null;
 		
 		$response['status'] = 'success';
@@ -4124,6 +4229,89 @@ function getSignupDetails(){
 	}
 }
 
+/**
+ * Get Enrolled Participants for a Specific Schedule
+ * Returns list of participants enrolled in a specific training schedule
+ */
+function getEnrolledParticipants(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$training_plan_id = $data['training_plan_id'];
+	$training_plan_details_id = $data['training_plan_details_id'];
+	$training_schedule_id = $data['training_schedule_id'];
+	
+	try {
+		$db = getConnection();
+		
+		// Get all enrolled participants for this specific schedule
+		$sql = "SELECT 
+					tep.participants,
+					ted.dept_id,
+					ted.div_id,
+					dept.d_name as dept_name,
+					div.di_name as div_name
+				FROM training_enrollment_participants tep
+				LEFT JOIN training_enrollment_div ted ON tep.training_enrollment_div_id = ted.id
+				LEFT JOIN department_list dept ON ted.dept_id = dept.id
+				LEFT JOIN division_list div ON ted.div_id = div.id
+				WHERE tep.training_plan_id = ?
+				AND tep.training_plan_details_id = ?
+				AND tep.training_schedule_id = ?
+				AND tep.participants IS NOT NULL
+				AND tep.participants != ''";
+		
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array($training_plan_id, $training_plan_details_id, $training_schedule_id));
+		$results = $stmt->fetchAll(PDO::FETCH_ASSOC);
+		
+		// Process results to get participant details
+		$participants = array();
+		foreach($results as $row){
+			$participantCodes = array_filter(array_map('trim', explode(',', $row['participants'])));
+			
+			// Get employee details for each participant
+			foreach($participantCodes as $empCode){
+				if(!empty($empCode)){
+					$empSql = "SELECT 
+								emp_code, 
+								RTRIM(emp_lname + ', ' + emp_fname + ' ' + CASE WHEN emp_suffix IN ('NA', 'na', 'N/A', 'n/a') OR emp_suffix IS NULL THEN '' ELSE emp_suffix END) as emp_name
+							   FROM comp201
+							   WHERE emp_code = ?";
+					$empStmt = $db->prepare($empSql);
+					$empStmt->execute(array($empCode));
+					$empData = $empStmt->fetch(PDO::FETCH_ASSOC);
+					$empStmt->closeCursor();
+					
+					if($empData){
+						$participants[] = array(
+							'emp_code' => $empData['emp_code'],
+							'emp_name' => trim($empData['emp_name']),
+							'dept_name' => !empty($row['dept_name']) ? $row['dept_name'] : 'N/A',
+							'div_name' => !empty($row['div_name']) ? $row['div_name'] : 'N/A'
+						);
+					}
+				}
+			}
+		}
+		
+		$db = null;
+		
+		echo json_encode(array(
+			'status' => 'success',
+			'participants' => $participants
+		));
+		
+	} catch(PDOException $e) {
+		echo json_encode(array(
+			'status' => 'error',
+			'message' => 'Database error: ' . $e->getMessage()
+		));
+	}
+}
+
 // Get participants for a specific training plan detail - 251126
 function getTrainingPlanParticipants(){
 	$app = Slim::getInstance();
@@ -4742,7 +4930,8 @@ function saveEnrollmentParticipants(){
 				}
 			}
 			
-			// Create training_enrollment_div record
+		// Create training_enrollment_div record - exclude sect_id if it's 0 or null
+		if ($sect_id && $sect_id != 0) {
 			$divInsertSql = "INSERT INTO training_enrollment_div 
 							 (training_plan_id, tp_year, dept_id, div_id, sect_id, created_by, created_at) 
 							 OUTPUT INSERTED.id
@@ -4756,6 +4945,20 @@ function saveEnrollmentParticipants(){
 			$divInsertStmt->bindParam(':sect_id', $sect_id);
 			$divInsertStmt->bindParam(':created_by', $created_by);
 			$divInsertStmt->execute();
+		} else {
+			$divInsertSql = "INSERT INTO training_enrollment_div 
+							 (training_plan_id, tp_year, dept_id, div_id, created_by, created_at) 
+							 OUTPUT INSERTED.id
+							 VALUES 
+							 (:training_plan_id, :tp_year, :dept_id, :div_id, :created_by, GETDATE())";
+			$divInsertStmt = $db->prepare($divInsertSql);
+			$divInsertStmt->bindParam(':training_plan_id', $training_plan_id);
+			$divInsertStmt->bindParam(':tp_year', $tp_year);
+			$divInsertStmt->bindParam(':dept_id', $dept_id);
+			$divInsertStmt->bindParam(':div_id', $div_id);
+			$divInsertStmt->bindParam(':created_by', $created_by);
+			$divInsertStmt->execute();
+		}
 			
 			// Get the newly inserted ID
 			$insertedRow = $divInsertStmt->fetch(PDO::FETCH_ASSOC);
@@ -4794,6 +4997,107 @@ function saveEnrollmentParticipants(){
 		$insertStmt->bindParam(':training_schedule_id', $training_schedule_id);
 		$insertStmt->bindParam(':participants', $participantsString);
 		$insertStmt->execute();
+		
+		// ADDED: January 12, 2026 - Insert into training_accountability table per enrollee
+		// Get training course title from training_plan_details
+		$courseTitleSql = "SELECT tc.title 
+						   FROM training_plan_details tpd
+						   JOIN training_courses tc ON tpd.training_course_id = tc.id
+						   WHERE tpd.id = :training_plan_details_id";
+		$courseTitleStmt = $db->prepare($courseTitleSql);
+		$courseTitleStmt->bindParam(':training_plan_details_id', $training_plan_details_id);
+		$courseTitleStmt->execute();
+		$courseTitleRow = $courseTitleStmt->fetch(PDO::FETCH_ASSOC);
+		$courseTitle = $courseTitleRow ? $courseTitleRow['title'] : null;
+		$courseTitleStmt->closeCursor();
+		
+		// Get company ID (comp_id) from division
+		$compIdSql = "SELECT dl.comp_id 
+					  FROM division_list dl
+					  WHERE dl.id = :div_id";
+		$compIdStmt = $db->prepare($compIdSql);
+		$compIdStmt->bindParam(':div_id', $div_id);
+		$compIdStmt->execute();
+		$compIdRow = $compIdStmt->fetch(PDO::FETCH_ASSOC);
+		$comp_id = $compIdRow ? $compIdRow['comp_id'] : null;
+		$compIdStmt->closeCursor();
+		
+		// Get section ID from training_enrollment_div if available
+		$sectIdSql = "SELECT sect_id FROM training_enrollment_div WHERE id = :enrollment_div_id";
+		$sectIdStmt = $db->prepare($sectIdSql);
+		$sectIdStmt->bindParam(':enrollment_div_id', $training_enrollment_div_id);
+		$sectIdStmt->execute();
+		$sectIdRow = $sectIdStmt->fetch(PDO::FETCH_ASSOC);
+		$sect_id = ($sectIdRow && $sectIdRow['sect_id']) ? $sectIdRow['sect_id'] : null;
+		$sectIdStmt->closeCursor();
+		
+		// Get noted_by (div_head_id where dept_id=22, div_id=64, comp_id=9)
+		$notedBySql = "SELECT div_head_id FROM division_head WHERE dept_id = 22 AND div_id = 64 AND comp_id = 9";
+		$notedByStmt = $db->prepare($notedBySql);
+		$notedByStmt->execute();
+		$notedByRow = $notedByStmt->fetch(PDO::FETCH_ASSOC);
+		$noted_by = $notedByRow ? $notedByRow['div_head_id'] : null;
+		$notedByStmt->closeCursor();
+		
+		// Get department head ID for approval fields
+		$deptHeadSql = "SELECT dept_head_id FROM department_head WHERE dept_id = :dept_id";
+		$deptHeadStmt = $db->prepare($deptHeadSql);
+		$deptHeadStmt->bindParam(':dept_id', $dept_id);
+		$deptHeadStmt->execute();
+		$deptHeadRow = $deptHeadStmt->fetch(PDO::FETCH_ASSOC);
+		$dept_head_id = $deptHeadRow ? $deptHeadRow['dept_head_id'] : null;
+		$deptHeadStmt->closeCursor();
+		
+		// Build dynamic SQL based on whether sec_id exists
+		if ($sect_id && $sect_id != 0) {
+			$accountabilityInsertSql = "INSERT INTO training_accountability 
+										(trainee_id, training_plan_details_id, training_plan_id, 
+										 training_enrollment_div_id, div_head_id, sec_id, div_id, dept_id, comp_id, 
+										 class_name_1, tp_year, training_schedule_id, 
+										 acc_status, dr_status, dr_received_by, acc_received_by, dr_approved_by, acc_approved_by, acc_evaluated_by) 
+										VALUES 
+										(:trainee_id, :training_plan_details_id, :training_plan_id, 
+										 :training_enrollment_div_id, :div_head_id, :sec_id, :div_id, :dept_id, :comp_id, 
+										 :class_name_1, :tp_year, :training_schedule_id, 
+										 'D', 'D', :dr_received_by, :acc_received_by, :dr_approved_by, :acc_approved_by, :acc_evaluated_by)";
+		} else {
+			$accountabilityInsertSql = "INSERT INTO training_accountability 
+										(trainee_id, training_plan_details_id, training_plan_id, 
+										 training_enrollment_div_id, div_head_id, div_id, dept_id, comp_id, 
+										 class_name_1, tp_year, training_schedule_id, 
+										 acc_status, dr_status, dr_received_by, acc_received_by, dr_approved_by, acc_approved_by, acc_evaluated_by) 
+										VALUES 
+										(:trainee_id, :training_plan_details_id, :training_plan_id, 
+										 :training_enrollment_div_id, :div_head_id, :div_id, :dept_id, :comp_id, 
+										 :class_name_1, :tp_year, :training_schedule_id, 
+										 'D', 'D', :dr_received_by, :acc_received_by, :dr_approved_by, :acc_approved_by, :acc_evaluated_by)";
+		}
+		
+		$accountabilityStmt = $db->prepare($accountabilityInsertSql);
+		
+		// Insert for each participant
+		foreach($participants as $participant_emp_code) {
+			$accountabilityStmt->bindParam(':trainee_id', $participant_emp_code);
+			$accountabilityStmt->bindParam(':training_plan_details_id', $training_plan_details_id);
+			$accountabilityStmt->bindParam(':training_plan_id', $training_plan_id);
+			$accountabilityStmt->bindParam(':training_enrollment_div_id', $training_enrollment_div_id);
+			$accountabilityStmt->bindParam(':div_head_id', $created_by);
+			if ($sect_id && $sect_id != 0) {
+				$accountabilityStmt->bindParam(':sec_id', $sect_id);
+			}
+			$accountabilityStmt->bindParam(':div_id', $div_id);
+			$accountabilityStmt->bindParam(':dept_id', $dept_id);
+			$accountabilityStmt->bindParam(':comp_id', $comp_id);
+			$accountabilityStmt->bindParam(':class_name_1', $courseTitle);
+			$accountabilityStmt->bindParam(':tp_year', $tp_year);
+			$accountabilityStmt->bindParam(':training_schedule_id', $training_schedule_id);
+			$accountabilityStmt->bindParam(':dr_received_by', $noted_by);
+			$accountabilityStmt->bindParam(':acc_received_by', $noted_by);
+			$accountabilityStmt->bindParam(':dr_approved_by', $dept_head_id);
+			$accountabilityStmt->bindParam(':acc_approved_by', $dept_head_id);
+			$accountabilityStmt->bindParam(':acc_evaluated_by', $created_by);
+			$accountabilityStmt->execute();
+		}
 		
 		$db->commit();
 		
@@ -4867,12 +5171,14 @@ function getTrainingRequestById(){
 					rec_er.emp_fname + ' ' + rec_er.emp_lname AS recommended_by_name,
 					end_er.emp_fname + ' ' + end_er.emp_lname AS endorsed_by_name,
 					app_er.emp_fname + ' ' + app_er.emp_lname AS approved_by_name,
-					cr_er.emp_fname + ' ' + cr_er.emp_lname AS created_by_name
+					cr_er.emp_fname + ' ' + cr_er.emp_lname AS created_by_name,
+					rev_er.emp_fname + ' ' + rev_er.emp_lname AS reverted_by_name
 				FROM training_request tr
 				LEFT JOIN employee_record rec_er ON tr.recommended_by = rec_er.emp_code
 				LEFT JOIN employee_record end_er ON tr.endorsed_by = end_er.emp_code
 				LEFT JOIN employee_record app_er ON tr.approved_by = app_er.emp_code
 				LEFT JOIN employee_record cr_er ON tr.created_by = cr_er.emp_code
+				LEFT JOIN employee_record rev_er ON tr.reverted_by = rev_er.emp_code
 				WHERE tr.id = ?";
 		
 		$db = getConnection();
@@ -4913,12 +5219,16 @@ function insertTrainingRequest(){
 		$date_to = isset($data['date_to']) && !empty($data['date_to']) ? date('Y-m-d', strtotime($data['date_to'])) : null;
 		$training_time = isset($data['training_time']) && !empty($data['training_time']) ? date('H:i', strtotime($data['training_time'])) : null;
 		
+		// Check status to determine if recommended_date should be set
+		$status = isset($data['status']) ? $data['status'] : 'S';
+		$isRecommended = ($status === 'R');
+		
 		$sql = "INSERT INTO training_request (
 			created_by, created_at, training_course, comp_id, dept_id, div_id, sect_id,
 			training_date, no_hours, classification, resource_person, objectives,
 			date_from, date_to, venue, reg_fee, transportation, food, training_time,
 			payable_to, bank_account_no, participants, justification, status,
-			recommended_by, endorsed_by, approved_by,
+			recommended_by, recommended_date, endorsed_by, approved_by,
 			training_agreement, training_certificate, training_effectiveness,
 			echo_seminar, post_examination, other
 		) VALUES (
@@ -4926,7 +5236,7 @@ function insertTrainingRequest(){
 			?, ?, ?, ?, ?,
 			?, ?, ?, ?, ?, ?, ?,
 			?, ?, ?, ?, ?,
-			?, ?, ?,
+			?, " . ($isRecommended ? "GETDATE()" : "NULL") . ", ?, ?,
 			?, ?, ?,
 			?, ?, ?
 		)";
@@ -4955,7 +5265,7 @@ function insertTrainingRequest(){
 			$data['bank_account_no'],
 			$data['participants'],
 			$data['justification'],
-			isset($data['status']) ? $data['status'] : 'S',
+			$status,
 			isset($data['recommended_by']) ? $data['recommended_by'] : null,
 			isset($data['endorsed_by']) ? $data['endorsed_by'] : null,
 			isset($data['approved_by']) ? $data['approved_by'] : null,
@@ -4988,6 +5298,15 @@ function updateTrainingRequest(){
 	$response = array();
 	
 	try {
+		$db = getConnection();
+		
+		// Get current status to check if transitioning from Draft to Recommended
+		$currentStatusSql = "SELECT status FROM training_request WHERE id = ?";
+		$currentStmt = $db->prepare($currentStatusSql);
+		$currentStmt->execute(array($data['id']));
+		$currentRecord = $currentStmt->fetch(PDO::FETCH_ASSOC);
+		$currentStatus = $currentRecord ? $currentRecord['status'] : null;
+		
 		// Handle null/empty values and format dates for SQL Server (HH:MM format only for time)
 		$training_date = isset($data['training_date']) && !empty($data['training_date']) ? date('Y-m-d', strtotime($data['training_date'])) : null;
 		$date_from = isset($data['date_from']) && !empty($data['date_from']) ? date('Y-m-d', strtotime($data['date_from'])) : null;
@@ -5001,6 +5320,10 @@ function updateTrainingRequest(){
 		$recommended_by = isset($data['recommended_by']) ? $data['recommended_by'] : null;
 		$endorsed_by = isset($data['endorsed_by']) ? $data['endorsed_by'] : null;
 		$approved_by = isset($data['approved_by']) ? $data['approved_by'] : null;
+		
+		// Check if transitioning from Draft to Recommended
+		$newStatus = $data['status'];
+		$shouldSetRecommendedDate = ($currentStatus === 'D' && $newStatus === 'R');
 		
 		$sql = "UPDATE training_request SET
 			training_course = ?,
@@ -5022,7 +5345,7 @@ function updateTrainingRequest(){
 			justification = ?,
 			status = ?,
 			recommended_by = ?,
-			recommended_date = ?,
+			recommended_date = " . ($shouldSetRecommendedDate ? "GETDATE()" : "recommended_date") . ",
 			endorsed_by = ?,
 			endorsed_date = ?,
 			approved_by = ?,
@@ -5035,7 +5358,6 @@ function updateTrainingRequest(){
 			other = ?
 		WHERE id = ?";
 		
-		$db = getConnection();
 		$stmt = $db->prepare($sql);
 		
 		$stmt->execute(array(
@@ -5058,7 +5380,7 @@ function updateTrainingRequest(){
 			$data['justification'],
 			$data['status'],
 			$recommended_by,
-			$recommended_date,
+			// recommended_date handled in SQL - GETDATE() if D->R transition, else preserve existing
 			$endorsed_by,
 			$endorsed_date,
 			$approved_by,
@@ -5315,7 +5637,7 @@ function revertTrainingRequest(){
 		
 		$db = getConnection();
 		$stmt = $db->prepare($sql);
-		$stmt->execute([$revertReason, $userAccount, $id]);
+		$stmt->execute(array($revertReason, $userAccount, $id));
 		
 		$rowsAffected = $stmt->rowCount();
 		
@@ -5354,7 +5676,15 @@ function deleteTrainingEnrollment(){
 		$db = getConnection();
 		$db->beginTransaction();
 		
-		// First, delete all participants associated with this enrollment_div_id
+		// First, delete all accountability records associated with this enrollment_div_id
+		$deleteAccountabilitySql = "DELETE FROM training_accountability 
+									WHERE training_enrollment_div_id = :enrollment_div_id";
+		$stmt = $db->prepare($deleteAccountabilitySql);
+		$stmt->bindParam(':enrollment_div_id', $enrollment_div_id);
+		$stmt->execute();
+		$deletedAccountability = $stmt->rowCount();
+		
+		// Second, delete all participants associated with this enrollment_div_id
 		$deleteParticipantsSql = "DELETE FROM training_enrollment_participants 
 								  WHERE training_enrollment_div_id = :enrollment_div_id";
 		$stmt = $db->prepare($deleteParticipantsSql);
@@ -5376,6 +5706,7 @@ function deleteTrainingEnrollment(){
 			$result = array(
 				'success' => true,
 				'message' => 'Training enrollment deleted successfully',
+				'deleted_accountability' => $deletedAccountability,
 				'deleted_participants' => $deletedParticipants,
 				'deleted_enrollment' => $deletedEnrollment
 			);
@@ -5397,4 +5728,645 @@ function deleteTrainingEnrollment(){
 	echo json_encode($result);
 }
 
-?>
+// Get my accountability records - 260112
+// Get all training_accountability where trainee_id equals the current user
+function getMyAccountability(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$empCode = $data['empCode'];
+	$result = array();
+	
+	try {
+		$sql = "SELECT 
+					ta.*,
+					e.emp_fname,
+					e.emp_lname,
+					e.emp_lname + ', ' + e.emp_fname + ' ' + ISNULL(e.emp_suffix, '') as trainee_name,
+					COALESCE(d.di_name, d.Div_name, '') as div_name,
+					COALESCE(dept.d_name, '') as dept_name,
+					tpd.schedules as training_schedules
+				FROM training_accountability ta
+				LEFT JOIN comp201 e ON ta.trainee_id = e.emp_code
+				LEFT JOIN division_list d ON ta.div_id = d.id
+				LEFT JOIN department_list dept ON ta.dept_id = dept.id
+				LEFT JOIN training_plan_details tpd ON ta.training_plan_details_id = tpd.id
+				WHERE ta.trainee_id = :empCode
+				ORDER BY ta.id DESC";
+		
+		$db = getConnection();
+		$stmt = $db->prepare($sql);
+		$stmt->bindParam(':empCode', $empCode);
+		$stmt->execute();
+		
+		while($row = $stmt->fetch(PDO::FETCH_ASSOC)){
+			// Parse schedules JSON to get training dates
+			$row['training_dates'] = null; // Raw dates string for frontend formatting
+			
+			if(!empty($row['training_schedules']) && !empty($row['training_schedule_id'])){
+				// Remove control characters (null bytes, etc.) that cause JSON parsing errors
+				$cleanJson = preg_replace('/[\x00-\x1F\x80-\xFF]/', '', $row['training_schedules']);
+				$schedules = json_decode($cleanJson, true);
+				
+				if($schedules && is_array($schedules)){
+					// Find the matching schedule by training_schedule_id
+					$matchingSchedule = null;
+					foreach($schedules as $schedule){
+						if(isset($schedule['id']) && $schedule['id'] === $row['training_schedule_id']){
+							$matchingSchedule = $schedule;
+							break;
+						}
+					}
+					
+					if($matchingSchedule){
+						// Check actual_dates first, then fall back to plan_dates
+						$actualDates = isset($matchingSchedule['actual_dates']) ? trim($matchingSchedule['actual_dates']) : '';
+						$planDates = isset($matchingSchedule['plan_dates']) ? trim($matchingSchedule['plan_dates']) : '';
+						
+						if($actualDates !== ''){
+							$row['training_dates'] = $actualDates;
+						} else if($planDates !== ''){
+							$row['training_dates'] = $planDates;
+						}
+					}
+				}
+			}
+			
+			// Set default status if not set
+			if(empty($row['status'])){
+				$row['status'] = 'pending';
+			}
+			
+			$result[] = $row;
+		}
+		
+		$db = null;
+		
+	} catch(PDOException $e) {
+		$result = array('error' => $e->getMessage());
+	}
+	
+	echo json_encode(utf8ize($result));
+}
+
+// Get personnel accountability records - 260112
+// Get all training_accountability where div_head_id equals the current user
+function getPersonnelAccountability(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$empCode = $data['empCode'];
+	$result = array();
+	
+	try {
+		$sql = "SELECT 
+					ta.*,
+					e.emp_fname,
+					e.emp_lname,
+					e.emp_lname + ', ' + e.emp_fname + ' ' + ISNULL(e.emp_suffix, '') as trainee_name,
+					COALESCE(d.di_name, d.Div_name, '') as div_name,
+					COALESCE(dept.d_name, '') as dept_name,
+					tpd.schedules as training_schedules
+				FROM training_accountability ta
+				LEFT JOIN comp201 e ON ta.trainee_id = e.emp_code
+				LEFT JOIN division_list d ON ta.div_id = d.id
+				LEFT JOIN department_list dept ON ta.dept_id = dept.id
+				LEFT JOIN training_plan_details tpd ON ta.training_plan_details_id = tpd.id
+				WHERE ta.div_head_id = :empCode
+				ORDER BY ta.id DESC";
+		
+		$db = getConnection();
+		$stmt = $db->prepare($sql);
+		$stmt->bindParam(':empCode', $empCode);
+		$stmt->execute();
+		
+		while($row = $stmt->fetch(PDO::FETCH_ASSOC)){
+			// Parse schedules JSON to get training dates
+			$row['training_dates'] = null; // Raw dates string for frontend formatting
+			
+			if(!empty($row['training_schedules']) && !empty($row['training_schedule_id'])){
+				// Remove control characters (null bytes, etc.) that cause JSON parsing errors
+				$cleanJson = preg_replace('/[\x00-\x1F\x80-\xFF]/', '', $row['training_schedules']);
+				$schedules = json_decode($cleanJson, true);
+				
+				if($schedules && is_array($schedules)){
+					// Find the matching schedule by training_schedule_id
+					$matchingSchedule = null;
+					foreach($schedules as $schedule){
+						if(isset($schedule['id']) && $schedule['id'] === $row['training_schedule_id']){
+							$matchingSchedule = $schedule;
+							break;
+						}
+					}
+					
+					if($matchingSchedule){
+						// Check actual_dates first, then fall back to plan_dates
+						$actualDates = isset($matchingSchedule['actual_dates']) ? trim($matchingSchedule['actual_dates']) : '';
+						$planDates = isset($matchingSchedule['plan_dates']) ? trim($matchingSchedule['plan_dates']) : '';
+						
+						// Debug values
+						$row['_debug_actual'] = $actualDates;
+						$row['_debug_plan'] = $planDates;
+						
+						if($actualDates !== ''){
+							$row['training_dates'] = $actualDates;
+						} else if($planDates !== ''){
+							$row['training_dates'] = $planDates;
+						}
+					}
+				}
+			}
+			
+			// Set default status if not set
+			if(empty($row['status'])){
+				$row['status'] = 'pending';
+			}
+			
+			$result[] = $row;
+		}
+		
+		$db = null;
+		
+	} catch(PDOException $e) {
+		$result = array('error' => $e->getMessage());
+	}
+	
+	echo json_encode(utf8ize($result));
+}
+
+// Get training accountability details by ID with all related information
+// Added: January 15, 2026
+function getAccountabilityDetails(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$accountabilityId = $data['accountabilityId'];
+	$result = array();
+	
+	try {
+		$sql = "SELECT 
+					ta.*,
+					e.emp_fname,
+					e.emp_lname,
+					e.emp_lname + ', ' + e.emp_fname + 
+						CASE 
+							WHEN e.emp_suffix IS NOT NULL 
+							AND e.emp_suffix != '' 
+							AND e.emp_suffix != 'NA' 
+							AND e.emp_suffix != 'N/A' 
+							AND e.emp_suffix != 'na'
+							THEN ' ' + e.emp_suffix 
+							ELSE '' 
+						END as trainee_name,
+					COALESCE(d.di_name, d.Div_name, '') as div_name,
+					COALESCE(dept.d_name, '') as dept_name,
+					dh.emp_lname + ', ' + dh.emp_fname + 
+						CASE 
+							WHEN dh.emp_suffix IS NOT NULL 
+							AND dh.emp_suffix != '' 
+							AND dh.emp_suffix != 'NA' 
+							AND dh.emp_suffix != 'N/A' 
+							AND dh.emp_suffix != 'na'
+							THEN ' ' + dh.emp_suffix 
+							ELSE '' 
+						END as div_head_name,
+					approver.emp_lname + ', ' + approver.emp_fname + 
+						CASE 
+							WHEN approver.emp_suffix IS NOT NULL 
+							AND approver.emp_suffix != '' 
+							AND approver.emp_suffix != 'NA' 
+							AND approver.emp_suffix != 'N/A' 
+							AND approver.emp_suffix != 'na'
+							THEN ' ' + approver.emp_suffix 
+							ELSE '' 
+						END as dr_approver_name,
+					receiver.emp_lname + ', ' + receiver.emp_fname + 
+						CASE 
+							WHEN receiver.emp_suffix IS NOT NULL 
+							AND receiver.emp_suffix != '' 
+							AND receiver.emp_suffix != 'NA' 
+							AND receiver.emp_suffix != 'N/A' 
+							AND receiver.emp_suffix != 'na'
+							THEN ' ' + receiver.emp_suffix 
+							ELSE '' 
+						END as dr_receiver_name,
+					tpd.schedules as training_schedules
+				FROM training_accountability ta
+				LEFT JOIN comp201 e ON ta.trainee_id = e.emp_code
+				LEFT JOIN comp201 dh ON ta.div_head_id = dh.emp_code
+				LEFT JOIN comp201 approver ON ta.dr_approved_by = approver.emp_code
+				LEFT JOIN comp201 receiver ON ta.dr_received_by = receiver.emp_code
+				LEFT JOIN division_list d ON ta.div_id = d.id
+				LEFT JOIN department_list dept ON ta.dept_id = dept.id
+				LEFT JOIN training_plan_details tpd ON ta.training_plan_details_id = tpd.id
+				WHERE ta.id = :accountabilityId";
+		
+		$db = getConnection();
+		$stmt = $db->prepare($sql);
+		$stmt->bindParam(':accountabilityId', $accountabilityId);
+		$stmt->execute();
+		
+		$row = $stmt->fetch(PDO::FETCH_ASSOC);
+		
+		if($row){
+			// Parse schedules JSON to get training dates and schedule details
+			$row['training_dates'] = null;
+			$row['schedule_details'] = array();
+			
+			if(!empty($row['training_schedules']) && !empty($row['training_schedule_id'])){
+				// Remove control characters that cause JSON parsing errors
+				$cleanJson = preg_replace('/[\x00-\x1F\x80-\xFF]/', '', $row['training_schedules']);
+				$schedules = json_decode($cleanJson, true);
+				
+				if($schedules && is_array($schedules)){
+					$row['schedule_details'] = $schedules;
+					
+					// Find the matching schedule by training_schedule_id
+					$matchingSchedule = null;
+					foreach($schedules as $schedule){
+						if(isset($schedule['id']) && $schedule['id'] === $row['training_schedule_id']){
+							$matchingSchedule = $schedule;
+							break;
+						}
+					}
+					
+					if($matchingSchedule){
+						// Check actual_dates first, then fall back to plan_dates
+						$actualDates = isset($matchingSchedule['actual_dates']) ? trim($matchingSchedule['actual_dates']) : '';
+						$planDates = isset($matchingSchedule['plan_dates']) ? trim($matchingSchedule['plan_dates']) : '';
+						
+						if($actualDates !== ''){
+							$row['training_dates'] = $actualDates;
+						} else if($planDates !== ''){
+							$row['training_dates'] = $planDates;
+						}
+					}
+				}
+			}
+			
+			// Set default status if not set
+			if(empty($row['status'])){
+				$row['status'] = 'pending';
+			}
+			
+			$result = $row;
+		} else {
+			$result = array('error' => 'Accountability record not found');
+		}
+		
+		$db = null;
+		
+	} catch(PDOException $e) {
+		$result = array('error' => $e->getMessage());
+	}
+	
+	echo json_encode(utf8ize($result));
+}
+
+// Get accountability records for approval
+// Returns records where user is the approver based on dr_status
+function getAccountabilityForApproval(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$emp_code = $data['emp_code'];
+	$result = array();
+	
+	try {
+		$db = getConnection();
+		
+		// Get accountability records where:
+		// - dr_status = 'FA' AND user is dr_approved_by, OR
+		// - dr_status = 'FR' AND user is dr_received_by
+		$sql = "SELECT 
+					ta.id,
+					ta.trainee_id,
+					ta.tp_year,
+					ta.class_name_1,
+					ta.dr_status,
+					ta.acc_status,
+					ta.dr_remarks,
+					ta.dr_created_at,
+					ta.dr_approved_by,
+					ta.dr_received_by,
+					RTRIM(c.emp_lname + ', ' + c.emp_fname + ' ' + CASE WHEN c.emp_suffix IN ('NA', 'na', 'N/A', 'n/a') OR c.emp_suffix IS NULL THEN '' ELSE c.emp_suffix END) as trainee_name,
+					dh.dept_name,
+					COALESCE(d.di_name, d.Div_name, '') as div_name,
+					tpd.schedules as training_schedules
+				FROM training_accountability ta
+				LEFT JOIN comp201 c ON ta.trainee_id = c.emp_code
+				LEFT JOIN department_head dh ON ta.dept_id = dh.dept_id
+				LEFT JOIN division_list d ON ta.div_id = d.id
+				LEFT JOIN training_plan_details tpd ON ta.training_plan_details_id = tpd.id
+				WHERE (
+					(ta.dr_status = 'FA' AND ta.dr_approved_by = ?)
+					OR
+					(ta.dr_status = 'FR' AND ta.dr_received_by = ?)
+					OR
+					(ta.dr_status = 'X' AND ta.acc_status = 'FA' AND ta.acc_approved_by = ?)
+					OR
+					(ta.dr_status = 'X' AND ta.acc_status = 'FR' AND ta.acc_received_by = ?)
+					
+				)
+				ORDER BY ta.dr_created_at DESC";
+		
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array($emp_code, $emp_code, $emp_code, $emp_code));
+		$result = $stmt->fetchAll(PDO::FETCH_ASSOC);
+		
+		// Parse schedules JSON to get training dates
+		foreach($result as &$row){
+			$row['training_dates'] = null;
+			
+			if(!empty($row['training_schedules']) && !empty($row['training_schedule_id'])){
+				// Remove control characters that cause JSON parsing errors
+				$cleanJson = preg_replace('/[\x00-\x1F\x80-\xFF]/', '', $row['training_schedules']);
+				$schedules = json_decode($cleanJson, true);
+				
+				if($schedules && is_array($schedules)){
+					// Find the matching schedule by training_schedule_id
+					$matchingSchedule = null;
+					foreach($schedules as $schedule){
+						if(isset($schedule['id']) && $schedule['id'] === $row['training_schedule_id']){
+							$matchingSchedule = $schedule;
+							break;
+						}
+					}
+					
+					if($matchingSchedule){
+						// Check actual_dates first, then fall back to plan_dates
+						$actualDates = isset($matchingSchedule['actual_dates']) ? trim($matchingSchedule['actual_dates']) : '';
+						$planDates = isset($matchingSchedule['plan_dates']) ? trim($matchingSchedule['plan_dates']) : '';
+						
+						if($actualDates !== ''){
+							$row['training_dates'] = $actualDates;
+						} else if($planDates !== ''){
+							$row['training_dates'] = $planDates;
+						}
+					}
+				}
+			}
+		}
+		unset($row); // Break reference
+		
+		$stmt->closeCursor();
+		
+		$db = null;
+		
+	} catch(PDOException $e) {
+		$result = array('error' => $e->getMessage());
+	}
+	
+	echo json_encode(utf8ize($result));
+}
+
+// Count accountability records for approval
+function countAccountabilityForApproval(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$emp_code = $data['emp_code'];
+	$count = 0;
+	
+	try {
+		$db = getConnection();
+		
+		$sql = "SELECT COUNT(*) as count
+					FROM training_accountability ta
+					WHERE (
+						(ta.dr_status = 'FA' AND ta.dr_approved_by = ?)
+						OR
+						(ta.dr_status = 'FR' AND ta.dr_received_by = ?)
+						OR
+						(ta.dr_status = 'X' AND ta.acc_status = 'FA' AND ta.acc_approved_by = ?)
+						OR
+						(ta.dr_status = 'X' AND ta.acc_status = 'FR' AND ta.acc_received_by = ?)
+					)";
+		
+		$stmt = $db->prepare($sql);
+		$stmt->execute(array($emp_code, $emp_code, $emp_code, $emp_code));
+		$result = $stmt->fetch(PDO::FETCH_ASSOC);
+		$count = $result['count'];
+		$stmt->closeCursor();
+		
+		$db = null;
+		
+	} catch(PDOException $e) {
+		$count = 0;
+	}
+	
+	echo json_encode(array('count' => $count));
+}
+
+// Submit accountability for discussion (update status to 'FD' - For Discussion)
+// Update DR status (unified status update function)
+function updateDRstatus(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$accountabilityId = $data['accountabilityId'];
+	$newStatus = $data['newStatus']; // FA, FR, X, DR
+	$drRemarks = isset($data['drRemarks']) ? $data['drRemarks'] : '';
+	$drRevertedRemarks = isset($data['drRevertedRemarks']) ? $data['drRevertedRemarks'] : '';
+	$updatedBy = isset($data['updatedBy']) ? $data['updatedBy'] : '';
+	$result = array();
+	
+	try {
+		$db = getConnection();
+		
+		// Build SQL based on status
+		$sql = "UPDATE training_accountability SET dr_status = :newStatus";
+		
+		// Add appropriate date/user fields based on status
+		switch($newStatus) {
+		case 'FD': // For Discussion (submitted)
+			$sql .= ", dr_remarks = :drRemarks, dr_created_at = GETDATE()";
+			$message = 'Accountability plan submitted for discussion successfully';
+			break;
+		case 'FA': // For Approval (agreed)
+			$sql .= ", dr_agree_date = GETDATE(), dr_approved_date = GETDATE()";
+			$message = 'Accountability agreed and submitted for approval';
+			break;
+		case 'FR': // For Receiving (approved by reviewer)
+			$sql .= ", dr_received_date = GETDATE()";
+			$message = 'Accountability approved successfully';
+			break;
+		case 'X': // Completed (received by trainee)
+			$sql .= ", dr_received_date = GETDATE()";
+			$message = 'Accountability completed successfully';
+			break;
+		case 'DR': // Draft (saved or reverted)
+			$sql .= ", dr_remarks = :drRemarks";
+			if(!empty($updatedBy)) {
+				// This is a revert action
+				$sql .= ", dr_reverted_by = :updatedBy, dr_reverted_at = GETDATE(), dr_reverted_remarks = :drRevertedRemarks";
+				$message = 'Accountability reverted to draft successfully';
+			} else {
+				// This is a regular draft save
+				$message = 'Draft saved successfully';
+			}
+			break;
+		default:
+			$message = 'Status updated successfully';
+	}
+	
+	$sql .= " WHERE id = :accountabilityId";
+	
+	$stmt = $db->prepare($sql);
+	$stmt->bindParam(':newStatus', $newStatus);
+	$stmt->bindParam(':accountabilityId', $accountabilityId);
+	
+	if($newStatus === 'DR' || $newStatus === 'FD') {
+		$stmt->bindParam(':drRemarks', $drRemarks);
+	}
+	
+	if($newStatus === 'DR' && !empty($updatedBy)) {
+		$stmt->bindParam(':updatedBy', $updatedBy);
+		$stmt->bindParam(':drRevertedRemarks', $drRevertedRemarks);
+	}
+	
+	if($stmt->execute()){
+		$result = array(
+			'status' => 'success',
+			'message' => $message
+		);
+		}
+		
+		$db = null;
+		
+	} catch(PDOException $e) {
+		$result = array(
+			'status' => 'error',
+			'message' => $e->getMessage()
+		);
+	}
+	
+	echo json_encode(utf8ize($result));
+}
+
+// Update training accountability assessment
+function updateTrainingAccountability(){
+	$app = Slim::getInstance();
+	$app->response()->header("Content-Type", "application/json");
+	$post = json_decode($app->request()->getBody());
+	$data = get_object_vars($post);
+	
+	$accountabilityId = $data['accountabilityId'];
+	$desired_result = isset($data['desired_result']) ? $data['desired_result'] : '';
+	$desired_result_remarks = isset($data['desired_result_remarks']) ? $data['desired_result_remarks'] : '';
+	$guidelines = isset($data['guidelines']) ? $data['guidelines'] : '';
+	$guideline_remarks = isset($data['guideline_remarks']) ? $data['guideline_remarks'] : '';
+	$resources = isset($data['resources']) ? $data['resources'] : '';
+	$resources_remarks = isset($data['resources_remarks']) ? $data['resources_remarks'] : '';
+	$accountability = isset($data['accountability']) ? $data['accountability'] : '';
+	$accountability_remarks = isset($data['accountability_remarks']) ? $data['accountability_remarks'] : '';
+	$consequence = isset($data['consequence']) ? $data['consequence'] : '';
+	$consequence_remarks = isset($data['consequence_remarks']) ? $data['consequence_remarks'] : '';
+	$negative = isset($data['negative']) ? $data['negative'] : '';
+	$negative_remarks = isset($data['negative_remarks']) ? $data['negative_remarks'] : '';
+	$overall_comments = isset($data['overall_comments']) ? $data['overall_comments'] : '';
+	$acc_status = isset($data['status']) ? $data['status'] : 'FE';
+	$acc_reverted_remarks = isset($data['acc_reverted_remarks']) ? $data['acc_reverted_remarks'] : null;
+	$acc_reverted_by = isset($data['acc_reverted_by']) ? $data['acc_reverted_by'] : null;
+	
+	$result = array();
+	
+	try {
+		$db = getConnection();
+		
+		// Build SQL dynamically based on whether revert fields are provided
+		if ($acc_reverted_remarks !== null && $acc_reverted_by !== null) {
+			$sql = "UPDATE training_accountability SET 
+					desired_result = :desired_result,
+					desired_result_remarks = :desired_result_remarks,
+					guidelines = :guidelines,
+					guideline_remarks = :guideline_remarks,
+					resources = :resources,
+					resources_remarks = :resources_remarks,
+					accountability = :accountability,
+					accountability_remarks = :accountability_remarks,
+					consequence = :consequence,
+					consequence_remarks = :consequence_remarks,
+					negative = :negative,
+					negative_remarks = :negative_remarks,
+					overall_comments = :overall_comments,
+					acc_status = :acc_status,
+					acc_reverted_remarks = :acc_reverted_remarks,
+					acc_reverted_by = :acc_reverted_by,
+					acc_reverted_at = GETDATE()
+					WHERE id = :accountabilityId";
+		} else {
+			$sql = "UPDATE training_accountability SET 
+					desired_result = :desired_result,
+					desired_result_remarks = :desired_result_remarks,
+					guidelines = :guidelines,
+					guideline_remarks = :guideline_remarks,
+					resources = :resources,
+					resources_remarks = :resources_remarks,
+					accountability = :accountability,
+					accountability_remarks = :accountability_remarks,
+					consequence = :consequence,
+					consequence_remarks = :consequence_remarks,
+					negative = :negative,
+					negative_remarks = :negative_remarks,
+					overall_comments = :overall_comments,
+					acc_status = :acc_status
+					WHERE id = :accountabilityId";
+		}
+		
+		$stmt = $db->prepare($sql);
+		$stmt->bindParam(':desired_result', $desired_result);
+		$stmt->bindParam(':desired_result_remarks', $desired_result_remarks);
+		$stmt->bindParam(':guidelines', $guidelines);
+		$stmt->bindParam(':guideline_remarks', $guideline_remarks);
+		$stmt->bindParam(':resources', $resources);
+		$stmt->bindParam(':resources_remarks', $resources_remarks);
+		$stmt->bindParam(':accountability', $accountability);
+		$stmt->bindParam(':accountability_remarks', $accountability_remarks);
+		$stmt->bindParam(':consequence', $consequence);
+		$stmt->bindParam(':consequence_remarks', $consequence_remarks);
+		$stmt->bindParam(':negative', $negative);
+		$stmt->bindParam(':negative_remarks', $negative_remarks);
+		$stmt->bindParam(':overall_comments', $overall_comments);
+		$stmt->bindParam(':acc_status', $acc_status);
+		if ($acc_reverted_remarks !== null && $acc_reverted_by !== null) {
+			$stmt->bindParam(':acc_reverted_remarks', $acc_reverted_remarks);
+			$stmt->bindParam(':acc_reverted_by', $acc_reverted_by);
+		}
+		$stmt->bindParam(':accountabilityId', $accountabilityId);
+		
+		if($stmt->execute()){
+			$result = array(
+				'status' => 'success',
+				'message' => 'Accountability assessment updated successfully'
+			);
+		} else {
+			$result = array(
+				'status' => 'error',
+				'message' => 'Failed to update accountability assessment'
+			);
+		}
+		
+		$db = null;
+		
+	} catch(PDOException $e) {
+		$result = array(
+			'status' => 'error',
+			'message' => $e->getMessage()
+		);
+	}
+	
+	echo json_encode(utf8ize($result));
+}

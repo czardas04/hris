@@ -543,6 +543,10 @@ $app->post('/insertTrainingType', 'insertTrainingType');
 $app->post('/updateTrainingType', 'updateTrainingType');
 $app->post('/deleteTrainingType', 'deleteTrainingType');
 
+// Training Form Footer API
+$app->get('/getTrainingFormFooters', 'getTrainingFormFooters');
+$app->post('/updateTrainingFormFooter', 'updateTrainingFormFooter');
+
 // Training Plan API - 251016
 $app->get('/getTrainingPlans', 'getTrainingPlans');
 $app->post('/getTrainingPlanById', 'getTrainingPlanById');
@@ -604,6 +608,9 @@ $app->post('/revertTrainingPlanDiv', 'revertTrainingPlanDiv');
 // Get Signup Details - 251113
 $app->post('/getSignupDetails', 'getSignupDetails');
 
+// Get Enrolled Participants for Schedule - 260115
+$app->post('/getEnrolledParticipants', 'getEnrolledParticipants');
+
 // Training Request CRUD API - 251229
 $app->get('/getTrainingRequests', 'getTrainingRequests');
 $app->post('/getTrainingRequestById', 'getTrainingRequestById');
@@ -616,6 +623,15 @@ $app->post('/updateTrainingRequestStatus', 'updateTrainingRequestStatus');
 $app->post('/getTrainingRequestsForApproval', 'getTrainingRequestsForApproval');
 $app->post('/approveTrainingRequest', 'approveTrainingRequest');
 $app->post('/revertTrainingRequest', 'revertTrainingRequest');
+
+// Training Accountability API - 260112
+$app->post('/getMyAccountability', 'getMyAccountability');
+$app->post('/getPersonnelAccountability', 'getPersonnelAccountability');
+$app->post('/getAccountabilityDetails', 'getAccountabilityDetails');
+$app->post('/getAccountabilityForApproval', 'getAccountabilityForApproval');
+$app->post('/countAccountabilityForApproval', 'countAccountabilityForApproval');
+$app->post('/updateDRstatus', 'updateDRstatus');
+$app->post('/updateTrainingAccountability', 'updateTrainingAccountability');
 
 
 $app->run();
@@ -3765,14 +3781,7 @@ function addCWSApp(){
 					}
 
 					//-----------------------------------------
-					// CWS Approver Change Detection (December 2025)
-					// Check if approver has changed and update if needed
-					if($status == 'FA'){
-						$currentApprover = checkAndUpdateCWSApprover($cws_id, $crt_id);
-						if($currentApprover !== $approver) {
-							// Approver has changed, update notification could be added here if needed
-						}
-					}
+					
 					//-----------------------------------------
 
 				}catch(PDOException $e) {
@@ -7057,9 +7066,11 @@ function getOBApprovals(){
 	$myemplys = "";
 
 	$redirect = getRedirect($userID, 'ob');
+	
+	$threeMonthsAgo = date('Y-m-d', strtotime('-3 months'));
 
 	//$sql = "SELECT * FROM ob_header WHERE ob_hdr_status IN ('FA', 'CL') and approver IN ('" . $userID . "' " . $redirect . ") order by id DESC";
-	$sql = "SELECT * FROM ob_header WHERE (approver IN ('" . $userID . "') OR ob_crt_id IN (''" . $redirect . ")) AND ob_hdr_status IN ('FA', 'CL') order by id DESC";
+	$sql = "SELECT * FROM ob_header WHERE (approver IN ('" . $userID . "') OR ob_crt_id IN (''" . $redirect . ")) AND ob_hdr_status IN ('FA', 'CL') AND ob_crt_date >= '" . $threeMonthsAgo . "' order by id DESC";
 
 	$data = array();
 	$db = getConnection();

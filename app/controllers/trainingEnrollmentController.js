@@ -62,7 +62,7 @@ app.controller('trainingEnrollmentListController', ['$scope', '$state', 'adminFa
     // Delete training enrollment
     $scope.deleteEnrollment = function(enrollment) {
         bootbox.confirm({
-            message: '<i class="fa fa-trash"></i><br><br><strong>Confirm Deletion</strong><br><br>Are you sure you want to delete this training enrollment?<br><br>This will also delete all associated participants.',
+            message: '<i class="fa fa-trash"></i><br><br><strong>Confirm Deletion</strong><br><br>Are you sure you want to delete this training enrollment?<br><br>This will also delete all associated participants, accountability records, and assessment forms.',
             className: 'training-bootbox',
             buttons: {
                 confirm: {
@@ -1526,6 +1526,1257 @@ app.controller('trainingEnrollmentViewController', ['$scope', '$state', '$stateP
         });
         
         return total;
+    };
+    
+    // Initialize on load
+    $scope.init();
+}]);
+
+/* Training Accountability Form Controller */
+app.controller('trainingAccountabilityFormController', ['$scope', '$state', '$stateParams', '$timeout', '$location', '$anchorScroll', 'adminFactory', 'authService',
+function($scope, $state, $stateParams, $timeout, $location, $anchorScroll, adminFactory, authService) {
+    console.log('trainingAccountabilityFormController loaded');
+    
+    $scope.accountabilityId = $stateParams.accountabilityId;
+    $scope.mode = $stateParams.mode; // 'view', 'edit', or 'review'
+    $scope.fromApprovals = $stateParams.fromApprovals || false; // Track if coming from approvals page
+    $scope.accountability = {};
+    $scope.isLoading = true;
+    
+    // Load accountability details
+    $scope.loadAccountabilityDetails = function() {
+        $scope.isLoading = true;
+        
+        adminFactory.getAccountabilityDetails({ accountabilityId: $scope.accountabilityId })
+            .then(function(response) {
+                console.log('Accountability details:', response.data);
+                
+                if (response.data.error) {
+                    alert('Error: ' + response.data.error);
+                    $state.go('accountability-plan-list');
+                    return;
+                }
+                
+                $scope.accountability = response.data;
+                $scope.isLoading = false;
+                
+                // Debug logging
+                console.log('Accountability dr_status:', $scope.accountability.dr_status);
+                console.log('Accountability trainee_id:', $scope.accountability.trainee_id);
+                console.log('Current user userAccount:', authService.authentication.userAccount);
+                console.log('Is trainee?', $scope.isTrainee());
+            })
+            .catch(function(error) {
+                console.error('Error loading accountability details:', error);
+                alert('Failed to load accountability details');
+                $scope.isLoading = false;
+            });
+    };
+    
+    // Back to list
+    $scope.backToList = function() {
+        if ($scope.fromApprovals) {
+            // If coming from approvals page, go back to approvals
+            $state.go('approvals-training');
+        } else {
+            // Otherwise go to accountability plan list
+            $state.go('accountability-plan-list');
+        }
+    };
+    
+    // Get status class for label styling
+    $scope.getStatusClass = function(status) {
+        if (!status) return 'label-default';
+        
+        switch(status.toLowerCase()) {
+            case 'pending':
+                return 'label-warning';
+            case 'submitted':
+                return 'label-info';
+            case 'approved':
+                return 'label-success';
+            default:
+                return 'label-default';
+        }
+    };
+    
+    // Get status display text
+    $scope.getStatusDisplayText = function(status) {
+        if (!status) return 'Pending';
+        return status.charAt(0).toUpperCase() + status.slice(1);
+    };
+    
+    // Format schedule dates for display (e.g., "Feb 2,4,9,11")
+    $scope.formatScheduleDates = function(dateString) {
+        if (!dateString) {
+            return 'No dates';
+        }
+        
+        var monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                          'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        
+        var dates = dateString.split(',').map(function(d) {
+            return d.trim();
+        }).filter(function(d) {
+            return d.length > 0;
+        });
+        
+        if (dates.length === 0) {
+            return 'No dates';
+        }
+        
+        // Group dates by month
+        var monthMap = {};
+        dates.forEach(function(dateStr) {
+            var dateObj = new Date(dateStr);
+            if (isNaN(dateObj.getTime())) return;
+            var m = dateObj.getMonth();
+            var day = dateObj.getDate();
+            monthMap[m] = monthMap[m] || [];
+            if (monthMap[m].indexOf(day) === -1) {
+                monthMap[m].push(day);
+            }
+        });
+        
+        var months = Object.keys(monthMap).map(function(k) { return parseInt(k, 10); });
+        if (months.length === 0) return 'No dates';
+        
+        months.sort(function(a, b) { return a - b; });
+        
+        var parts = months.map(function(m) {
+            var days = monthMap[m];
+            days.sort(function(a, b) { return a - b; });
+            return monthNames[m] + ' ' + days.join(',');
+        });
+        
+        return parts.join(' & ');
+    };
+    
+    // Save accountability (draft)
+    $scope.saveAccountability = function() {
+        var loadingDialog = bootbox.dialog({
+            message: '<div style="text-align: center;"><i class="fa fa-spinner fa-spin" style="font-size: 24px;"></i><br><br>Saving draft...</div>',
+            closeButton: false
+        });
+        
+        adminFactory.updateDRstatus({
+            accountabilityId: $scope.accountabilityId,
+            newStatus: 'DR',
+            drRemarks: $scope.accountability.dr_remarks || '',
+            updatedBy: authService.authentication.userAccount
+        }).then(function(response) {
+            loadingDialog.modal('hide');
+            
+            if (response.data.status === 'success') {
+                // Redirect immediately without showing success dialog to prevent button changes
+                $state.go('accountability-plan-list');
+            } else {
+                bootbox.alert('<i class="fa fa-exclamation-triangle"></i> Error: ' + response.data.message);
+            }
+        }).catch(function(error) {
+            loadingDialog.modal('hide');
+            console.error('Error saving draft:', error);
+            bootbox.alert('<i class="fa fa-exclamation-triangle"></i> Failed to save draft. Please try again.');
+        });
+    };
+    
+    // Check if accountability is new (status D or DR or empty)
+    $scope.isNew = function() {
+        if (!$scope.accountability.dr_status) return true;
+        return $scope.accountability.dr_status === 'D' || $scope.accountability.dr_status === 'DR';
+    };
+    
+    // Get draft button text based on status
+    $scope.getDraftButtonText = function() {
+        if (!$scope.accountability.dr_status || $scope.accountability.dr_status === 'D') {
+            return 'Save as Draft';
+        }
+        return 'Update';
+    };
+    
+    // Check if current user is the trainee
+    $scope.isTrainee = function() {
+        if (!$scope.accountability.trainee_id || !authService.authentication.userAccount) return false;
+        // Trim and convert to string for comparison
+        var traineeId = String($scope.accountability.trainee_id).trim();
+        var currentUserId = String(authService.authentication.userAccount).trim();
+        console.log('Comparing trainee_id:', traineeId, 'with userAccount:', currentUserId, 'Match:', traineeId === currentUserId);
+        return traineeId === currentUserId;
+    };
+    
+    // Check if current user is the approver for the current status
+    $scope.isCurrentApprover = function() {
+        if (!$scope.accountability || !authService.authentication.userAccount) return false;
+        
+        var currentUserId = String(authService.authentication.userAccount).trim();
+        var status = $scope.accountability.dr_status;
+        
+        // FA status: check if user is dr_approved_by
+        if (status === 'FA') {
+            if (!$scope.accountability.dr_approved_by) return false;
+            var approver = String($scope.accountability.dr_approved_by).trim();
+            return currentUserId === approver;
+        }
+        
+        // FR status: check if user is dr_received_by
+        if (status === 'FR') {
+            if (!$scope.accountability.dr_received_by) return false;
+            var receiver = String($scope.accountability.dr_received_by).trim();
+            return currentUserId === receiver;
+        }
+        
+        return false;
+    };
+    
+    // Agree to accountability (status FD -> FA)
+    $scope.agreeAccountability = function() {
+        bootbox.confirm({
+            message: '<br><br><strong>Agree to Accountability?</strong><br><br>By clicking Agree, you confirm that you have discussed this accountability plan and agree to submit it for approval.',
+            buttons: {
+                confirm: {
+                    label: '<i class="fa fa-check"></i> Agree',
+                    className: 'btn-success'
+                },
+                cancel: {
+                    label: '<i class="fa fa-times"></i> Cancel',
+                    className: 'btn-default'
+                }
+            },
+            callback: function(result) {
+                if (result) {
+                    var loadingDialog = bootbox.dialog({
+                        message: '<div style="text-align: center;"><i class="fa fa-spinner fa-spin" style="font-size: 24px;"></i><br><br>Processing...</div>',
+                        closeButton: false
+                    });
+                    
+                    adminFactory.updateDRstatus({
+                        accountabilityId: $scope.accountabilityId,
+                        newStatus: 'FA',
+                        updatedBy: authService.authentication.userAccount
+                    }).then(function(response) {
+                        loadingDialog.modal('hide');
+                        
+                        if (response.data.status === 'success') {
+                            // Show success message then redirect
+                            bootbox.alert({
+                                message: '<div style="text-align: center;"><i class="fa fa-check-circle" style="font-size: 48px; color: #5cb85c;"></i><br><br><strong>Approval Success!</strong><br><br>Accountability plan has been agreed and submitted for approval.</div>',
+                                className: 'text-center',
+                                callback: function() {
+                                    $state.go('accountability-plan-list');
+                                }
+                            });
+                        } else {
+                            bootbox.alert('<i class="fa fa-exclamation-triangle"></i> Error: ' + response.data.message);
+                        }
+                    }).catch(function(error) {
+                        loadingDialog.modal('hide');
+                        console.error('Error agreeing to accountability:', error);
+                        bootbox.alert('<i class="fa fa-exclamation-triangle"></i> Failed to agree to accountability. Please try again.');
+                    });
+                }
+            }
+        });
+    };
+    
+    // Submit accountability for review
+    $scope.submitAccountability = function() {
+        if (!$scope.accountability.dr_remarks || $scope.accountability.dr_remarks.trim() === '') {
+            bootbox.alert({
+                message: '<i class="fa fa-exclamation-triangle"></i> Please fill in the Desired Result field before submitting.',
+                className: 'text-center'
+            });
+            return;
+        }
+        
+        bootbox.confirm({
+            message: '<i class="fa fa-question-circle"></i><br><br><strong>Submit for Discussion?</strong><br><br>Are you sure you want to submit this accountability plan for discussion?',
+            buttons: {
+                confirm: {
+                    label: '<i class="fa fa-check"></i> Yes, Submit',
+                    className: 'btn-primary'
+                },
+                cancel: {
+                    label: '<i class="fa fa-times"></i> Cancel',
+                    className: 'btn-default'
+                }
+            },
+            callback: function(result) {
+                if (result) {
+                    var loadingDialog = bootbox.dialog({
+                        message: '<div style="text-align: center;"><i class="fa fa-spinner fa-spin" style="font-size: 24px;"></i><br><br>Submitting...</div>',
+                        closeButton: false
+                    });
+                    
+                    adminFactory.updateDRstatus({
+                        accountabilityId: $scope.accountabilityId,
+                        newStatus: 'FD',
+                        drRemarks: $scope.accountability.dr_remarks,
+                        updatedBy: authService.authentication.userAccount
+                    }).then(function(response) {
+                        loadingDialog.modal('hide');
+                        
+                        if (response.data.status === 'success') {
+                            // Redirect immediately without showing success dialog to prevent button changes
+                            $state.go('accountability-plan-list');
+                        } else {
+                            bootbox.alert('<i class="fa fa-exclamation-triangle"></i> Error: ' + response.data.message);
+                        }
+                    }).catch(function(error) {
+                        loadingDialog.modal('hide');
+                        console.error('Error submitting accountability:', error);
+                        bootbox.alert('<i class="fa fa-exclamation-triangle"></i> Failed to submit accountability plan. Please try again.');
+                    });
+                }
+            }
+        });
+    };
+    
+    // Approve accountability - changes status from FA (For Approval) to FR (For Receiving)
+    $scope.approveAccountability = function() {
+        if(!$scope.accountability || !$scope.accountability.id) {
+            bootbox.alert('<i class="fa fa-exclamation-triangle"></i> No accountability plan selected.');
+            return;
+        }
+        
+        bootbox.confirm({
+            message: '<i class="fa fa-question-circle"></i> Are you sure you want to approve this accountability plan?',
+            buttons: {
+                confirm: { label: 'Yes', className: 'btn-success' },
+                cancel: { label: 'No', className: 'btn-default' }
+            },
+            callback: function(result) {
+                if(result) {
+                    var data = {
+                        accountabilityId: $scope.accountability.id,
+                        newStatus: 'FR',
+                        updatedBy: authService.authentication.userAccount
+                    };
+                    
+                    adminFactory.updateDRstatus(data).then(function(response) {
+                        if(response.data.status === 'success') {
+                            bootbox.alert({
+                                message: '<div style="text-align: center;"><i class="fa fa-check-circle" style="font-size: 48px; color: #5cb85c;"></i><br><br><strong>Approval Success!</strong><br><br>The accountability plan has been approved successfully.</div>',
+                                className: 'text-center',
+                                callback: function() {
+                                    // Redirect to approvals page if coming from approvals, otherwise to accountability list
+                                    if ($scope.fromApprovals) {
+                                        $state.go('approvals-training');
+                                    } else {
+                                        $state.go('accountability-plan-list');
+                                    }
+                                }
+                            });
+                        } else {
+                            bootbox.alert('<i class="fa fa-exclamation-triangle"></i> ' + response.data.message);
+                        }
+                    }, function(error) {
+                        console.error('Error approving accountability:', error);
+                        bootbox.alert('<i class="fa fa-exclamation-triangle"></i> Failed to approve accountability plan. Please try again.');
+                    });
+                }
+            }
+        });
+    };
+    
+    // Receive accountability - changes status from FR (For Receiving) to X (Completed)
+    $scope.receiveAccountability = function() {
+        if(!$scope.accountability || !$scope.accountability.id) {
+            bootbox.alert('<i class="fa fa-exclamation-triangle"></i> No accountability plan selected.');
+            return;
+        }
+        
+        bootbox.confirm({
+            message: '<i class="fa fa-question-circle"></i> Are you sure you want to receive this accountability plan?',
+            buttons: {
+                confirm: { label: 'Yes', className: 'btn-success' },
+                cancel: { label: 'No', className: 'btn-default' }
+            },
+            callback: function(result) {
+                if(result) {
+                    var data = {
+                        accountabilityId: $scope.accountability.id,
+                        newStatus: 'X',
+                        updatedBy: authService.authentication.userAccount
+                    };
+                    
+                    adminFactory.updateDRstatus(data).then(function(response) {
+                        if(response.data.status === 'success') {
+                            bootbox.alert({
+                                message: '<div style="text-align: center;"><i class="fa fa-check-circle" style="font-size: 48px; color: #5cb85c;"></i><br><br><strong>Received Successfully!</strong><br><br>The accountability plan has been received and marked as complete.</div>',
+                                className: 'text-center',
+                                callback: function() {
+                                    // Redirect to approvals page if coming from approvals, otherwise to accountability list
+                                    if ($scope.fromApprovals) {
+                                        $state.go('approvals-training');
+                                    } else {
+                                        $state.go('accountability-plan-list');
+                                    }
+                                }
+                            });
+                        } else {
+                            bootbox.alert('<i class="fa fa-exclamation-triangle"></i> ' + response.data.message);
+                        }
+                    }, function(error) {
+                        console.error('Error receiving accountability:', error);
+                        bootbox.alert('<i class="fa fa-exclamation-triangle"></i> Failed to receive accountability plan. Please try again.');
+                    });
+                }
+            }
+        });
+    };
+    
+    // Return accountability for revision - reverts status to DR (Draft)
+    $scope.revertAccountability = function() {
+        if(!$scope.accountability || !$scope.accountability.id) {
+            bootbox.alert('<i class="fa fa-exclamation-triangle"></i> No accountability plan selected.');
+            return;
+        }
+        
+        bootbox.prompt({
+            title: '<i class="fa fa-undo"></i> Revert to Draft',
+            message: 'Please provide a reason for reverting this accountability plan:',
+            inputType: 'textarea',
+            buttons: {
+                confirm: { label: 'Revert', className: 'btn-warning' },
+                cancel: { label: 'Cancel', className: 'btn-default' }
+            },
+            callback: function(remarks) {
+                if(remarks && remarks.trim() !== '') {
+                    var data = {
+                        accountabilityId: $scope.accountability.id,
+                        newStatus: 'DR',
+                        drRemarks: remarks.trim(),
+                        drRevertedRemarks: remarks.trim(),
+                        updatedBy: authService.authentication.userAccount
+                    };
+                    
+                    adminFactory.updateDRstatus(data).then(function(response) {
+                        if(response.data.status === 'success') {
+                            // Redirect to approvals page if coming from approvals, otherwise to accountability list
+                            if ($scope.fromApprovals) {
+                                $state.go('approvals-training');
+                            } else {
+                                $state.go('accountability-plan-list');
+                            }
+                        } else {
+                            bootbox.alert('<i class="fa fa-exclamation-triangle"></i> ' + response.data.message);
+                        }
+                    }, function(error) {
+                        console.error('Error reverting accountability:', error);
+                        bootbox.alert('<i class="fa fa-exclamation-triangle"></i> Failed to revert accountability plan. Please try again.');
+                    });
+                }
+            }
+        });
+    };
+    
+    // View Accountability Assessment
+    $scope.viewAccountabilityAssessment = function() {
+        $scope.showAssessment = true;
+        $timeout(function() {
+            $location.hash('assessmentSection');
+            $anchorScroll();
+        }, 100);
+    };
+    
+    // Print Accountability Assessment
+    $scope.printAssessment = function() {
+        document.body.classList.add('print-assessment');
+        window.print();
+        setTimeout(function() {
+            document.body.classList.remove('print-assessment');
+        }, 100);
+    };
+    
+    // Save Accountability As Draft
+    $scope.saveAccountabilityAsDraft = function() {
+        if (!$scope.accountability || !$scope.accountability.id) {
+            bootbox.alert('<i class="fa fa-exclamation-triangle"></i> No accountability plan selected.');
+            return;
+        }
+
+        bootbox.confirm({
+            message: '<i class="fa fa-question-circle"></i> Are you sure you want to save this accountability assessment as draft?',
+            buttons: {
+                confirm: { label: 'Yes, Save as Draft', className: 'btn-warning' },
+                cancel: { label: 'Cancel', className: 'btn-default' }
+            },
+            callback: function(result) {
+                if (result) {
+                    var loadingDialog = bootbox.dialog({
+                        message: '<div style="text-align: center;"><i class="fa fa-spinner fa-spin" style="font-size: 24px;"></i><br><br>Saving as draft...</div>',
+                        closeButton: false
+                    });
+
+                    var data = {
+                        accountabilityId: $scope.accountability.id,
+                        desired_result: $scope.accountability.desired_result,
+                        desired_result_remarks: $scope.accountability.desired_result_remarks,
+                        guidelines: $scope.accountability.guidelines,
+                        guideline_remarks: $scope.accountability.guideline_remarks,
+                        resources: $scope.accountability.resources,
+                        resources_remarks: $scope.accountability.resources_remarks,
+                        accountability: $scope.accountability.accountability,
+                        accountability_remarks: $scope.accountability.accountability_remarks,
+                        consequence: $scope.accountability.consequence,
+                        consequence_remarks: $scope.accountability.consequence_remarks,
+                        negative: $scope.accountability.negative,
+                        negative_remarks: $scope.accountability.negative_remarks,
+                        overall_comments: $scope.accountability.overall_comments,
+                        status: 'DR',
+                        updatedBy: authService.authentication.userAccount
+                    };
+
+                    adminFactory.updateAccountabilityAssessment(data).then(function(response) {
+                        loadingDialog.modal('hide');
+                        
+                        if (response.data.status === 'success') {
+                            bootbox.alert({
+                                message: '<div style="text-align: center;"><i class="fa fa-check-circle" style="font-size: 48px; color: #f0ad4e;"></i><br><br><strong>Success!</strong><br><br>Accountability assessment saved as draft.</div>',
+                                className: 'text-center',
+                                callback: function() {
+                                    $scope.loadAccountabilityDetails();
+                                }
+                            });
+                        } else {
+                            bootbox.alert('<i class="fa fa-exclamation-triangle"></i> ' + response.data.message);
+                        }
+                    }).catch(function(error) {
+                        loadingDialog.modal('hide');
+                        console.error('Error saving accountability assessment as draft:', error);
+                        bootbox.alert('<i class="fa fa-exclamation-triangle"></i> Failed to save accountability assessment as draft. Please try again.');
+                    });
+                }
+            }
+        });
+    };
+    
+    // Approve Assessment
+    $scope.approveAssessment = function() {
+        if (!$scope.accountability || !$scope.accountability.id) {
+            bootbox.alert('<i class="fa fa-exclamation-triangle"></i> No accountability plan selected.');
+            return;
+        }
+
+        bootbox.confirm({
+            message: '<i class="fa fa-question-circle"></i> Are you sure you want to approve this accountability assessment?',
+            buttons: {
+                confirm: { label: '<i class="fa fa-thumbs-up"></i> Yes, Approve', className: 'btn-success' },
+                cancel: { label: 'Cancel', className: 'btn-default' }
+            },
+            callback: function(result) {
+                if (result) {
+                    var loadingDialog = bootbox.dialog({
+                        message: '<div style="text-align: center;"><i class="fa fa-spinner fa-spin" style="font-size: 24px;"></i><br><br>Approving assessment...</div>',
+                        closeButton: false
+                    });
+
+                    var data = {
+                        accountabilityId: $scope.accountability.id,
+                        desired_result: $scope.accountability.desired_result,
+                        desired_result_remarks: $scope.accountability.desired_result_remarks,
+                        guidelines: $scope.accountability.guidelines,
+                        guideline_remarks: $scope.accountability.guideline_remarks,
+                        resources: $scope.accountability.resources,
+                        resources_remarks: $scope.accountability.resources_remarks,
+                        accountability: $scope.accountability.accountability,
+                        accountability_remarks: $scope.accountability.accountability_remarks,
+                        consequence: $scope.accountability.consequence,
+                        consequence_remarks: $scope.accountability.consequence_remarks,
+                        negative: $scope.accountability.negative,
+                        negative_remarks: $scope.accountability.negative_remarks,
+                        overall_comments: $scope.accountability.overall_comments,
+                        status: 'FR',
+                        updatedBy: authService.authentication.userAccount
+                    };
+
+                    adminFactory.updateAccountabilityAssessment(data).then(function(response) {
+                        loadingDialog.modal('hide');
+                        
+                        if (response.data.status === 'success') {
+                            bootbox.alert({
+                                message: '<div style="text-align: center;"><i class="fa fa-check-circle" style="font-size: 48px; color: #5cb85c;"></i><br><br><strong>Success!</strong><br><br>Assessment approved successfully.</div>',
+                                className: 'text-center',
+                                callback: function() {
+                                    $scope.loadAccountabilityDetails();
+                                }
+                            });
+                        } else {
+                            bootbox.alert('<i class="fa fa-exclamation-triangle"></i> ' + response.data.message);
+                        }
+                    }).catch(function(error) {
+                        loadingDialog.modal('hide');
+                        console.error('Error approving assessment:', error);
+                        bootbox.alert('<i class="fa fa-exclamation-triangle"></i> Failed to approve assessment. Please try again.');
+                    });
+                }
+            }
+        });
+    };
+    
+    // Receive Assessment
+    $scope.receiveAssessment = function() {
+        if (!$scope.accountability || !$scope.accountability.id) {
+            bootbox.alert('<i class="fa fa-exclamation-triangle"></i> No accountability plan selected.');
+            return;
+        }
+
+        bootbox.confirm({
+            message: '<i class="fa fa-question-circle"></i> Are you sure you want to receive this accountability assessment?',
+            buttons: {
+                confirm: { label: '<i class="fa fa-inbox"></i> Yes, Receive', className: 'btn-success' },
+                cancel: { label: 'Cancel', className: 'btn-default' }
+            },
+            callback: function(result) {
+                if (result) {
+                    var loadingDialog = bootbox.dialog({
+                        message: '<div style="text-align: center;"><i class="fa fa-spinner fa-spin" style="font-size: 24px;"></i><br><br>Receiving assessment...</div>',
+                        closeButton: false
+                    });
+
+                    var data = {
+                        accountabilityId: $scope.accountability.id,
+                        desired_result: $scope.accountability.desired_result,
+                        desired_result_remarks: $scope.accountability.desired_result_remarks,
+                        guidelines: $scope.accountability.guidelines,
+                        guideline_remarks: $scope.accountability.guideline_remarks,
+                        resources: $scope.accountability.resources,
+                        resources_remarks: $scope.accountability.resources_remarks,
+                        accountability: $scope.accountability.accountability,
+                        accountability_remarks: $scope.accountability.accountability_remarks,
+                        consequence: $scope.accountability.consequence,
+                        consequence_remarks: $scope.accountability.consequence_remarks,
+                        negative: $scope.accountability.negative,
+                        negative_remarks: $scope.accountability.negative_remarks,
+                        overall_comments: $scope.accountability.overall_comments,
+                        status: 'X',
+                        updatedBy: authService.authentication.userAccount
+                    };
+
+                    adminFactory.updateAccountabilityAssessment(data).then(function(response) {
+                        loadingDialog.modal('hide');
+                        
+                        if (response.data.status === 'success') {
+                            bootbox.alert({
+                                message: '<div style="text-align: center;"><i class="fa fa-check-circle" style="font-size: 48px; color: #5cb85c;"></i><br><br><strong>Success!</strong><br><br>Assessment received successfully.</div>',
+                                className: 'text-center',
+                                callback: function() {
+                                    $scope.loadAccountabilityDetails();
+                                }
+                            });
+                        } else {
+                            bootbox.alert('<i class="fa fa-exclamation-triangle"></i> ' + response.data.message);
+                        }
+                    }).catch(function(error) {
+                        loadingDialog.modal('hide');
+                        console.error('Error receiving assessment:', error);
+                        bootbox.alert('<i class="fa fa-exclamation-triangle"></i> Failed to receive assessment. Please try again.');
+                    });
+                }
+            }
+        });
+    };
+    
+    // Revert Assessment Approval
+    $scope.revertAssessmentApproval = function() {
+        if (!$scope.accountability || !$scope.accountability.id) {
+            bootbox.alert('<i class="fa fa-exclamation-triangle"></i> No accountability plan selected.');
+            return;
+        }
+
+        bootbox.prompt({
+            title: '<i class="fa fa-undo"></i> Revert Assessment',
+            message: 'Please provide a reason for reverting this assessment:',
+            inputType: 'textarea',
+            buttons: {
+                confirm: { label: 'Revert', className: 'btn-danger' },
+                cancel: { label: 'Cancel', className: 'btn-default' }
+            },
+            callback: function(remarks) {
+                if (remarks && remarks.trim() !== '') {
+                    var loadingDialog = bootbox.dialog({
+                        message: '<div style="text-align: center;"><i class="fa fa-spinner fa-spin" style="font-size: 24px;"></i><br><br>Reverting assessment...</div>',
+                        closeButton: false
+                    });
+
+                    var data = {
+                        accountabilityId: $scope.accountability.id,
+                        desired_result: $scope.accountability.desired_result,
+                        desired_result_remarks: $scope.accountability.desired_result_remarks,
+                        guidelines: $scope.accountability.guidelines,
+                        guideline_remarks: $scope.accountability.guideline_remarks,
+                        resources: $scope.accountability.resources,
+                        resources_remarks: $scope.accountability.resources_remarks,
+                        accountability: $scope.accountability.accountability,
+                        accountability_remarks: $scope.accountability.accountability_remarks,
+                        consequence: $scope.accountability.consequence,
+                        consequence_remarks: $scope.accountability.consequence_remarks,
+                        negative: $scope.accountability.negative,
+                        negative_remarks: $scope.accountability.negative_remarks,
+                        overall_comments: $scope.accountability.overall_comments,
+                        status: 'DR',
+                        acc_reverted_remarks: remarks,
+                        acc_reverted_by: authService.authentication.userAccount
+                    };
+
+                    adminFactory.updateAccountabilityAssessment(data).then(function(response) {
+                        loadingDialog.modal('hide');
+                        
+                        if (response.data.status === 'success') {
+                            bootbox.alert({
+                                message: '<div style="text-align: center;"><i class="fa fa-check-circle" style="font-size: 48px; color: #f0ad4e;"></i><br><br><strong>Success!</strong><br><br>Assessment reverted to draft.</div>',
+                                className: 'text-center',
+                                callback: function() {
+                                    $scope.loadAccountabilityDetails();
+                                }
+                            });
+                        } else {
+                            bootbox.alert('<i class="fa fa-exclamation-triangle"></i> ' + response.data.message);
+                        }
+                    }).catch(function(error) {
+                        loadingDialog.modal('hide');
+                        console.error('Error reverting assessment:', error);
+                        bootbox.alert('<i class="fa fa-exclamation-triangle"></i> Failed to revert assessment. Please try again.');
+                    });
+                }
+            }
+        });
+    };
+    
+    // Update Assessment Data (without changing status)
+    $scope.updateAssessmentData = function() {
+        if (!$scope.accountability || !$scope.accountability.id) {
+            bootbox.alert('<i class="fa fa-exclamation-triangle"></i> No accountability plan selected.');
+            return;
+        }
+
+        bootbox.confirm({
+            message: '<i class="fa fa-question-circle"></i> Are you sure you want to update this assessment data?',
+            buttons: {
+                confirm: { label: '<i class="fa fa-refresh"></i> Yes, Update', className: 'btn-info' },
+                cancel: { label: 'Cancel', className: 'btn-default' }
+            },
+            callback: function(result) {
+                if (result) {
+                    var loadingDialog = bootbox.dialog({
+                        message: '<div style="text-align: center;"><i class="fa fa-spinner fa-spin" style="font-size: 24px;"></i><br><br>Updating data...</div>',
+                        closeButton: false
+                    });
+
+                    var data = {
+                        accountabilityId: $scope.accountability.id,
+                        desired_result: $scope.accountability.desired_result,
+                        desired_result_remarks: $scope.accountability.desired_result_remarks,
+                        guidelines: $scope.accountability.guidelines,
+                        guideline_remarks: $scope.accountability.guideline_remarks,
+                        resources: $scope.accountability.resources,
+                        resources_remarks: $scope.accountability.resources_remarks,
+                        accountability: $scope.accountability.accountability,
+                        accountability_remarks: $scope.accountability.accountability_remarks,
+                        consequence: $scope.accountability.consequence,
+                        consequence_remarks: $scope.accountability.consequence_remarks,
+                        negative: $scope.accountability.negative,
+                        negative_remarks: $scope.accountability.negative_remarks,
+                        overall_comments: $scope.accountability.overall_comments,
+                        status: $scope.accountability.acc_status,
+                        updatedBy: authService.authentication.userAccount
+                    };
+
+                    adminFactory.updateAccountabilityAssessment(data).then(function(response) {
+                        loadingDialog.modal('hide');
+                        
+                        if (response.data.status === 'success') {
+                            bootbox.alert({
+                                message: '<div style="text-align: center;"><i class="fa fa-check-circle" style="font-size: 48px; color: #5cb85c;"></i><br><br><strong>Success!</strong><br><br>Assessment data updated successfully.</div>',
+                                className: 'text-center',
+                                callback: function() {
+                                    $scope.loadAccountabilityDetails();
+                                }
+                            });
+                        } else {
+                            bootbox.alert('<i class="fa fa-exclamation-triangle"></i> ' + response.data.message);
+                        }
+                    }).catch(function(error) {
+                        loadingDialog.modal('hide');
+                        console.error('Error updating assessment data:', error);
+                        bootbox.alert('<i class="fa fa-exclamation-triangle"></i> Failed to update assessment data. Please try again.');
+                    });
+                }
+            }
+        });
+    };
+    
+    // Revert Assessment to Draft
+    $scope.revertAssessmentToDraft = function() {
+        if (!$scope.accountability || !$scope.accountability.id) {
+            bootbox.alert('<i class="fa fa-exclamation-triangle"></i> No accountability plan selected.');
+            return;
+        }
+
+        bootbox.prompt({
+            title: '<i class="fa fa-undo"></i> Revert Assessment to Draft',
+            message: 'Please provide a reason for reverting this assessment:',
+            inputType: 'textarea',
+            buttons: {
+                confirm: { label: 'Revert', className: 'btn-danger' },
+                cancel: { label: 'Cancel', className: 'btn-default' }
+            },
+            callback: function(remarks) {
+                if (remarks && remarks.trim() !== '') {
+                    var loadingDialog = bootbox.dialog({
+                        message: '<div style="text-align: center;"><i class="fa fa-spinner fa-spin" style="font-size: 24px;"></i><br><br>Reverting to draft...</div>',
+                        closeButton: false
+                    });
+
+                    var data = {
+                        accountabilityId: $scope.accountability.id,
+                        desired_result: $scope.accountability.desired_result,
+                        desired_result_remarks: $scope.accountability.desired_result_remarks,
+                        guidelines: $scope.accountability.guidelines,
+                        guideline_remarks: $scope.accountability.guideline_remarks,
+                        resources: $scope.accountability.resources,
+                        resources_remarks: $scope.accountability.resources_remarks,
+                        accountability: $scope.accountability.accountability,
+                        accountability_remarks: $scope.accountability.accountability_remarks,
+                        consequence: $scope.accountability.consequence,
+                        consequence_remarks: $scope.accountability.consequence_remarks,
+                        negative: $scope.accountability.negative,
+                        negative_remarks: $scope.accountability.negative_remarks,
+                        overall_comments: $scope.accountability.overall_comments,
+                        status: 'DR',
+                        acc_reverted_remarks: remarks,
+                        acc_reverted_by: authService.authentication.userAccount
+                    };
+
+                    adminFactory.updateAccountabilityAssessment(data).then(function(response) {
+                        loadingDialog.modal('hide');
+                        
+                        if (response.data.status === 'success') {
+                            bootbox.alert({
+                                message: '<div style="text-align: center;"><i class="fa fa-check-circle" style="font-size: 48px; color: #f0ad4e;"></i><br><br><strong>Success!</strong><br><br>Assessment reverted to draft.</div>',
+                                className: 'text-center',
+                                callback: function() {
+                                    $scope.loadAccountabilityDetails();
+                                }
+                            });
+                        } else {
+                            bootbox.alert('<i class="fa fa-exclamation-triangle"></i> ' + response.data.message);
+                        }
+                    }).catch(function(error) {
+                        loadingDialog.modal('hide');
+                        console.error('Error reverting assessment:', error);
+                        bootbox.alert('<i class="fa fa-exclamation-triangle"></i> Failed to revert assessment. Please try again.');
+                    });
+                }
+            }
+        });
+    };
+    
+    // Submit Assessment for Approval
+    $scope.submitAssessmentForApproval = function() {
+        if (!$scope.accountability || !$scope.accountability.id) {
+            bootbox.alert('<i class="fa fa-exclamation-triangle"></i> No accountability plan selected.');
+            return;
+        }
+
+        bootbox.confirm({
+            message: '<i class="fa fa-question-circle"></i> Are you sure you want to submit this accountability assessment for approval?',
+            buttons: {
+                confirm: { label: '<i class="fa fa-check-circle"></i> Yes, Submit for Approval', className: 'btn-success' },
+                cancel: { label: 'Cancel', className: 'btn-default' }
+            },
+            callback: function(result) {
+                if (result) {
+                    var loadingDialog = bootbox.dialog({
+                        message: '<div style="text-align: center;"><i class="fa fa-spinner fa-spin" style="font-size: 24px;"></i><br><br>Submitting for approval...</div>',
+                        closeButton: false
+                    });
+
+                    var data = {
+                        accountabilityId: $scope.accountability.id,
+                        desired_result: $scope.accountability.desired_result,
+                        desired_result_remarks: $scope.accountability.desired_result_remarks,
+                        guidelines: $scope.accountability.guidelines,
+                        guideline_remarks: $scope.accountability.guideline_remarks,
+                        resources: $scope.accountability.resources,
+                        resources_remarks: $scope.accountability.resources_remarks,
+                        accountability: $scope.accountability.accountability,
+                        accountability_remarks: $scope.accountability.accountability_remarks,
+                        consequence: $scope.accountability.consequence,
+                        consequence_remarks: $scope.accountability.consequence_remarks,
+                        negative: $scope.accountability.negative,
+                        negative_remarks: $scope.accountability.negative_remarks,
+                        overall_comments: $scope.accountability.overall_comments,
+                        status: 'FA',
+                        updatedBy: authService.authentication.userAccount
+                    };
+
+                    adminFactory.updateAccountabilityAssessment(data).then(function(response) {
+                        loadingDialog.modal('hide');
+                        
+                        if (response.data.status === 'success') {
+                            bootbox.alert({
+                                message: '<div style="text-align: center;"><i class="fa fa-check-circle" style="font-size: 48px; color: #5cb85c;"></i><br><br><strong>Success!</strong><br><br>Assessment submitted for approval successfully.</div>',
+                                className: 'text-center',
+                                callback: function() {
+                                    $scope.loadAccountabilityDetails();
+                                }
+                            });
+                        } else {
+                            bootbox.alert('<i class="fa fa-exclamation-triangle"></i> ' + response.data.message);
+                        }
+                    }).catch(function(error) {
+                        loadingDialog.modal('hide');
+                        console.error('Error submitting assessment for approval:', error);
+                        bootbox.alert('<i class="fa fa-exclamation-triangle"></i> Failed to submit assessment for approval. Please try again.');
+                    });
+                }
+            }
+        });
+    };
+    
+    // Save Accountability Assessment
+    $scope.saveAccountabilityAssessment = function() {
+        if (!$scope.accountability || !$scope.accountability.id) {
+            bootbox.alert('<i class="fa fa-exclamation-triangle"></i> No accountability plan selected.');
+            return;
+        }
+
+        bootbox.confirm({
+            message: '<i class="fa fa-question-circle"></i> Are you sure you want to submit this accountability assessment for evaluation?',
+            buttons: {
+                confirm: { label: '<i class="fa fa-paper-plane"></i> Yes, Submit', className: 'btn-primary' },
+                cancel: { label: 'Cancel', className: 'btn-default' }
+            },
+            callback: function(result) {
+                if (result) {
+                    var loadingDialog = bootbox.dialog({
+                        message: '<div style="text-align: center;"><i class="fa fa-spinner fa-spin" style="font-size: 24px;"></i><br><br>Submitting for evaluation...</div>',
+                        closeButton: false
+                    });
+
+                    var data = {
+                        accountabilityId: $scope.accountability.id,
+                        desired_result: $scope.accountability.desired_result,
+                        desired_result_remarks: $scope.accountability.desired_result_remarks,
+                        guidelines: $scope.accountability.guidelines,
+                        guideline_remarks: $scope.accountability.guideline_remarks,
+                        resources: $scope.accountability.resources,
+                        resources_remarks: $scope.accountability.resources_remarks,
+                        accountability: $scope.accountability.accountability,
+                        accountability_remarks: $scope.accountability.accountability_remarks,
+                        consequence: $scope.accountability.consequence,
+                        consequence_remarks: $scope.accountability.consequence_remarks,
+                        negative: $scope.accountability.negative,
+                        negative_remarks: $scope.accountability.negative_remarks,
+                        overall_comments: $scope.accountability.overall_comments,
+                        status: 'FE',
+                        updatedBy: authService.authentication.userAccount
+                    };
+
+                    adminFactory.updateAccountabilityAssessment(data).then(function(response) {
+                        loadingDialog.modal('hide');
+                        
+                        if (response.data.status === 'success') {
+                            bootbox.alert({
+                                message: '<div style="text-align: center;"><i class="fa fa-check-circle" style="font-size: 48px; color: #5cb85c;"></i><br><br><strong>Success!</strong><br><br>Assessment submitted for evaluation successfully.</div>',
+                                className: 'text-center',
+                                callback: function() {
+                                    $scope.loadAccountabilityDetails();
+                                }
+                            });
+                        } else {
+                            bootbox.alert('<i class="fa fa-exclamation-triangle"></i> ' + response.data.message);
+                        }
+                    }).catch(function(error) {
+                        loadingDialog.modal('hide');
+                        console.error('Error submitting accountability assessment:', error);
+                        bootbox.alert('<i class="fa fa-exclamation-triangle"></i> Failed to submit accountability assessment. Please try again.');
+                    });
+                }
+            }
+        });
+    };
+    
+    // Print accountability form
+    $scope.printAccountability = function() {
+        document.body.classList.add('print-accountability');
+        window.print();
+        setTimeout(function() {
+            document.body.classList.remove('print-accountability');
+        }, 100);
+    };
+    
+    // Initialize
+    $scope.loadAccountabilityDetails();
+}]);
+
+// Training Accountability List Controller
+app.controller('trainingAccountabilityListController', ['$scope', '$state', 'adminFactory', 'authService',
+    function($scope, $state, adminFactory, authService) {
+    
+    console.log('trainingAccountabilityListController loaded');
+    
+    // Initialize scope variables
+    $scope.myAccountabilityRecords = [];
+    $scope.personnelAccountabilityRecords = [];
+    $scope.authentication = authService.authentication;
+    $scope.activeTab = 'myAccountability';
+    $scope.myAccountabilityCount = 0;
+    $scope.personnelAccountabilityCount = 0;
+    
+    // Search and filter models
+    $scope.searchMyAccountability = '';
+    $scope.searchPersonnelAccountability = '';
+    $scope.myAccountabilityStatusFilter = '';
+    $scope.personnelAccountabilityStatusFilter = '';
+    
+    // Initialize
+    $scope.init = function() {
+        console.log('Training Accountability List Controller initialized');
+        console.log('Current user:', $scope.authentication.userAccount);
+        $scope.loadMyAccountability();
+        
+        // Load personnel accountability if user is a head
+        if ($scope.authentication.isDivisionHead || $scope.authentication.isSectionHead || $scope.authentication.isDepartmentHead) {
+            $scope.loadPersonnelAccountability();
+        }
+    };
+    
+    // Set active tab
+    $scope.setActiveTab = function(tab, event) {
+        if (event) {
+            event.preventDefault();
+        }
+        $scope.activeTab = tab;
+        console.log('Active tab changed to:', tab);
+    };
+    
+    // Load my accountability records
+    $scope.loadMyAccountability = function() {
+        console.log('Loading my accountability records...');
+        
+        adminFactory.getMyAccountability($scope.authentication.userAccount)
+            .then(function(response) {
+                if (response.data && !response.data.error) {
+                    $scope.myAccountabilityRecords = response.data;
+                    $scope.myAccountabilityCount = $scope.myAccountabilityRecords.length;
+                    console.log('My accountability records loaded:', $scope.myAccountabilityRecords);
+                } else {
+                    $scope.myAccountabilityRecords = [];
+                    $scope.myAccountabilityCount = 0;
+                    console.error('Error loading accountability records:', response.data ? response.data.error : 'Unknown error');
+                }
+            }, function(error) {
+                console.error('Error loading accountability records:', error);
+                $scope.myAccountabilityRecords = [];
+                $scope.myAccountabilityCount = 0;
+            });
+    };
+    
+    // Load personnel accountability records
+    $scope.loadPersonnelAccountability = function() {
+        console.log('Loading personnel accountability records...');
+        
+        adminFactory.getPersonnelAccountability($scope.authentication.userAccount)
+            .then(function(response) {
+                if (response.data && !response.data.error) {
+                    $scope.personnelAccountabilityRecords = response.data;
+                    $scope.personnelAccountabilityCount = $scope.personnelAccountabilityRecords.length;
+                    console.log('Personnel accountability records loaded:', $scope.personnelAccountabilityRecords);
+                } else {
+                    $scope.personnelAccountabilityRecords = [];
+                    $scope.personnelAccountabilityCount = 0;
+                    console.error('Error loading personnel accountability records:', response.data ? response.data.error : 'Unknown error');
+                }
+            }, function(error) {
+                console.error('Error loading personnel accountability records:', error);
+                $scope.personnelAccountabilityRecords = [];
+                $scope.personnelAccountabilityCount = 0;
+            });
+    };
+    
+    // View accountability details
+    $scope.viewAccountability = function(accountabilityId) {
+        console.log('Viewing accountability:', accountabilityId);
+        // Navigate to accountability form page
+        $state.go('accountability-plan-form', { accountabilityId: accountabilityId, mode: 'view' });
+    };
+    
+    // Fill accountability form
+    $scope.fillAccountability = function(accountabilityId) {
+        console.log('Filling accountability:', accountabilityId);
+        // Navigate to accountability form page
+        $state.go('accountability-plan-form', { accountabilityId: accountabilityId, mode: 'edit' });
+    };
+    
+    // Review personnel accountability
+    $scope.reviewAccountability = function(accountabilityId) {
+        console.log('Reviewing accountability:', accountabilityId);
+        // Navigate to accountability form page for review
+        $state.go('accountability-plan-form', { accountabilityId: accountabilityId, mode: 'review' });
+    };
+    
+    // Get status class for label styling
+    $scope.getStatusClass = function(status) {
+        if (!status) return 'label-default';
+        
+        switch(status.toLowerCase()) {
+            case 'pending':
+                return 'label-warning';
+            case 'submitted':
+                return 'label-info';
+            case 'approved':
+                return 'label-success';
+            case 'rejected':
+                return 'label-danger';
+            default:
+                return 'label-default';
+        }
+    };
+    
+    // Get status display text
+    $scope.getStatusDisplayText = function(status) {
+        if (!status) return 'Unknown';
+        
+        switch(status.toLowerCase()) {
+            case 'pending':
+                return 'Pending';
+            case 'submitted':
+                return 'Submitted';
+            case 'approved':
+                return 'Approved';
+            case 'rejected':
+                return 'Rejected';
+            default:
+                return status;
+        }
+    };
+    
+    // Format schedule dates for display (e.g., "January 5,6,7 & March 9,10")
+    $scope.formatScheduleDates = function(dateString) {
+        if (!dateString) {
+            return 'No dates';
+        }
+        
+        var monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
+                          'July', 'August', 'September', 'October', 'November', 'December'];
+        
+        var dates = dateString.split(',').map(function(d) {
+            return d.trim();
+        }).filter(function(d) {
+            return d.length > 0;
+        });
+        
+        if (dates.length === 0) {
+            return 'No dates';
+        }
+        
+        // Group dates by month
+        var monthMap = {};
+        dates.forEach(function(dateStr) {
+            var dateObj = new Date(dateStr);
+            if (isNaN(dateObj.getTime())) return;
+            var m = dateObj.getMonth();
+            var day = dateObj.getDate();
+            monthMap[m] = monthMap[m] || [];
+            if (monthMap[m].indexOf(day) === -1) {
+                monthMap[m].push(day);
+            }
+        });
+        
+        var months = Object.keys(monthMap).map(function(k) { return parseInt(k, 10); });
+        if (months.length === 0) return 'No dates';
+        
+        months.sort(function(a, b) { return a - b; });
+        
+        var parts = months.map(function(m) {
+            var days = monthMap[m];
+            days.sort(function(a, b) { return a - b; });
+            return monthNames[m] + ' ' + days.join(',');
+        });
+        
+        return parts.join(' & ');
+    };
+    
+    // Get DR Status class for label styling
+    $scope.getDRStatusClass = function(status) {
+        if (!status) return 'label-default';
+        
+        switch(status.toUpperCase()) {
+            case 'D':
+                return 'label-warning';
+            case 'DR':
+                return 'label-default';
+            case 'FD':
+                return 'label-info';
+            case 'FA':
+                return 'label-primary';
+            case 'FR':
+                return 'label-info';
+            case 'X':
+                return 'label-success';
+            default:
+                return 'label-default';
+        }
+    };
+    
+    // Get DR Status display text
+    $scope.getDRStatusText = function(status) {
+        if (!status) return 'Unknown';
+        
+        switch(status.toUpperCase()) {
+            case 'D':
+                return 'For Submission';
+            case 'DR':
+                return 'Draft';
+            case 'FD':
+                return 'For Discussion';
+            case 'FA':
+                return 'For Approval';
+            case 'FR':
+                return 'For Receiving';
+            case 'X':
+                return 'Approved';
+            default:
+                return status;
+        }
+    };
+    
+    // Get Accountability Status class for label styling
+    $scope.getAccStatusClass = function(status) {
+        if (!status) return 'label-default';
+        
+        switch(status.toUpperCase()) {
+            case 'D':
+                return 'label-warning';
+            case 'FA':
+                return 'label-primary';
+            case 'FR':
+                return 'label-info';
+            case 'X':
+                return 'label-success';
+            default:
+                return 'label-default';
+        }
+    };
+    
+    // Get Accountability Status display text
+    $scope.getAccStatusText = function(status) {
+        if (!status) return 'Unknown';
+        
+        switch(status.toUpperCase()) {
+            case 'D':
+                return 'For Evaluation';
+            case 'FA':
+                return 'For Approval';
+            case 'FR':
+                return 'For Receiving';
+            case 'X':
+                return 'Approved';
+            default:
+                return status;
+        }
     };
     
     // Initialize on load

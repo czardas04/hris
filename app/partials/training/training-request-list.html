@@ -1,5 +1,5 @@
 <!-- Training Request List - Created: December 29, 2025 -->
-<div align="right">
+<div align="right" class="container-fluid">
     <button class="btn btn-primary btn-sm" ng-click="addNewRequest()">
         <i class="glyphicon glyphicon-file"></i> New Training Request
     </button>
@@ -86,7 +86,7 @@
                                         </button>
 
                                         <!-- Approved status: Show View only -->
-                                        <button class="btn btn-success btn-xs" ng-click="viewRequest(request.id)" title="View" ng-if="request.status == 'A'">
+                                        <button class="btn btn-primary btn-xs" ng-click="viewRequest(request.id)" title="View" ng-if="request.status == 'A'">
                                             &nbsp View &nbsp
                                         </button>
                                     </td>

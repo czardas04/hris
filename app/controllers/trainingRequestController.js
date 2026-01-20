@@ -235,12 +235,12 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
                 $scope.trainingRequests = response.data;
             } else {
                 console.error('Error loading training requests:', response.data.error);
-                alert('Failed to load training requests. Please try again.');
+                bootbox.alert('Failed to load training requests. Please try again.');
             }
             $scope.loading = false;
         }, function(error) {
             console.error('Error:', error);
-            alert('Failed to load training requests. Please check your connection.');
+            bootbox.alert('Failed to load training requests. Please check your connection.');
             $scope.loading = false;
         });
     };
@@ -362,7 +362,7 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
                 }
             } else {
                 console.error('Error loading training request:', response.data.error);
-                alert('Failed to load training request. Please try again.');
+                bootbox.alert('Failed to load training request. Please try again.');
                 $state.go('training-request-list');
             }
             
@@ -378,7 +378,7 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
             $scope.loading = false;
         }, function(error) {
             console.error('Error:', error);
-            alert('Failed to load training request. Please check your connection.');
+            bootbox.alert('Failed to load training request. Please check your connection.');
             $scope.loading = false;
         });
     };
@@ -403,15 +403,15 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
         if (confirm('Are you sure you want to delete the training request for "' + courseName + '"?')) {
             adminFactory.deleteTrainingRequest(id).then(function(response) {
                 if (response.data && response.data.success) {
-                    alert('Training request deleted successfully!');
+                    bootbox.alert('Training request deleted successfully!');
                     $scope.loadTrainingRequests();
                 } else {
                     console.error('Error deleting training request:', response.data.error);
-                    alert('Failed to delete training request. Please try again.');
+                    bootbox.alert('Failed to delete training request. Please try again.');
                 }
             }, function(error) {
                 console.error('Error:', error);
-                alert('Failed to delete training request. Please check your connection.');
+                bootbox.alert('Failed to delete training request. Please check your connection.');
             });
         }
     };
@@ -426,22 +426,22 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
                     
                     adminFactory.updateTrainingRequest(request).then(function(updateResponse) {
                         if (updateResponse.data && updateResponse.data.success) {
-                            alert('Training request recommendation withdrawn successfully and reverted to Draft.');
+                            bootbox.alert('Training request recommendation withdrawn successfully and reverted to Draft.');
                             $scope.loadTrainingRequests();
                         } else {
                             console.error('Error withdrawing training request:', updateResponse.data.error);
-                            alert('Failed to withdraw training request. Please try again.');
+                            bootbox.alert('Failed to withdraw training request. Please try again.');
                         }
                     }, function(error) {
                         console.error('Error:', error);
-                        alert('Failed to withdraw training request. Please check your connection.');
+                        bootbox.alert('Failed to withdraw training request. Please check your connection.');
                     });
                 } else {
-                    alert('Failed to load training request details.');
+                    bootbox.alert('Failed to load training request details.');
                 }
             }, function(error) {
                 console.error('Error:', error);
-                alert('Failed to load training request. Please check your connection.');
+                bootbox.alert('Failed to load training request. Please check your connection.');
             });
         }
     };
@@ -455,18 +455,18 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
     $scope.saveTrainingRequest = function(status) {
         // Validation
         if (!$scope.request.training_course) {
-            alert('Please enter the training course name.');
+            bootbox.alert('Please enter the training course name.');
             return;
         }
         
         if (!$scope.request.classification) {
-            alert('Please select a type of training.');
+            bootbox.alert('Please select a type of training.');
             return;
         }
         
         // Validate division selection for department heads
         if ($scope.isDepartmentHead && !$scope.selection.division) {
-            alert('Please select a division.');
+            bootbox.alert('Please select a division.');
             return;
         }
 
@@ -499,16 +499,9 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
     
     function processSaveRequest(requestStatus) {
         $scope.loading = true;
-
-        // Set status: 'D' for Draft, 'R' for Recommended (when submitting)
-        $scope.request.status = requestStatus;
         
-        // Set recommended_date only when submitting (status 'R')
-        if (requestStatus === 'R') {
-            $scope.request.recommended_date = new Date().toISOString();
-        }
-        
-        // Proceed with saving
+        // Proceed with saving - do NOT update $scope.request.status here
+        // to prevent UI from showing approval buttons before redirect
         saveRequestWithApprovals();
         
         function saveRequestWithApprovals() {
@@ -522,92 +515,106 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
             console.log('$scope.request.endorsed_by:', $scope.request.endorsed_by);
             console.log('$scope.request.approved_by:', $scope.request.approved_by);
             
-            // Ensure approval fields are set in request object from scope
-            $scope.request.recommended_by = $scope.recommended_by || $scope.request.recommended_by;
-            $scope.request.endorsed_by = $scope.endorsed_by || $scope.request.endorsed_by;
-            $scope.request.approved_by = $scope.approved_by || $scope.request.approved_by;
+            // Create a copy of the request to send to API
+            // This prevents updating the UI before redirect
+            var requestData = angular.copy($scope.request);
+            
+            // Set status and date in the copy for API
+            requestData.status = requestStatus;
+            if (requestStatus === 'R') {
+                requestData.recommended_date = new Date().toISOString();
+            }
+            
+            // Ensure approval fields are set in request data from scope
+            requestData.recommended_by = $scope.recommended_by || requestData.recommended_by;
+            requestData.endorsed_by = $scope.endorsed_by || requestData.endorsed_by;
+            requestData.approved_by = $scope.approved_by || requestData.approved_by;
             
             // Debug: Log what we have after copying
             console.log('=== AFTER COPYING ===');
-            console.log('$scope.request.recommended_by:', $scope.request.recommended_by);
-            console.log('$scope.request.endorsed_by:', $scope.request.endorsed_by);
-            console.log('$scope.request.approved_by:', $scope.request.approved_by);
-            console.log('Full request object:', $scope.request);
+            console.log('requestData.recommended_by:', requestData.recommended_by);
+            console.log('requestData.endorsed_by:', requestData.endorsed_by);
+            console.log('requestData.approved_by:', requestData.approved_by);
+            console.log('Full request object:', requestData);
 
             // Determine if we're inserting or updating
             if ($scope.requestId === 'new') {
                 // Set created_by to current username
-                $scope.request.created_by = authService.authentication.userAccount;
+                requestData.created_by = authService.authentication.userAccount;
                 
                 // Add division/department/section info from selected division
                 if ($scope.selection.division) {
-                    $scope.request.div_id = $scope.selection.division.id || $scope.selection.division.div_id;
-                    $scope.request.dept_id = $scope.selection.division.dept_id || null;
-                    $scope.request.sect_id = $scope.selection.division.sect_id || null;
-                    $scope.request.comp_id = 9; // Default company ID
+                    requestData.div_id = $scope.selection.division.id || $scope.selection.division.div_id;
+                    requestData.dept_id = $scope.selection.division.dept_id || null;
+                    requestData.sect_id = $scope.selection.division.sect_id || null;
+                    requestData.comp_id = 9; // Default company ID
                 }
                 
                 // Convert time Date object back to string for database
                 if ($scope.newFormattedTime) {
-                    $scope.request.training_time = dateToTimeString($scope.newFormattedTime);
+                    requestData.training_time = dateToTimeString($scope.newFormattedTime);
                 }
                 
                 // Format participants as comma-separated emp_codes
                 if ($scope.requestParticipants && $scope.requestParticipants.length > 0) {
-                    $scope.request.participants = $scope.requestParticipants.map(function(p) {
+                    requestData.participants = $scope.requestParticipants.map(function(p) {
                         return p.emp_code;
                     }).join(',');
                 } else {
-                    $scope.request.participants = '';
+                    requestData.participants = '';
                 }
                 
                 // Insert new request
-                adminFactory.insertTrainingRequest($scope.request).then(function(response) {
+                adminFactory.insertTrainingRequest(requestData).then(function(response) {
                     if (response.data && response.data.success) {
                         var message = requestStatus === 'D' ? 'Training request saved as draft!' : 'Training request submitted and recommended successfully!';
-                        alert(message);
-                        $state.go('training-request-list');
+                        bootbox.alert(message, function() {
+                            $state.go('training-request-list');
+                        });
+                        // Keep loading = true to prevent UI updates before redirect
                     } else {
                         console.error('Error creating training request:', response.data.error);
-                        alert('Failed to create training request. Please try again.');
+                        bootbox.alert('Failed to create training request. Please try again.');
+                        $scope.loading = false;
                     }
-                    $scope.loading = false;
                 }, function(error) {
                     console.error('Error:', error);
-                    alert('Failed to create training request. Please check your connection.');
+                    bootbox.alert('Failed to create training request. Please check your connection.');
                     $scope.loading = false;
                 });
             } else {
                 // Update existing request (e.g., changing draft to recommended)
-                $scope.request.id = $scope.requestId;
+                requestData.id = $scope.requestId;
                 
                 // Convert time Date object back to string for database
                 if ($scope.newFormattedTime) {
-                    $scope.request.training_time = dateToTimeString($scope.newFormattedTime);
+                    requestData.training_time = dateToTimeString($scope.newFormattedTime);
                 }
                 
                 // Format participants as comma-separated emp_codes
                 if ($scope.requestParticipants && $scope.requestParticipants.length > 0) {
-                    $scope.request.participants = $scope.requestParticipants.map(function(p) {
+                    requestData.participants = $scope.requestParticipants.map(function(p) {
                         return p.emp_code;
                     }).join(',');
                 } else {
-                    $scope.request.participants = '';
+                    requestData.participants = '';
                 }
                 
-                adminFactory.updateTrainingRequest($scope.request).then(function(response) {
+                adminFactory.updateTrainingRequest(requestData).then(function(response) {
                     if (response.data && response.data.success) {
                         var message = requestStatus === 'D' ? 'Training request saved as draft!' : 'Training request submitted and recommended successfully!';
-                        alert(message);
-                        $state.go('training-request-list');
+                        bootbox.alert(message, function() {
+                            $state.go('training-request-list');
+                        });
+                        // Keep loading = true to prevent UI updates before redirect
                     } else {
                         console.error('Error updating training request:', response.data.error);
-                        alert('Failed to update training request. Please try again.');
+                        bootbox.alert('Failed to update training request. Please try again.');
+                        $scope.loading = false;
                     }
-                    $scope.loading = false;
                 }, function(error) {
                     console.error('Error:', error);
-                    alert('Failed to update training request. Please check your connection.');
+                    bootbox.alert('Failed to update training request. Please check your connection.');
                     $scope.loading = false;
                 });
             }
@@ -618,12 +625,12 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
     $scope.updateTrainingRequest = function() {
         // Validation
         if (!$scope.request.training_course) {
-            alert('Please enter the training course name.');
+            bootbox.alert('Please enter the training course name.');
             return;
         }
         
         if (!$scope.request.classification) {
-            alert('Please select a type of training.');
+            bootbox.alert('Please select a type of training.');
             return;
         }
 
@@ -672,16 +679,17 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
         
         adminFactory.updateTrainingRequest($scope.request).then(function(response) {
             if (response.data && response.data.success) {
-                alert('Training request updated successfully!');
+                bootbox.alert('Training request updated successfully!');
                 $state.go('training-request-list');
+                // Keep loading = true to prevent UI updates before redirect
             } else {
                 console.error('Error updating training request:', response.data.error);
-                alert('Failed to update training request. Please try again.');
+                bootbox.alert('Failed to update training request. Please try again.');
+                $scope.loading = false;
             }
-            $scope.loading = false;
         }, function(error) {
             console.error('Error:', error);
-            alert('Failed to update training request. Please check your connection.');
+            bootbox.alert('Failed to update training request. Please check your connection.');
             $scope.loading = false;
         });
     }
@@ -709,6 +717,26 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
 
     // Print form function
     $scope.printForm = function() {
+        // Fetch footer based on comp_id first
+        adminFactory.getTrainingFormFooters().then(function(response) {
+            var footer = null;
+            if (response.data && Array.isArray(response.data)) {
+                // Find footer matching the request's comp_id
+                footer = response.data.find(function(f) {
+                    return f.comp_id == $scope.request.comp_id;
+                });
+            }
+            
+            // Generate and open print window with footer
+            generatePrintWindow(footer);
+        }, function(error) {
+            console.error('Error loading footer:', error);
+            // Continue with print even if footer fails to load
+            generatePrintWindow(null);
+        });
+    };
+    
+    function generatePrintWindow(footer) {
         var printWindow = window.open('', '', 'width=900,height=700');
         
         // Helper function to format date
@@ -718,36 +746,76 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
             return d.toLocaleDateString();
         }
         
+        // Helper function to format time as HH:MM
+        function formatTime(timeStr) {
+            if (!timeStr) return '';
+            // Extract only HH:MM from time string (removes seconds if present)
+            var cleanTime = String(timeStr).trim().substring(0, 5);
+            return cleanTime;
+        }
+        
+        // Determine company logo and details based on comp_id
+        // Get base URL more reliably - use absolute path from root
+        var protocol = window.location.protocol;
+        var host = window.location.host;
+        var baseUrl = protocol + '//' + host + '/HRIS-Plus-Version-2.0';
+        
+        var companyLogo = baseUrl + '/contents/images/aspac.png'; // default
+        var companyName = 'ASPAC INTERNATIONAL INC.';
+        var companyAddress = 'KAINGIN ROAD MULTINATIONAL VILLAGE';
+        
+        if ($scope.request.comp_id == '9' || $scope.request.comp_id == 9) {
+            companyLogo = baseUrl + '/contents/images/aspac.png';
+            companyName = 'ASPAC INTERNATIONAL INC.';
+            companyAddress = 'KAINGIN ROAD MULTINATIONAL VILLAGE';
+        } else if ($scope.request.comp_id == '10' || $scope.request.comp_id == 10) {
+            companyLogo = baseUrl + '/contents/images/superhawk.png';
+            companyName = 'SUPERHAWK LOGISTICS, INC.';
+            companyAddress = 'LIIP MAMPLASAN, BIÑAN, LAGUNA';
+        } else if ($scope.request.comp_id == '11' || $scope.request.comp_id == 11) {
+            companyLogo = baseUrl + '/contents/images/alkhemy.png';
+            companyName = 'ALKHEMY PROPERTIES INC.';
+            companyAddress = '';
+        } else if ($scope.request.comp_id == '12' || $scope.request.comp_id == 12) {
+            companyLogo = baseUrl + '/contents/images/aspac.png';
+            companyName = 'ASPAC WORLDWIDE LOGISTICS INC.';
+            companyAddress = '';
+        }
+        
+        console.log('Print Logo URL:', companyLogo);
+        console.log('Company ID:', $scope.request.comp_id);
+        
         // Build the print HTML
         var printHtml = '<html><head><style>' +
-            '@page { size: letter; margin: 0.4in; }' +
-            'body { font-family: Calibri, sans-serif; font-size: 10pt; margin: 0; padding: 0; }' +
+            '@page { size: letter; margin: 0.5in; }' +
+            'body { font-family: Calibri, sans-serif; font-size: 9pt; margin: 0; padding: 0; line-height: 1.2; }' +
             'table { width: 100%; border-collapse: collapse; margin-bottom: 3px; }' +
-            'td { padding: 1px 3px; vertical-align: top; }' +
+            'td { padding: 2px 3px; vertical-align: top; }' +
             '.header { text-align: center; margin-bottom: 10px; }' +
             '.header img { height: 40px; }' +
-            '.header h3 { margin: 1px 0; font-size: 12pt; font-weight: bold; }' +
-            '.header h4 { margin: 1px 0; font-size: 10pt; font-weight: normal; }' +
-            '.label { font-weight: bold; font-size: 10pt; display: inline-block; margin-right: 3px; }' +
-            '.underline { border-bottom: 1px solid #000; display: inline-block; min-width: 150px; padding: 0 2px; font-size: 10pt; }' +
-            '.field-row { margin-bottom: 5px; }' +
+            '.header h3 { margin: 3px 0; font-size: 11pt; font-weight: bold; }' +
+            '.header h4 { margin: 2px 0; font-size: 9pt; font-weight: normal; }' +
+            '.label { font-weight: bold; font-size: 11pt; display: inline-block; margin-right: 3px; }' +
+            '.underline { border-bottom: 1px solid #000; display: inline-block; min-width: 120px; padding: 0 2px; font-size: 11pt; }' +
+            '.field-row { margin-bottom: 4px; }' +
             '.checkbox { font-size: 12pt; margin-right: 2px; }' +
+            '.checkbox-text { font-size: 11pt; }' +
             '.thick-line { border: none; border-top: 2px solid #000; margin: 6px 0; }' +
-            '.participants-table { border: 1px solid #000; margin: 3px 0; border-collapse: collapse; }' +
-            '.participants-table td { border: 1px solid #000; padding: 4px 3px; font-size: 10pt; }' +
-            '.approval-section { margin-top: 10px; padding-top: 5px; }' +
-            '.approval-table td { text-align: center; padding: 5px 3px; font-size: 10pt; }' +
-            '.signature-line { border-bottom: 1px solid #000; margin: 20px 8px 3px 8px; min-height: 18px; }' +
-            '.requirements-section { border-top: 2px solid #000; padding-top: 8px; margin-top: 10px; }' +
-            '.footer { text-align: right; font-size: 8pt; margin-top: 10px; }' +
-            '.cost-label { font-weight: normal; font-size: 10pt; font-style: italic; }' +
+            '.participants-table { border: 1px solid #000; margin: 4px 0; border-collapse: collapse; }' +
+            '.participants-table td { border: 1px solid #000; padding: 3px 4px; font-size: 11pt; }' +
+            '.approval-section { margin-top: 6px; padding-top: 3px; }' +
+            '.approval-table td { text-align: center; padding: 3px 2px; font-size: 11pt; }' +
+            '.signature-line { border-bottom: 1px solid #000; margin: 10px 8px 2px 8px; min-height: 12px; }' +
+            '.requirements-section { border-top: 2px solid #000; padding-top: 5px; margin-top: 6px; }' +
+            '.footer { text-align: right; font-size: 7pt; margin-top: 105px; }' +
             '</style></head><body>';
         
         // Header
         printHtml += '<div class="header">';
-        printHtml += '<img src="contents/images/aspac-logo.png" alt="Logo" onerror="this.style.display=\'none\'">';
-        printHtml += '<h3>SUPERHAWK LOGISTICS, INC.</h3>';
-        printHtml += '<h4>HR & ADMIN DIVISION</h4>';
+        printHtml += '<img src="' + companyLogo + '" alt="Logo" onerror="this.style.display=\'none\'">';
+        printHtml += '<h3>' + companyName + '</h3>';
+       
+        printHtml += '<h4>HR & ADMIN DIVISIONs</h4>';
         printHtml += '<h4><strong>TRAINING REQUEST FORM</strong></h4>';
         printHtml += '</div>';
         
@@ -762,7 +830,7 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
         var inHouseChecked = ($scope.request.classification === 'In-house') ? '☑' : '☐';
         var outsourcedChecked = ($scope.request.classification === 'Outsourced') ? '☑' : '☐';
         printHtml += '<table><tr>';
-        printHtml += '<td width="40%"><span class="label">Type of Training:</span> <span class="checkbox">' + inHouseChecked + '</span> In-house <span class="checkbox">' + outsourcedChecked + '</span> Outsourced</td>';
+        printHtml += '<td width="40%"><span class="label">Type of Training:</span> <span class="checkbox">' + inHouseChecked + '</span> <span class="checkbox-text">In-house</span> <span class="checkbox">' + outsourcedChecked + '</span> <span class="checkbox-text">Outsourced</span></td>';
         printHtml += '<td width="60%"><span class="label">Resource Person:</span> <span class="underline" style="min-width:280px;">' + ($scope.request.resource_person || '') + '</span></td>';
         printHtml += '</tr></table>';
         
@@ -777,32 +845,50 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
         // Thick separator line
         printHtml += '<hr class="thick-line">';
         
-        // Date of Training and Venue
-        printHtml += '<table><tr>';
-        printHtml += '<td width="50%"><span class="label">Date of Training:</span> from: <span class="underline" style="min-width:80px;">' + formatDate($scope.request.date_from) + '</span> to: <span class="underline" style="min-width:80px;">' + formatDate($scope.request.date_to) + '</span></td>';
-        printHtml += '<td width="50%"><span class="label">Venue:</span> <span class="underline" style="min-width:280px;">' + ($scope.request.venue || '') + '</span></td>';
-        printHtml += '</tr></table>';
+        // Single table with rowspan for Cost label
+        printHtml += '<table style="width:100%; border-collapse: collapse;">';
         
-        // Cost section
-        printHtml += '<table style="margin-top:5px;"><tr>';
-        printHtml += '<td width="100%"><span class="label">Cost:</span> <span class="cost-label" style="margin-left:15px;">Registration Fee:</span> ₱ <span class="underline" style="min-width:80px;">' + ($scope.request.reg_fee || '0.00') + '</span></td>';
-        printHtml += '</tr></table>';
+        // Row 1: Date of Training and Venue
+        printHtml += '<tr>';
+        printHtml += '<td colspan="3" style="width:50%; vertical-align:top;"><span class="label">Date of Training:</span> <span style="font-size:10pt;">from:</span> <span class="underline" style="min-width:80px;">' + formatDate($scope.request.date_from) + '</span> <span style="font-size:10pt;">to:</span> <span class="underline" style="min-width:80px;">' + formatDate($scope.request.date_to) + '</span></td>';
+        printHtml += '<td colspan="2" style="width:50%; vertical-align:top; white-space:nowrap;"><span class="label">Venue:</span> <span class="underline" style="width:100%; display:inline-block;">' + ($scope.request.venue || '') + '</span></td>';
+        printHtml += '</tr>';
         
-        printHtml += '<table><tr>';
-        printHtml += '<td width="33%"><span class="cost-label" style="margin-left:50px;">Transportation:</span> <span class="underline" style="min-width:80px;">' + ($scope.request.transportation || '0.00') + '</span></td>';
-        printHtml += '<td width="33%"><span class="label">Time:</span> <span class="underline" style="min-width:100px;">' + ($scope.request.training_time || '') + '</span></td>';
-        printHtml += '<td width="34%"></td>';
-        printHtml += '</tr></table>';
+        // Row 2: Cost label (rowspan 4) and Registration Fee
+        printHtml += '<tr>';
+        printHtml += '<td rowspan="4" style="width:10%; vertical-align:top; padding-top:5px;"><span class="label">Cost:</span></td>';
+        printHtml += '<td style="width:22%; padding-top:5px; padding-left:15px;"><span class="label">Registration Fee:</span></td>';
+        printHtml += '<td style="width:18%; padding-top:5px;">₱ <span class="underline" style="display:inline-block; width:120px;">' + ($scope.request.reg_fee || '0.00') + '</span></td>';
+        printHtml += '<td colspan="2" style="width:50%;"></td>';
+        printHtml += '</tr>';
         
-        printHtml += '<table><tr>';
-        printHtml += '<td width="33%"><span class="cost-label" style="margin-left:50px;">Food per diem:</span> <span class="underline" style="min-width:80px;">' + ($scope.request.food || '0.00') + '</span></td>';
-        printHtml += '<td width="67%"><span class="label">Payable to:</span> <span class="underline" style="min-width:300px;">' + ($scope.request.payable_to || '') + '</span></td>';
-        printHtml += '</tr></table>';
+        // Row 3: Transportation and Time
+        printHtml += '<tr>';
+        printHtml += '<td style="padding-left:15px;"><span class="label">Transportation:</span></td>';
+        printHtml += '<td><span class="underline" style="display:inline-block; width:135px;">&nbsp;&nbsp;&nbsp;&nbsp;' + ($scope.request.transportation || '0.00') + '</span></td>';
+        printHtml += '<td colspan="2" style="vertical-align:top; white-space:nowrap;"><span class="label">Time:</span> <span class="underline" style="width:100%; display:inline-block;">' +  formatTime($scope.request.training_time) + '</span></td>';
+        printHtml += '</tr>';
         
-        printHtml += '<table><tr>';
-        printHtml += '<td width="33%"><span class="cost-label" style="margin-left:50px;">Total:</span> ₱ <span class="underline" style="min-width:80px;"></span></td>';
-        printHtml += '<td width="67%"><span class="label">Bank Account No.:</span> <span class="underline" style="min-width:300px;">' + ($scope.request.bank_account_no || '') + '</span></td>';
-        printHtml += '</tr></table>';
+        // Row 4: Food/per diem and Payable to
+        printHtml += '<tr>';
+        printHtml += '<td style="padding-left:15px;"><span class="label">Food/per diem:</span></td>';
+        printHtml += '<td><span class="underline" style="display:inline-block; width:135px;">&nbsp;&nbsp;&nbsp;&nbsp;' + ($scope.request.food || '0.00') + '</span></td>';
+        printHtml += '<td colspan="2" style="vertical-align:top; white-space:nowrap;"><span class="label">Payable to:</span> <span class="underline" style="width:100%; display:inline-block;">' + ($scope.request.payable_to || '') + '</span></td>';
+        printHtml += '</tr>';
+        
+        // Calculate total
+        var regFee = parseFloat($scope.request.reg_fee || 0);
+        var transportation = parseFloat($scope.request.transportation || 0);
+        var food = parseFloat($scope.request.food || 0);
+        var total = (regFee + transportation + food).toFixed(2);
+        
+        // Row 5: Total and Bank Account No.
+        printHtml += '<tr>';
+        printHtml += '<td style="padding-left:15px;"><span class="label" style="font-weight: bold;">Total:</span></td>';
+        printHtml += '<td>₱ <span class="underline" style="display:inline-block; width:120px;">' + total + '</span></td>';
+        printHtml += '<td colspan="2" style="vertical-align:top; white-space:nowrap;"><span class="label">Bank Account No.:</span> <span class="underline" style="width:100%; display:inline-block;">' + ($scope.request.bank_account_no || '') + '</span></td>';
+        printHtml += '</tr>';
+        printHtml += '</table>';
         
         // Recommended Participants
         printHtml += '<div style="margin-top:8px;"><span class="label">Recommended Participants:</span></div>';
@@ -847,7 +933,7 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
         
         // Approval section
         printHtml += '<div class="approval-section">';
-        printHtml += '<div style="margin-bottom:8px;"><strong style="font-size: 10pt;">APPROVAL:</strong></div>';
+        printHtml += '<div style="margin-bottom:6px;"><strong style="font-size: 9pt;">APPROVAL:</strong></div>';
         printHtml += '<table class="approval-table">';
         printHtml += '<tr>';
         printHtml += '<td width="33%"><strong>RECOMMENDED BY:</strong></td>';
@@ -858,30 +944,30 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
         printHtml += '<td style="padding: 20px 5px 5px 5px;">';
         printHtml += '<div style="font-weight: bold; font-size: 10pt; text-align: center; margin-bottom: 3px;">' + ($scope.request.recommended_by_name || $scope.request.recommended_by || '') + '</div>';
         printHtml += '<div style="font-size: 8pt; text-align: center; font-style: italic;">Electronically Signed</div>';
-        printHtml += '<div class="signature-line" style="margin: 5px 8px 3px 8px;"></div>';
+        printHtml += '<div style="font-size:9pt; margin-top:2px; text-align: center;">Date:' + formatDate($scope.request.recommended_date) + '</div>';
+        printHtml += '<div class="signature-line" style="margin:-8px 8px 3px 8px;"></div>';
         printHtml += '<div style="font-size:9pt; margin-top:3px; text-align: center;">Signature over Printed Name</div>';
-        printHtml += '<div style="font-size:9pt; margin-top:2px; text-align: center;">Date: ' + formatDate($scope.request.recommended_date) + '</div>';
         printHtml += '</td>';
         printHtml += '<td style="padding: 20px 5px 5px 5px;">';
         printHtml += '<div style="font-weight: bold; font-size: 10pt; text-align: center; margin-bottom: 3px;">' + ($scope.request.endorsed_by_name || $scope.request.endorsed_by || '') + '</div>';
         printHtml += '<div style="font-size: 8pt; text-align: center; font-style: italic;">Electronically Signed</div>';
-        printHtml += '<div class="signature-line" style="margin: 5px 8px 3px 8px;"></div>';
+        printHtml += '<div style="font-size:9pt; margin-top:2px; text-align: center;">Date:' + formatDate($scope.request.endorsed_date) + '</div>';
+        printHtml += '<div class="signature-line" style="margin:-8px 8px 3px 8px;"></div>';
         printHtml += '<div style="font-size:9pt; margin-top:3px; text-align: center;">VP-Finance & Admin</div>';
-        printHtml += '<div style="font-size:9pt; margin-top:2px; text-align: center;">Date: ' + formatDate($scope.request.endorsed_date) + '</div>';
         printHtml += '</td>';
         printHtml += '<td style="padding: 20px 5px 5px 5px;">';
         printHtml += '<div style="font-weight: bold; font-size: 10pt; text-align: center; margin-bottom: 3px;">' + ($scope.request.approved_by_name || $scope.request.approved_by || '') + '</div>';
         printHtml += '<div style="font-size: 8pt; text-align: center; font-style: italic;">Electronically Signed</div>';
-        printHtml += '<div class="signature-line" style="margin: 5px 8px 3px 8px;"></div>';
+        printHtml += '<div style="font-size:9pt; margin-top:2px; text-align: center;">Date:' + formatDate($scope.request.approved_date) + '</div>';
+        printHtml += '<div class="signature-line" style="margin:-8px 8px 3px 8px;"></div>';
         printHtml += '<div style="font-size:9pt; margin-top:3px; text-align: center;">President</div>';
-        printHtml += '<div style="font-size:9pt; margin-top:2px; text-align: center;">Date: ' + formatDate($scope.request.approved_date) + '</div>';
         printHtml += '</td>';
         printHtml += '</tr></table>';
         printHtml += '</div>';
         
         // Requirements section with top border
         printHtml += '<div class="requirements-section">';
-        printHtml += '<div style="margin-bottom:6px;"><strong style="font-size: 10pt;">REQUIREMENTS:</strong></div>';
+        printHtml += '<div style="margin-bottom:4px;"><strong style="font-size: 9pt;">REQUIREMENTS:</strong></div>';
         printHtml += '<table style="font-size: 10pt;">';
         printHtml += '<tr>';
         printHtml += '<td width="50%" style="padding: 2px 0;"><span class="checkbox">' + (($scope.request.training_agreement === 'Yes') ? '☑' : '☐') + '</span> Training Agreement</td>';
@@ -898,16 +984,22 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
         printHtml += '</table>';
         printHtml += '</div>';
         
-        printHtml += '<div class="footer">Form No. HRA-SLI-014 (Rev 0, Effective 10 July 2024)</div>';
+        printHtml += '<div class="footer">' + (footer ? footer.description : 'Form No. HRA-SLI-014 (Rev 0, Effective 10 July 2024)') + '</div>';
         
         printHtml += '</body></html>';
         
         printWindow.document.write(printHtml);
         printWindow.document.close();
-        printWindow.focus();
-        printWindow.print();
-        printWindow.close();
-    };
+        
+        // Wait for images to load before printing
+        printWindow.onload = function() {
+            setTimeout(function() {
+                printWindow.focus();
+                printWindow.print();
+                printWindow.close();
+            }, 250);
+        };
+    }
 
     // Initialize controller based on current state
     $scope.init = function() {
@@ -1018,7 +1110,7 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
         
         // Check if division is selected
         if ($scope.isDepartmentHead && !$scope.selection.division) {
-            alert('Please select a division first.');
+            bootbox.alert('Please select a division first.');
             return;
         }
         
@@ -1027,7 +1119,7 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
         console.log('Using division code:', divCode);
         
         if (!divCode) {
-            alert('Unable to determine division. Please try again.');
+            bootbox.alert('Unable to determine division. Please try again.');
             return;
         }
         
@@ -1149,17 +1241,17 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
     // Endorse request function
     $scope.endorseRequest = function() {
         if (!$scope.requestId || $scope.requestId === 'new') {
-            alert('Cannot endorse - request not found');
+            bootbox.alert('Cannot endorse - request not found');
             return;
         }
 
         if ($scope.request.status !== 'R') {
-            alert('Request must be in Recommended status to endorse');
+            bootbox.alert('Request must be in Recommended status to endorse');
             return;
         }
 
         if ($scope.authentication.userAccount !== $scope.request.endorsed_by) {
-            alert('You are not authorized to endorse this request');
+            bootbox.alert('You are not authorized to endorse this request');
             return;
         }
 
@@ -1176,7 +1268,7 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
                 if (response.data && !response.data.error) {
                     $scope.request.status = 'E';
                     $scope.request.endorsed_date = endorseData.endorsed_date;
-                    alert('Training request has been endorsed successfully');
+                    bootbox.alert('Training request has been endorsed successfully');
                     
                     // If in approval mode, redirect back to training approvals
                     if ($scope.isApprovalMode && $scope.returnTo === 'approvals-training') {
@@ -1186,12 +1278,12 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
                         $scope.loadTrainingRequestById($scope.requestId);
                     }
                 } else {
-                    alert('Error endorsing request: ' + (response.data.error || 'Unknown error'));
+                    bootbox.alert('Error endorsing request: ' + (response.data.error || 'Unknown error'));
                 }
                 $scope.loading = false;
             }, function(error) {
                 console.error('Error endorsing request:', error);
-                alert('Error endorsing request. Please try again.');
+                bootbox.alert('Error endorsing request. Please try again.');
                 $scope.loading = false;
             });
         }
@@ -1200,17 +1292,17 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
     // Approve request function
     $scope.approveRequest = function() {
         if (!$scope.requestId || $scope.requestId === 'new') {
-            alert('Cannot approve - request not found');
+            bootbox.alert('Cannot approve - request not found');
             return;
         }
 
         if ($scope.request.status !== 'E') {
-            alert('Request must be in Endorsed status to approve');
+            bootbox.alert('Request must be in Endorsed status to approve');
             return;
         }
 
         if ($scope.authentication.userAccount !== $scope.request.approved_by) {
-            alert('You are not authorized to approve this request');
+            bootbox.alert('You are not authorized to approve this request');
             return;
         }
 
@@ -1227,7 +1319,7 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
                 if (response.data && !response.data.error) {
                     $scope.request.status = 'A';
                     $scope.request.approved_date = approveData.approved_date;
-                    alert('Training request has been approved successfully');
+                    bootbox.alert('Training request has been approved successfully');
                     
                     // If in approval mode, redirect back to training approvals
                     if ($scope.isApprovalMode && $scope.returnTo === 'approvals-training') {
@@ -1237,12 +1329,12 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
                         $scope.loadTrainingRequestById($scope.requestId);
                     }
                 } else {
-                    alert('Error approving request: ' + (response.data.error || 'Unknown error'));
+                    bootbox.alert('Error approving request: ' + (response.data.error || 'Unknown error'));
                 }
                 $scope.loading = false;
             }, function(error) {
                 console.error('Error approving request:', error);
-                alert('Error approving request. Please try again.');
+                bootbox.alert('Error approving request. Please try again.');
                 $scope.loading = false;
             });
         }
@@ -1257,12 +1349,12 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
     // Revert request function
     $scope.revertRequest = function() {
         if (!$scope.revertReason || $scope.revertReason.trim() === '') {
-            alert('Please provide a reason for reverting');
+            bootbox.alert('Please provide a reason for reverting');
             return;
         }
 
         if (!$scope.requestId || $scope.requestId === 'new') {
-            alert('Cannot revert - request not found');
+            bootbox.alert('Cannot revert - request not found');
             return;
         }
 
@@ -1286,7 +1378,7 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
                 $('.modal-backdrop').remove(); // Force remove any remaining backdrop
                 $('body').removeClass('modal-open'); // Remove modal-open class from body
                 
-                alert('Training request has been reverted to Draft status');
+                bootbox.alert('Training request has been reverted to Draft status');
                 
                 // If in approval mode, redirect back to training approvals with a slight delay
                 if ($scope.isApprovalMode && $scope.returnTo === 'approvals-training') {
@@ -1298,12 +1390,12 @@ app.controller('trainingRequestController', function($scope, $rootScope, $state,
                     $scope.loadTrainingRequestById($scope.requestId);
                 }
             } else {
-                alert('Error reverting request: ' + (response.data.error || 'Unknown error'));
+                bootbox.alert('Error reverting request: ' + (response.data.error || 'Unknown error'));
             }
             $scope.loading = false;
         }, function(error) {
             console.error('Error reverting request:', error);
-            alert('Error reverting request. Please try again.');
+            bootbox.alert('Error reverting request. Please try again.');
             $scope.loading = false;
         });
     };
