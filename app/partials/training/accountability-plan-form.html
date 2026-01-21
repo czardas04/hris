@@ -26,6 +26,19 @@
             <div class="">
               
                 <div class="panel-body" style="padding: 30px; background-color: #f9f9f9;">
+                    <!-- Show Reverted Remarks if dr_status is DR and dr_reverted_remarks exists -->
+                    <div ng-if="accountability.dr_status === 'DR' && accountability.dr_reverted_remarks" 
+                         style="margin-bottom: 20px; padding: 15px; background-color: #fff3cd; border: 1px solid #ffc107; border-radius: 4px;">
+                        <h5 style="margin-top: 0; color: #856404; font-weight: bold;">
+                            <i class="fa fa-exclamation-triangle"></i> Desired Result Reverted Remarks
+                        </h5>
+                        <div style="padding: 10px; background-color: white; border-radius: 3px; margin-top: 10px; white-space: pre-wrap;">{{accountability.dr_reverted_remarks}}</div>
+                        <div style="margin-top: 10px; font-size: 12px; color: #856404;">
+                            <strong>Reverted by:</strong> {{accountability.dr_reverted_by_name || accountability.dr_reverted_by}} 
+                            <span ng-if="accountability.dr_reverted_at"> | <strong>Date:</strong> {{accountability.dr_reverted_at | date:'MMMM d, yyyy'}}</span>
+                        </div>
+                    </div>
+
                     <!-- Employee and Training Information -->
                     <div class="well" style="background-color: white; border: 1px solid #ddd; padding: 12px 15px; margin-bottom: 15px; position: relative;">
                         <!-- Print Button -->
@@ -92,7 +105,7 @@
                         <div class="form-group" style="margin-top: 20px;">
                             <textarea class="form-control" rows="6" 
                                       ng-model="accountability.dr_remarks"
-                                      ng-disabled="accountability.dr_status !== 'D' && accountability.dr_status !== 'DR'"
+                                      ng-disabled="(accountability.dr_status !== 'D' && accountability.dr_status !== 'DR') || authentication.userAccount != accountability.div_head_id"
                                       style="resize: vertical; font-size: 14px;"
                                       placeholder="Describe the key skills or knowledge you acquired..."></textarea>
                         </div>
@@ -103,13 +116,13 @@
                         <div class="col-md-12 text-right">
                             <button type="button" class="btn btn-primary btn-sm" 
                                     ng-click="saveAccountability()"
-                                    ng-if="accountability.dr_status !== 'FD' && accountability.dr_status !== 'FA' && accountability.dr_status !== 'FR' && accountability.dr_status !== 'X'"
+                                    ng-if="(accountability.dr_status !== 'FD' && accountability.dr_status !== 'FA' && accountability.dr_status !== 'FR' && accountability.dr_status !== 'X') && authentication.userAccount == accountability.div_head_id"
                                     style="padding: 6px 20px; margin-right: 10px;">
                                 <i class="fa fa-save"></i> {{getDraftButtonText()}}
                             </button>
                             <button type="button" class="btn btn-success btn-sm" 
                                     ng-click="submitAccountability()"
-                                    ng-if="isNew()"
+                                    ng-if="isNew() && authentication.userAccount == accountability.div_head_id"
                                     style="padding: 6px 20px; margin-right: 10px;">
                                 <i class="fa fa-paper-plane"></i> Submit for Discussion
                             </button>
@@ -117,7 +130,7 @@
                                     ng-click="agreeAccountability()"
                                     ng-if="accountability.dr_status === 'FD' && isTrainee()"
                                     style="padding: 6px 20px; margin-right: 10px;">
-                                <i class="fa fa-check"></i> Agree
+                                <i class="fa fa-check"></i> Accept
                             </button>
                             <button type="button" class="btn btn-success btn-sm" 
                                     ng-click="approveAccountability()"
@@ -145,6 +158,19 @@
                         <hr id="assessmentSection">
                         <div style="background-color: #337ab7; color: white; padding: 15px 20px; margin: 20px 0;">
                             <h4 style="margin: 0; font-weight: bold; font-size: 18px;">ACCOUNTABILITY ASSESSMENT</h4>
+                        </div>
+                        
+                        <!-- Show Assessment Reverted Remarks if acc_status is FE or DR and acc_reverted_remarks exists -->
+                        <div ng-if="(accountability.acc_status === 'FE' || accountability.acc_status === 'DR') && accountability.acc_reverted_remarks" 
+                             style="margin-bottom: 20px; padding: 15px; background-color: #fff3cd; border: 1px solid #ffc107; border-radius: 4px;">
+                            <h5 style="margin-top: 0; color: #856404; font-weight: bold;">
+                                <i class="fa fa-exclamation-triangle"></i> Assessment Reverted Remarks
+                            </h5>
+                            <div style="padding: 10px; background-color: white; border-radius: 3px; margin-top: 10px; white-space: pre-wrap;">{{accountability.acc_reverted_remarks}}</div>
+                            <div style="margin-top: 10px; font-size: 12px; color: #856404;">
+                                <strong>Reverted by:</strong> {{accountability.acc_reverted_by_name || accountability.acc_reverted_by}} 
+                                <span ng-if="accountability.acc_reverted_at"> | <strong>Date:</strong> {{accountability.acc_reverted_at | date:'MMMM d, yyyy'}}</span>
+                            </div>
                         </div>
                         
                         <!-- Employee Details Header -->
@@ -301,6 +327,8 @@
                                 - These are the effects (either good or bad) as a result of the accomplishment or non-accomplishment of the desired result.<br>
                                 - State all possible positive benefits to achieving the desired result for yourself, your team/department, and the organization. List down the negative consequences of the non-achievement of the desired result for yourself, your team/department, and the organization.
                             </p>
+                            
+                            <h4 style="margin-top: 25px; margin-bottom: 15px; color: #337ab7;"><strong>POSITIVE </strong></h4>
 
                             <div class="form-group" style="margin-top: 20px;">
                                 <label><strong>Answer Sheet:</strong></label>
@@ -320,6 +348,7 @@
                                           placeholder="Enter comments..."></textarea>
                             </div>
 
+                            <h4 style="margin-top: 25px; margin-bottom: 15px; color: #337ab7;"><strong>NEGATIVE </strong></h4>
                             <div class="form-group" style="margin-top: 20px;">
                                 <label><strong>Answer Sheet:</strong></label>
                                 <textarea class="form-control" rows="6" 
@@ -354,28 +383,28 @@
                         <!-- Save Buttons for Accountability Assessment -->
                         <div class="row" style="margin-top: 20px;">
                             <div class="col-md-12 text-right">
-                                <!-- Save as Draft Button - only when acc_status is D or DR and user is trainee_id -->
-                                <button type="button" class="btn btn-warning btn-sm" 
-                                        ng-if="(accountability.acc_status === 'D' || accountability.acc_status === 'DR') && authentication.userAccount == accountability.trainee_id"
+                                <!-- Save as Draft Button - only when acc_status is D and user is trainee_id -->
+                                <button type="button" class="btn btn-info btn-sm" 
+                                        ng-if="accountability.acc_status === 'D' && authentication.userAccount == accountability.trainee_id"
                                         ng-click="saveAccountabilityAsDraft()"
                                         style="padding: 6px 20px; margin-right: 10px;">
                                     <i class="fa fa-file-text"></i> Save as Draft
                                 </button>
                                 
+                                <!-- Save Button - only when acc_status is DR and user is trainee_id -->
+                                <button type="button" class="btn btn-info btn-sm" 
+                                        ng-if="accountability.acc_status === 'DR' && authentication.userAccount == accountability.trainee_id"
+                                        ng-click="saveAccountabilityAsDraft()"
+                                        style="padding: 6px 20px; margin-right: 10px;">
+                                    <i class="fa fa-save"></i> Save
+                                </button>
+                                
                                 <!-- Submit for Evaluation Button - only when acc_status is D or DR and user is trainee_id -->
-                                <button type="button" class="btn btn-primary btn-sm" 
+                                <button type="button" class="btn btn-success btn-sm" 
                                         ng-if="(accountability.acc_status === 'D' || accountability.acc_status === 'DR') && authentication.userAccount == accountability.trainee_id"
                                         ng-click="saveAccountabilityAssessment()"
                                         style="padding: 6px 20px; margin-right: 10px;">
                                     <i class="fa fa-paper-plane"></i> Submit for Evaluation
-                                </button>
-                                
-                                <!-- Update Button - shows when acc_status is DR or FE -->
-                                <button type="button" class="btn btn-info btn-sm" 
-                                        ng-if="accountability.acc_status === 'DR' || accountability.acc_status === 'FE'"
-                                        ng-click="updateAssessmentData()"
-                                        style="padding: 6px 20px; margin-right: 10px;">
-                                    <i class="fa fa-refresh"></i> Update
                                 </button>
                                 
                                 <!-- Revert Button - shows when acc_status is FE and user is div_head_id -->
@@ -399,7 +428,7 @@
                                         ng-if="accountability.acc_status === 'FA' && authentication.userAccount == accountability.acc_approved_by"
                                         ng-click="approveAssessment()"
                                         style="padding: 6px 20px; margin-right: 10px;">
-                                    <i class="fa fa-thumbs-up"></i> Approve Assessment
+                                    <i class="fa fa-thumbs-up"></i> Approve
                                 </button>
                                 
                                 <!-- Receive Assessment Button - when acc_status is FR and user is acc_received_by -->
@@ -415,7 +444,7 @@
                                         ng-if="(accountability.acc_status === 'FA' && authentication.userAccount == accountability.acc_approved_by) || (accountability.acc_status === 'FR' && authentication.userAccount == accountability.acc_received_by)"
                                         ng-click="revertAssessmentApproval()"
                                         style="padding: 6px 20px;">
-                                    <i class="fa fa-undo"></i> Revert Assessment
+                                    <i class="fa fa-undo"></i> Revert
                                 </button>
                             </div>
                         </div>

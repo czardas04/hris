@@ -134,36 +134,69 @@
 							<!-- End Training Menu -->
 							<li ng-show="authentication.isAuth"><a ui-sref="employee-information.employee" ui-sref-active="active">Employee Info</a></li>
 							<!-- <li ng-show="authentication.isAuth && (authentication.isAdmin || authentication.isHr || authentication.isPayroll)"><a ui-sref="admin" ui-sref-active="active">Admin</a></li> -->
-							<li ng-show="(authentication.isAuth && (authentication.isPayroll || authentication.isAdmin || authentication.isHr || authentication.userLName == 'ADMIN'))"><a ui-sref="admin" ui-sref-active="active">Admin</a></li>
-							<li class="dropdown" ng-if="authentication.position == 'rnkNfile' || authentication.position == 'sh' || authentication.position == 'dh' || authentication.position == 'dvh'">
-								<a class="dropdown-toggle" data-toggle="dropdown" role="button" aria-expanded="false"><i class="glyphicon glyphicon-bell"></i><span class="badge badge-danger" style="background-color: red;">{{ activeNotifications.length }}</span></a>
-								<ul class="dropdown-menu notify-drop" style="min-width: 300px;">
-									<div class="drop-content" style="max-height: 250px; overflow-y: scroll; overflow-x: hidden;">
-										<li ng-repeat="notif in activeNotifications">
-											<div class="row" style="margin-left: 0px;">
-												<div class="col-md-3 col-sm-3 col-xs-3">
-													<div class="notify-img">
-														<img class="round_img" src="contents/images/employees/{{notif.emp_code}}.jpg" height="50px" alt="">
-													</div>
-												</div>
-												<div class="col-md-7 col-sm-7 col-xs-7">
-													<a ng-if="notif.type == 'RESIGNED'" ui-sref="users" style="font-size: 10px; cursor: pointer;">{{ notif.message }}</a>
-													<a ng-if="notif.type != 'RESIGNED'" ui-sref="pmes-new-evaluation({id: notif.evaluation_id})" style="font-size: 10px; cursor: pointer;">{{ notif.message }}</a>
-													<br/>
-												</div>
-												<div class="col-md-1 col-sm-1 col-xs-1">
-													<a ng-if="notif.type == 'EVALUATION'" ng-click="notifFlag(notif.id, $index)" style="cursor: pointer; color: #2875C7" title="Mark as accomplished"><i class="fa fa-check-square"></i></a>
+							<li ng-show="(authentication.isAuth && (authentication.isPayroll || authentication.isAdmin || authentication.isHr || authentication.userLName == 'ADMIN'))"><a ui-sref="admin" ui-sref-active="active">Admin</a></li>						
+						<!-- Combined Notifications Bell - January 20, 2026 -->
+						<li class="dropdown" ng-if="authentication.position == 'rnkNfile' || authentication.position == 'sh' || authentication.position == 'dh' || authentication.position == 'dvh' || authentication.isAuth">
+							<a class="dropdown-toggle" data-toggle="dropdown" role="button" aria-expanded="false">
+								<i class="glyphicon glyphicon-bell"></i>
+								<span class="badge badge-danger" style="background-color: red;" ng-if="(activeNotifications.length + accountabilityNotifications.total) > 0">{{ activeNotifications.length + accountabilityNotifications.total }}</span>
+							</a>
+							<ul class="dropdown-menu notify-drop" style="min-width: 300px;">
+								<div class="drop-content" style="max-height: 250px; overflow-y: auto; overflow-x: hidden;">
+									<!-- PMES Notifications -->
+									<li ng-repeat="notif in activeNotifications">
+										<div class="row" style="margin-left: 0px; border-bottom: 1px solid #eee; padding: 5px 0;">
+											<div class="col-md-3 col-sm-3 col-xs-3">
+												<div class="notify-img">
+													<img class="round_img" src="contents/images/employees/{{notif.emp_code}}.jpg" height="50px" alt="">
 												</div>
 											</div>
-										</li>
-										<li ng-if="activeNotifications.length == 0">
-											<div class="col-md-12 col-sm-12 col-xs-12">
-												<p>No notification found</p>
+											<div class="col-md-7 col-sm-7 col-xs-7">
+												<a ng-if="notif.type == 'RESIGNED'" ui-sref="users" style="font-size: 10px; cursor: pointer;">{{ notif.message }}</a>
+												<a ng-if="notif.type != 'RESIGNED'" ui-sref="pmes-new-evaluation({id: notif.evaluation_id})" style="font-size: 10px; cursor: pointer;">{{ notif.message }}</a>
+												<br/>
 											</div>
-										</li>
-									</div>
-								</ul>
-							</li>
+											<div class="col-md-1 col-sm-1 col-xs-1">
+												<a ng-if="notif.type == 'EVALUATION'" ng-click="notifFlag(notif.id, $index)" style="cursor: pointer; color: #2875C7" title="Mark as accomplished"><i class="fa fa-check-square"></i></a>
+											</div>
+										</div>
+									</li>
+									
+									<!-- Training Accountability Notifications -->
+									<li ng-if="accountabilityNotifications.myAccountability > 0">
+										<div class="row" style="margin-left: 0px; padding: 10px; cursor: pointer; border-bottom: 1px solid #eee;" ng-click="goToAccountability()">
+											<div class="col-md-10 col-sm-10 col-xs-10">
+												<strong style="font-size: 11px;">My Accountability Plan</strong>
+												<br/>
+												<span style="font-size: 10px;">{{ accountabilityNotifications.myAccountability }} plan(s) to fill up</span>
+											</div>
+											<div class="col-md-2 col-sm-2 col-xs-2 text-right">
+												<span class="badge" style="background-color: red;">{{ accountabilityNotifications.myAccountability }}</span>
+											</div>
+										</div>
+									</li>
+									<li ng-if="accountabilityNotifications.myPersonnelAccountability > 0">
+										<div class="row" style="margin-left: 0px; padding: 10px; cursor: pointer; border-bottom: 1px solid #eee;" ng-click="goToAccountability()">
+											<div class="col-md-10 col-sm-10 col-xs-10">
+												<strong style="font-size: 11px;">Personnel Accountability Review</strong>
+												<br/>
+												<span style="font-size: 10px;">{{ accountabilityNotifications.myPersonnelAccountability }} plan(s) to review</span>
+											</div>
+											<div class="col-md-2 col-sm-2 col-xs-2 text-right">
+												<span class="badge" style="background-color: red;">{{ accountabilityNotifications.myPersonnelAccountability }}</span>
+											</div>
+										</div>
+									</li>
+									
+									<!-- No notifications message -->
+									<li ng-if="activeNotifications.length == 0 && accountabilityNotifications.total === 0">
+										<div class="col-md-12 col-sm-12 col-xs-12" style="padding: 15px;">
+											<p style="text-align: center; margin: 0;">No notifications</p>
+										</div>
+									</li>
+								</div>
+							</ul>
+						</li>
 							<li class="dropdown" ng-if="authentication.isAuth">
 								<a class="dropdown-toggle" data-toggle="dropdown" role="button" aria-expanded="false"><i class="glyphicon glyphicon-cog"></i></a>
 								<ul class="dropdown-menu dropdown-menu-right" role="menu">

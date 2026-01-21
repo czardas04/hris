@@ -1556,6 +1556,8 @@ app.controller('loginController', function($scope, $http, $log, adminFactory, au
               authService.login(loginData);
               Idle.watch();
               console.log("user Account " + authService.authentication.userAccount);
+              // Broadcast authentication changed event to reload notifications
+              $rootScope.$broadcast('authenticationChanged');
               $location.path("/home");
             } else if ((objOffsetVersion = objAgent.indexOf("Safari")) != -1) {
               console.log("Safari");
@@ -1579,6 +1581,8 @@ app.controller('loginController', function($scope, $http, $log, adminFactory, au
               authService.login(loginData);
 
               console.log("user Account " + authService.authentication.userAccount);
+              // Broadcast authentication changed event to reload notifications
+              $rootScope.$broadcast('authenticationChanged');
               $location.path("/home");
 
 
@@ -1597,6 +1601,8 @@ app.controller('loginController', function($scope, $http, $log, adminFactory, au
             };
 
             authService.login(loginData);
+            // Broadcast authentication changed event
+            $rootScope.$broadcast('authenticationChanged');
             $state.go('guest-AppEmp.personalData');
             console.log("dapat dito");
 
@@ -1678,6 +1684,118 @@ app.controller('navBarController', function($scope, $location, $log, authService
     authService.fillAuthData();
     $scope.authentication = authService.authentication;
     $scope.userID = authService.authentication.userAccount;
+    $scope.position = authService.authentication.position;
+    $scope.isHr = authService.authentication.isHr;
+    
+    // Initialize activeNotifications if not already set
+    if (!$rootScope.activeNotifications) {
+      $rootScope.activeNotifications = [];
+    }
+    
+    // Load PMES notifications
+    loadPMESNotifications();
+    
+    // Load accountability notification counts - January 20, 2026
+    loadAccountabilityNotifications();
+  };
+  
+  // Load PMES notifications
+  function loadPMESNotifications() {
+    var userID = authService.authentication.userAccount;
+    var position = authService.authentication.position;
+    var isHr = authService.authentication.isHr;
+    
+    // Clear existing notifications
+    $rootScope.activeNotifications = [];
+    
+    if (position == 'dvh' || position == 'dh') {
+      adminFactory.getEmpForEvaluation(userID).then(function(result) {
+        $rootScope.notifications = result.data || [];
+        
+        // Filter only unread notifications (flag == "N")
+        for (var i = 0; i < $rootScope.notifications.length; i++) {
+          if ($rootScope.notifications[i].flag === "N") {
+            $rootScope.activeNotifications.push($rootScope.notifications[i]);
+          }
+        }
+        
+        console.log($rootScope.activeNotifications, "Active PMES Notifications");
+      });
+    } else {
+      adminFactory.getMyNotif(userID).then(function(result) {
+        for (var i = 0; i < result.data.length; i++) {
+          if (result.data[i].flag == "N") {
+            $rootScope.activeNotifications.push(result.data[i]);
+          }
+        }
+      });
+    }
+    
+    if (isHr) {
+      adminFactory.getResignedEmployees(userID).then(function(result) {
+        for (var i = 0; i < result.data.length; i++) {
+          result.data[i].type = 'RESIGNED';
+          result.data[i].flag = 'N';
+          if (result.data[i].flag == "N") {
+            $rootScope.activeNotifications.push(result.data[i]);
+          }
+        }
+      });
+    }
+  }
+  
+  // Load accountability notification counts
+  function loadAccountabilityNotifications() {
+    if($scope.authentication.isAuth && $scope.authentication.userAccount) {
+      adminFactory.getAccountabilityNotificationCounts($scope.authentication.userAccount).then(function(response) {
+        if(response.data && response.data.status === 'success') {
+          $scope.accountabilityNotifications = {
+            myAccountability: response.data.my_accountability_count,
+            myPersonnelAccountability: response.data.my_personnel_accountability_count,
+            forEvaluation: response.data.for_evaluation_count,
+            total: response.data.total_count
+          };
+        } else {
+          $scope.accountabilityNotifications = {
+            myAccountability: 0,
+            myPersonnelAccountability: 0,
+            forEvaluation: 0,
+            total: 0
+          };
+        }
+      }).catch(function(error) {
+        console.error('Error loading accountability notifications:', error);
+        $scope.accountabilityNotifications = {
+          myAccountability: 0,
+          myPersonnelAccountability: 0,
+          forEvaluation: 0,
+          total: 0
+        };
+      });
+    }
+  }
+  
+  // Listen for notification refresh events
+  $rootScope.$on('refreshAccountabilityNotifications', function() {
+    console.log('Refreshing accountability notifications...');
+    loadAccountabilityNotifications();
+  });
+  
+  // Listen for PMES notification refresh events
+  $rootScope.$on('refreshPMESNotifications', function() {
+    console.log('Refreshing PMES notifications...');
+    loadPMESNotifications();
+  });
+  
+  // Listen for authentication changes (login/logout)
+  $rootScope.$on('authenticationChanged', function() {
+    console.log('Authentication changed, reloading notifications...');
+    init();
+  });
+  
+  // Navigate to accountability plan list
+  $scope.goToAccountability = function() {
+    $state.go('accountability-plan-list');
   };
 
   $scope.tickInterval = 1000;
@@ -1703,8 +1821,8 @@ app.controller('navBarController', function($scope, $location, $log, authService
       if (ans) {
         adminFactory.updateNotif(id).then(function(result) {
           console.log(result);
-          //$rootScope.notifications.splice(index, 1);
-          location.reload();
+          // Broadcast event to refresh PMES notifications
+          $rootScope.$broadcast('refreshPMESNotifications');
         })
       }
     })

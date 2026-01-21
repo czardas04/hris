@@ -282,8 +282,8 @@
                                         <th>Department</th>
                                         <th>Division</th>
                                         <th>Training Date</th>
-                                        <th>Desired Result Status</th>
-                                        <th>Accountability Status</th>
+                                        <th style="text-align: center;">Desired Result Status</th>
+                                        <th style="text-align: center;">Accountability Status</th>
                                         <th style="text-align: center; width: 120px;">Actions</th>
                                     </tr>
                                 </thead>
@@ -295,14 +295,14 @@
                                         <td>{{accountability.dept_name}}</td>
                                         <td>{{accountability.div_name || 'N/A'}}</td>
                                         <td>{{formatScheduleDates(accountability.training_dates)}}</td>
-                                        <td>
+                                        <td style="text-align: center; vertical-align: middle;">
                                             <span class="label" ng-class="getDRStatusClass(accountability.dr_status)">{{getDRStatusText(accountability.dr_status)}}</span>
                                         </td>
-                                        <td>
+                                        <td style="text-align: center; vertical-align: middle;">
                                             <span class="label" ng-class="getAccStatusClass(accountability.acc_status, accountability.dr_status)">{{getAccStatusText(accountability.acc_status, accountability.dr_status)}}</span>
                                         </td>
                                         <td style="text-align: center;">
-                                            <button type="button" class="btn btn-info btn-xs" ng-click="viewAccountability(accountability.id)" title="View Details">
+                                            <button type="button" class="btn btn-primary btn-xs" ng-click="viewAccountability(accountability.id)" title="View Details">
                                                 <i class="fa fa-eye"></i> View
                                             </button>
                                         </td>

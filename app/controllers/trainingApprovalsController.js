@@ -808,61 +808,89 @@ app.controller('trainingApprovalsController', ['$scope', '$http', '$state', '$st
     
     // Get DR status class for badges
     $scope.getDRStatusClass = function(status) {
-        switch(status) {
-            case 'D': return 'label-default'; // Draft (gray)
-            case 'DR': return 'label-warning'; // Draft Reverted (orange)
-            case 'FD': return 'label-info'; // For Discussion (blue)
-            case 'FA': return 'label-warning'; // For Approval (orange)
-            case 'FR': return 'label-primary'; // For Receiving (dark blue)
-            case 'X': return 'label-success'; // Completed (green)
-            default: return 'label-info';
+        if (!status) return 'label-default';
+        
+        switch(status.toUpperCase()) {
+            case 'D':
+                return 'label-default'; // Pending - Gray
+            case 'DR':
+                return 'label-default'; // Draft - Gray
+            case 'FD':
+                return 'label-warning'; // For Discussion - Orange
+            case 'FA':
+                return 'label-info'; // For Approval - Blue
+            case 'FR':
+                return 'label-primary'; // For Receiving - Dark Blue
+            case 'X':
+                return 'label-success'; // Received - Green
+            default:
+                return 'label-default';
         }
     };
     
     // Get DR status display text
     $scope.getDRStatusText = function(status) {
-        switch(status) {
-            case 'D': return 'Draft';
-            case 'DR': return 'Draft Reverted';
-            case 'FD': return 'For Discussion';
-            case 'FA': return 'For Approval';
-            case 'FR': return 'For Receiving';
-            case 'X': return 'Completed';
-            default: return status;
+        if (!status) return 'Pending';
+        
+        switch(status.toUpperCase()) {
+            case 'D':
+                return 'Pending';
+            case 'DR':
+                return 'Draft';
+            case 'FD':
+                return 'For Discussion';
+            case 'FA':
+                return 'For Approval';
+            case 'FR':
+                return 'For Receiving';
+            case 'X':
+                return 'Received';
+            default:
+                return status;
         }
     };
     
     // Get Accountability status class for badges
     $scope.getAccStatusClass = function(status, drStatus) {
-        // If dr_status is not 'X' or acc_status is 'D', show pending
-        if (drStatus !== 'X' || status === 'D') {
-            return 'label-default'; // Pending (gray)
-        }
+        if (!status) return 'label-default';
         
-        switch(status) {
-            case 'D': return 'label-default'; // Draft (gray)
-            case 'S': return 'label-info'; // Submitted (blue)
-            case 'FA': return 'label-warning'; // For Approval (orange)
-            case 'A': return 'label-success'; // Approved (green)
-            case 'R': return 'label-danger'; // Rejected (red)
-            default: return 'label-default';
+        switch(status.toUpperCase()) {
+            case 'D':
+                return 'label-default'; // Pending - Gray
+            case 'DR':
+                return 'label-default'; // Draft - Gray
+            case 'FE':
+                return 'label-warning'; // For Evaluation - Orange
+            case 'FA':
+                return 'label-info'; // For Approval - Blue
+            case 'FR':
+                return 'label-primary'; // For Receiving - Dark Blue
+            case 'X':
+                return 'label-success'; // Received - Green
+            default:
+                return 'label-default';
         }
     };
     
     // Get Accountability status display text
     $scope.getAccStatusText = function(status, drStatus) {
-        // If dr_status is not 'X' or acc_status is 'D', show pending
-        if (drStatus !== 'X' || status === 'D') {
-            return 'Pending';
-        }
+        if (!status) return 'Pending';
         
-        switch(status) {
-            case 'D': return 'Draft';
-            case 'S': return 'Submitted';
-            case 'FA': return 'For Approval';
-            case 'A': return 'Approved';
-            case 'R': return 'Rejected';
-            default: return status || 'Draft';
+        switch(status.toUpperCase()) {
+            case 'D':
+                return 'Pending';
+            case 'DR':
+                return 'Draft';
+            case 'FE':
+                return 'For Evaluation';
+            case 'FA':
+                return 'For Approval';
+            case 'FR':
+                return 'For Receiving';
+            case 'X':
+                return 'Received';
+            default:
+                return status;
         }
     };
     

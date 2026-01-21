@@ -6610,6 +6610,16 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
         });
     }
 
+    // Get my effectiveness records - 260121
+    adminFactory.getMyEffectiveness = function(empCode) {
+        return $http({
+            withCredentials: false,
+            method: 'post',
+            url: urlBase + '/getMyEffectiveness',
+            data: { empCode: empCode }
+        });
+    }
+
     // Get accountability details by ID
     adminFactory.getAccountabilityDetails = function(data) {
         return $http({
@@ -6657,6 +6667,18 @@ app.factory('adminFactory', function($rootScope, $window, $compile, $http, $time
                 'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
             },
             data: data
+        });
+    };
+
+    // Get accountability notification counts - January 20, 2026
+    adminFactory.getAccountabilityNotificationCounts = function(emp_code) {
+        return $http({
+            withCredentials: false,
+            method: 'get',
+            url: urlBase + '/getAccountabilityNotificationCounts',
+            params: {
+                'emp_code': emp_code
+            }
         });
     };
 

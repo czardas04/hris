@@ -4607,7 +4607,7 @@ app.controller('trainingPlanController', function($scope, $rootScope, $state, $s
                     html += '<td rowspan="2" class="info-cell">' + (detail.class_hours || '') + '</td>';
                     html += '<td rowspan="2" class="info-cell">' + (detail.project_classes_count || '') + '</td>';
                     html += '<td rowspan="2" class="info-cell">' + (detail.signup_count || '') + '</td>';
-                    html += '<td rowspan="2" class="info-cell">' + ($scope.formatClassTime(detail.class_time_from, detail.class_time_to) || '') + '</td>';
+                    html += '<td rowspan="2" class="info-cell">' + ($scope.getClassTimeFromSchedules(detail) || '') + '</td>';
                     html += '<td rowspan="2" class="info-cell" style="text-align: left;">' + (detail.participants || '') + '</td>';
                     
                     // Add plan dates - iterate through each group

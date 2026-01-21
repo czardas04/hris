@@ -632,6 +632,10 @@ $app->post('/getAccountabilityForApproval', 'getAccountabilityForApproval');
 $app->post('/countAccountabilityForApproval', 'countAccountabilityForApproval');
 $app->post('/updateDRstatus', 'updateDRstatus');
 $app->post('/updateTrainingAccountability', 'updateTrainingAccountability');
+$app->get('/getAccountabilityNotificationCounts', 'getAccountabilityNotificationCounts'); // 260120
+
+// Training Effectiveness API - 260121
+$app->post('/getMyEffectiveness', 'getMyEffectiveness');
 
 
 $app->run();
